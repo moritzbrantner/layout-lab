@@ -35,3 +35,5 @@ The production build is a static export configured for `/layout-lab` on GitHub P
 ## Direction
 
 See [ROADMAP.md](ROADMAP.md) for sequencing and [ARCHITECTURE.md](ARCHITECTURE.md) for authority, invalidation, rendering, and portability boundaries. The lab starts with browser-native CSS layout and transforms, then grows toward constraint visualization, intrinsic sizing, containment, writing modes, and eventually small layout-engine implementations whose intermediate decisions can be inspected.
+
+The **Building layout** experiment compares greedy, backtracking and AC-3 branch-and-bound on room programs and façade openings. It derives a west elevation from a solved floor plan, supports local opening locks and exposes replayable settings and search evidence. See [solver references and reproduction commands](web/oracles/README.md).

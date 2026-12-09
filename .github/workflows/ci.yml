@@ -85,6 +85,13 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun run test
+      - name: Replay independent layout oracles
+        run: |
+          python3 -m venv "${RUNNER_TEMP}/layout-oracles"
+          "${RUNNER_TEMP}/layout-oracles/bin/pip" install -r oracles/requirements.txt
+          "${RUNNER_TEMP}/layout-oracles/bin/python" oracles/linear.py --write oracles/linear-cases.json
+          "${RUNNER_TEMP}/layout-oracles/bin/python" oracles/spatial.py
+          git diff --exit-code -- oracles/linear-cases.json oracles/spatial-cases.json
       - run: bun run typecheck
       - run: bun run storybook:build
       - run: bun run build
