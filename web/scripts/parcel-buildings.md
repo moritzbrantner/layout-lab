@@ -77,3 +77,24 @@ or bridges are outside this model.
 Use a new output directory for each run. A partial set is exported with a
 nonzero exit status if some parcels or shells could not be produced. Read
 `unallocated` and `failures` in the manifest for details.
+
+## Inspect and edit a placed building offline
+
+Build the companion workbench and the site viewer into the same directory.
+
+```sh
+bun web/scripts/build-building-workbench.ts /path/to/building-workbench.html
+bun web/scripts/view-building-site.ts SITE_DIR SCATTER_JSON /path/to/site-view.html GUIDE_JSON GUIDES_DIGEST \
+  --workbench /path/to/building-workbench.html
+```
+
+Open `site-view.html` in a browser and select the building ID. The inspector
+shows the generated approach and foundation measurements, and can hide the
+roof or fit the camera around the building. Download any building’s room
+program. For buildings placed with `--design`, download the saved design
+or open it directly in the adjacent workbench. Omit `--workbench` to build a
+viewer with downloads only.
+
+The workbench can edit and export a design or room program. To place the
+edited version, rerun the parcel CLI with `--design ID=DESIGN.json` or
+`--program ID=PROJECT.json` and rebuild the viewer from the new output.

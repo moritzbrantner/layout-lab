@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import type { BuildingDetails } from './building-details';
 
-declare const SITE_DATA: { obj: string; trees: { position: number[]; scale: number[]; species: string; layer: string; footprint: number }[]; origin: number[]; digest: string; buildings: string[] };
+declare const SITE_DATA: { obj: string; trees: { position: number[]; scale: number[]; species: string; layer: string; footprint: number }[]; origin: number[]; digest: string; buildings: BuildingDetails[] };
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#dce9e6');
 scene.fog = new THREE.Fog('#dce9e6', 180, 400);
@@ -28,6 +29,7 @@ sun.shadow.camera.left = -100; sun.shadow.camera.right = 100;
 sun.shadow.camera.top = 100; sun.shadow.camera.bottom = -100;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 300;
 sun.shadow.bias = -0.00015;
+sun.shadow.normalBias = 0.06;
 scene.add(sun);
 const model = new OBJLoader().parse(SITE_DATA.obj);
 const terrain = model.getObjectByName('eroded_terrain');
@@ -75,10 +77,123 @@ for (const item of SITE_DATA.trees) {
 }
 scene.add(trees);
 sun.target.position.copy(center); scene.add(sun.target);
-controls.target.copy(center).add(new THREE.Vector3(0, 2, 0));
-camera.position.copy(center).add(new THREE.Vector3(-size.x * 1.05, Math.max(size.x, size.z) * 1.15, size.z * 1.5).multiplyScalar(window.innerWidth < 600 ? 2 : 1));
-controls.update();
-document.querySelector('#buildings')!.textContent = `Terrain, access route and ${SITE_DATA.buildings.length} building shells: ${SITE_DATA.buildings.join(', ')}.`;
+const wide = window.innerWidth >= 600;
+const overviewTarget = center.clone().add(new THREE.Vector3(wide ? size.x * 0.06 : 0, 2, 0));
+const overviewEye = overviewTarget.clone().add(new THREE.Vector3(-size.x * 0.24, Math.max(size.x, size.z) * 0.72, -size.z * 2.4)
+  .multiplyScalar(wide ? 1 : 2.35));
+function resetView() {
+  controls.target.copy(overviewTarget);
+  camera.position.copy(overviewEye);
+  controls.update();
+}
+resetView();
+
+const select = document.querySelector<HTMLSelectElement>('#building-select')!;
+const inspector = document.querySelector<HTMLElement>('#building-inspector')!;
+const overview = document.querySelector<HTMLElement>('#site-overview')!;
+const heading = document.querySelector('#building-heading')!;
+const evidence = document.querySelector('#building-evidence')!;
+const showRoof = document.querySelector<HTMLInputElement>('#show-building-roof')!;
+const programLink = document.querySelector<HTMLAnchorElement>('#download-program')!;
+const designLink = document.querySelector<HTMLAnchorElement>('#download-design')!;
+const workbenchLink = document.querySelector<HTMLAnchorElement>('#open-workbench')!;
+const editingNote = document.querySelector('#edit-note')!;
+const buildings = new Map(SITE_DATA.buildings.map(building => {
+  const meshes = model.children.filter(child => child.name.startsWith(building.meshPrefix));
+  const box = new THREE.Box3();
+  for (const mesh of meshes) {
+    box.expandByObject(mesh);
+  }
+  select.add(new Option(building.id, building.id));
+  const roof = meshes.find(mesh => mesh.name === building.meshPrefix + 'roof');
+  return [building.id, {building, box, roof}] as const;
+}));
+let selected = buildings.get(select.value);
+const label = (name: string, value: string) => {
+  const term = document.createElement('dt'), description = document.createElement('dd');
+  term.textContent = name;
+  description.textContent = value;
+  evidence.append(term, description);
+};
+function download(link: HTMLAnchorElement, file: {name: string; json: string} | undefined) {
+  if (link.href.startsWith('blob:')) {
+    URL.revokeObjectURL(link.href);
+  }
+  link.hidden = !file;
+  if (file) {
+    link.href = URL.createObjectURL(new Blob([file.json], {type: 'application/json'}));
+    link.download = file.name;
+  } else {
+    link.removeAttribute('href');
+    link.removeAttribute('download');
+  }
+}
+function selectBuilding() {
+  if (selected?.roof) {
+    selected.roof.visible = true;
+  }
+  selected = buildings.get(select.value);
+  inspector.hidden = !selected;
+  overview.hidden = Boolean(selected);
+  if (!selected) {
+    download(programLink, undefined);
+    download(designLink, undefined);
+    resetView();
+    return;
+  }
+  const {building, roof} = selected;
+  heading.textContent = building.id;
+  evidence.replaceChildren();
+  showRoof.checked = true;
+  showRoof.disabled = !roof;
+  if (building.roof) {
+    label('Roof', building.roof.pitchDegrees ? `${building.roof.pitchDegrees}° pitch` : 'Flat');
+  }
+  if (building.access) {
+    const {kind, risers, riser, tread, width, run, rise, maxGrade, terrainClearance} = building.access;
+    label('Approach', kind === 'stairs'
+      ? `${risers} risers × ${(Math.abs(riser) * 100).toFixed(1)} cm · ${(tread * 100).toFixed(0)} cm treads`
+      : `${((maxGrade ?? 0) * 100).toFixed(1)}% ramp grade`);
+    label('Approach dimensions', `${width.toFixed(2)} m wide · ${run.toFixed(2)} m run · ${rise.toFixed(2)} m rise`);
+    label('Terrain clearance', `${terrainClearance.toFixed(2)} m below the approach`);
+  }
+  if (building.foundation) {
+    label('Foundation', `${(building.foundation.topY - building.foundation.bottomY).toFixed(2)} m deep`);
+  }
+  download(programLink, building.project);
+  download(designLink, building.design);
+  const workbenchUrl = building.design?.workbenchUrl;
+  workbenchLink.hidden = !workbenchUrl;
+  if (workbenchUrl) {
+    workbenchLink.href = workbenchUrl;
+  } else {
+    workbenchLink.removeAttribute('href');
+  }
+  editingNote.textContent = building.design
+    ? 'Open the saved design in the workbench to edit it. Export the edited design and rerun the parcel CLI with --design to update this site.'
+    : 'Import the room program in the workbench to edit it. Export a program and rerun the parcel CLI with --program to update this site.';
+}
+
+select.addEventListener('change', selectBuilding);
+showRoof.addEventListener('change', () => {
+  if (selected?.roof) {
+    selected.roof.visible = showRoof.checked;
+  }
+});
+document.querySelector('#fit-building')!.addEventListener('click', () => {
+  if (!selected || selected.box.isEmpty()) {
+    return;
+  }
+  const sphere = selected.box.getBoundingSphere(new THREE.Sphere());
+  const halfVertical = THREE.MathUtils.degToRad(camera.fov) / 2;
+  const halfHorizontal = Math.atan(Math.tan(halfVertical) * camera.aspect);
+  const distance = sphere.radius / Math.sin(Math.min(halfVertical, halfHorizontal)) * 1.15;
+  const direction = camera.position.clone().sub(controls.target).normalize();
+  controls.target.copy(sphere.center);
+  camera.position.copy(sphere.center).addScaledVector(direction, distance);
+  controls.update();
+});
+selectBuilding();
 document.querySelector('#extent')!.textContent = `${size.x.toFixed(0)} × ${size.z.toFixed(0)} m · ${SITE_DATA.trees.length} scatter placements`;
 document.querySelector('#digest')!.textContent = `Terrain ${SITE_DATA.digest}`;
 window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
