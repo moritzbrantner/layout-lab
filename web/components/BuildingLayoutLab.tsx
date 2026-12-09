@@ -1,16 +1,16 @@
-"use client";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {BuildingProgramEditor} from "./BuildingProgramEditor";
 import {BuildingViewport} from "./BuildingViewport";
-import {buildBuildingModel, buildingObj} from "@/lib/building-model";
+import {useBuildingSolver} from "./useBuildingSolver";
+import {buildingObj, prepareBuildingShell} from "@/lib/building-model";
 import {buildingGlb} from "@/lib/building-three";
 import {pitchBuildingRoof} from "@/lib/pitched-roof";
 import {defaultDesign, designFile, designFromQuery, methods as modes, parameterRanges as ranges, parseDesignFile, replayQuery, roomProgram, type Design, type Parameter as Key, type Preset} from "@/lib/building-design";
-import {facadeFixture, inspectFacade, solveFacade, type Facade, type Span} from "@/lib/facade-layout";
-import {inspectRooms, solveRooms, type Program, type Room, type Door} from "@/lib/room-layout";
+import {inspectFacade, type Facade, type Span} from "@/lib/facade-layout";
+import {inspectRooms, type Program, type Room, type Door} from "@/lib/room-layout";
 import {assembleWall, wallDimensions, wallObj} from "@/lib/wall-assembly";
-import {repairWestElevation, westFacade} from "@/lib/room-facade";
-import {solveGuillotine} from "@/lib/guillotine-layout";
+import type {BuildingSolverResponse} from "@/lib/building-solver";
+import type {solveGuillotine} from "@/lib/guillotine-layout";
 
 
 const palette = ["#467f77", "#5b70a1", "#996d4e", "#865c83", "#586e46"];
@@ -19,7 +19,8 @@ const labels = {seed: "Seed", width: "Plan width", bay: "Bay spacing", count: "R
 const coordinate = (n: number) => n * 40 + 10;
 
 type Slicing = ReturnType<typeof solveGuillotine>;
-type ComparisonRow = {method: string; stage: string; status: string; cost: number | null; bound: number | null; units: number; ms: number};
+type ElevationResult = Extract<BuildingSolverResponse, {kind: "elevation"}>["result"];
+const noDoors: Door[] = [];
 
 function FloorDrawing({p, rooms, doors, cuts = []}: {p: Program; rooms: Room[] | null; doors: Door[]; cuts?: Slicing["cuts"]}) {
   return <svg className="building-floor" role="img" aria-label="Room footprints with actual doors in white" viewBox={`-12 -2 ${p.width * 40 + 40} ${p.depth * 40 + 28}`}>
@@ -68,19 +69,35 @@ function download(blob: Blob, name: string) {
   a.href = url; a.download = name; a.click();
   setTimeout(()=>URL.revokeObjectURL(url), 1000);
 }
-export function BuildingLayoutLab({standalone=false}: {standalone?:boolean}) {
+function programKey({width, depth, entranceY, rooms, passages}: Program) {
+  return JSON.stringify([width, depth, entranceY, rooms.map(({width, depth, target}) => [width, depth, target.x, target.y]), passages]);
+}
+
+export function BuildingLayoutLab({standalone = false, createSolverWorker}: {
+  standalone?: boolean;
+  createSolverWorker: () => Worker;
+}) {
   const [design,setDesign] = useState<Design>(defaultDesign);
   const [feedback,setFeedback] = useState("");
+  const [initialized, setInitialized] = useState(false);
   useEffect(()=>{
     try { setDesign(designFromQuery(location.search)); }
     catch (error) { setFeedback(error instanceof Error ? error.message : "Could not read replay."); }
+    setInitialized(true);
   },[]);
   const {settings:config, preset:program, custom, linked, windowStart, mode, pitch} = design;
   const {seed,width,budget,bay,count} = config;
   const project = useMemo(()=>roomProgram({...defaultDesign,preset:program,custom,settings:{...defaultDesign.settings,seed,width}}),[program,custom,seed,width]);
   const p = project.program;
   const pendingImport = useRef(0);
-  function edit(changes:Partial<Design>) { pendingImport.current++; setDesign(d=>({...d,repair:false,...changes})); setFeedback(""); }
+  function edit(changes: Partial<Design>) {
+    pendingImport.current++;
+    setDesign(d => {
+      const preserveRepair = changes.custom && programKey(changes.custom.program) === programKey(roomProgram(d).program);
+      return {...d, repair: preserveRepair ? d.repair : false, ...changes};
+    });
+    setFeedback("");
+  }
   async function openDesign(file?: File) {
     if (!file) return;
     const request = ++pendingImport.current;
@@ -91,29 +108,78 @@ export function BuildingLayoutLab({standalone=false}: {standalone?:boolean}) {
       setDesign(restored); setFeedback("Design opened.");
     } catch (error) { if (request === pendingImport.current) setFeedback(error instanceof Error ? error.message : "Could not open design."); }
   }
-  const floor = useMemo(() => solveRooms(p, mode, budget), [p, mode, budget]);
-  const frontage = useMemo(() => linked ? floor.rooms && westFacade(p, floor.rooms, bay)
-    : facadeFixture(seed, bay, count), [linked, floor, p, bay, seed, count]);
-  const facade = useMemo(() => {
-    if (!frontage || windowStart === null) return frontage;
-    return {...frontage, windows: frontage.windows.map((w, i) => i === 0 ? {...w, lockedStart: windowStart} : w)};
-  }, [frontage, windowStart]);
-  const wall = useMemo(() => facade && solveFacade(facade, mode, budget), [facade, mode, budget]);
+  const roomKey = initialized ? JSON.stringify([programKey(p), mode, budget]) : null;
+  const roomJob = useBuildingSolver(roomKey, () => ({kind: "rooms", program: p, mode, budget}), createSolverWorker);
+  const roomResponse = roomJob.state.status === "complete" && roomJob.state.response.kind === "rooms" ? roomJob.state.response : null;
+  const floor = roomResponse?.result;
+  const solvedProgram = roomResponse?.program;
+  const elevation = linked
+    ? {kind: "linked" as const, repair: design.repair}
+    : {kind: "independent" as const, seed, count};
+  const elevationKey = floor ? JSON.stringify([roomKey, elevation, bay, windowStart]) : null;
+  const elevationJob = useBuildingSolver(elevationKey, () => {
+    if (!floor) {
+      throw new Error("An elevation job requires a room result.");
+    }
+    return {kind: "elevation", program: p, mode, budget, rooms: floor.rooms, elevation, bay, windowStart};
+  }, createSolverWorker);
+  const solved = elevationJob.state.status === "complete" && elevationJob.state.response.kind === "elevation"
+    ? elevationJob.state.response.result : null;
+  const {facade, wall, repaired} = solved ?? {};
   const wallCheck = facade && wall?.openings && inspectFacade(facade, wall.openings);
-  const [comparison, setComparison] = useState<{key: string; rows: ComparisonRow[]; slicing: Slicing} | null>(null);
+  const [compareAgainst, setCompareAgainst] = useState<ElevationResult | null>(null);
+  const compare = useBuildingSolver(solved && compareAgainst === solved ? elevationKey : null,
+    () => ({kind: "compare", program: p, facade: facade ?? null, budget}), createSolverWorker);
+  const comparison = compare.state.status === "complete" && compare.state.response.kind === "compare"
+    ? compare.state.response.result : null;
   const query = replayQuery(design);
-  const repaired = useMemo(()=>design.repair && linked && floor.rooms && wall?.status==="infeasible"
-    ? repairWestElevation(p,bay,windowStart,floor.rooms,budget) : null,[design.repair,linked,p,floor,bay,windowStart,budget,wall]);
-  const baseModel = useMemo(()=>{
-    if (repaired?.status === "feasible") return buildBuildingModel({program:p,...repaired});
-    if (linked && floor.rooms && facade && wall?.openings)
-      return buildBuildingModel({program:p, rooms:floor.rooms, doors:floor.doors, facade, openings:wall.openings});
+  const initialShell = useMemo(() => solvedProgram && floor?.rooms
+    ? prepareBuildingShell({program: solvedProgram, rooms: floor.rooms, doors: floor.doors})
+    : null, [solvedProgram, floor]);
+  const repairedShell = useMemo(() => solvedProgram && repaired?.status === "feasible"
+    ? prepareBuildingShell({program: solvedProgram, rooms: repaired.rooms, doors: repaired.doors})
+    : null, [solvedProgram, repaired]);
+  const baseModel = useMemo(() => {
+    if (repairedShell && repaired?.status === "feasible") {
+      return repairedShell.withWestElevation(repaired.facade, repaired.openings);
+    }
+    if (linked && initialShell && facade && wall?.openings) {
+      return initialShell.withWestElevation(facade, wall.openings);
+    }
     return null;
-  },[p,repaired,linked,floor,facade,wall]);
+  }, [initialShell, repairedShell, repaired, linked, facade, wall]);
   const model = useMemo(()=>baseModel && pitchBuildingRoof(baseModel,pitch),[baseModel,pitch]);
-  const shownRooms = repaired?.status === "feasible" ? repaired.rooms : floor.rooms;
-  const shownDoors = repaired?.status === "feasible" ? repaired.doors : floor.doors;
+  const shownRooms = repaired?.status === "feasible" ? repaired.rooms : floor?.rooms ?? null;
+  const shownDoors = repaired?.status === "feasible" ? repaired.doors : floor?.doors ?? noDoors;
   const floorCheck = useMemo(() => shownRooms && inspectRooms(p, shownRooms, shownDoors), [p, shownRooms, shownDoors]);
+  const activeJob = floor ? elevationJob : roomJob;
+  let emptyPanel;
+  switch (activeJob.state.status) {
+    case "idle":
+    case "running":
+      emptyPanel = <>
+        <h2 role="status">{design.repair ? "Searching alternate floor plans…" : "Solving building…"}</h2>
+        {activeJob.state.status === "running" && <button onClick={activeJob.cancel}>Cancel search</button>}
+      </>;
+      break;
+    case "cancelled":
+    case "error":
+      emptyPanel = <>
+        <h2 role="status">{activeJob.state.status === "cancelled" ? "Search cancelled" : activeJob.state.message}</h2>
+        <button onClick={activeJob.restart}>Retry search</button>
+      </>;
+      break;
+    case "complete": {
+      let explanation = "The wall experiment and its OBJ are available below.";
+      if (linked) {
+        explanation = floor?.rooms
+          ? "The elevation has no feasible opening layout yet. Adjust the opening lock or bay spacing, or try an alternate floor plan."
+          : "No feasible floor plan was returned. Inspect the room sizes, door requirements and solver budget.";
+      }
+      emptyPanel = <><h2>{linked ? "Building assembly unavailable" : "Independent façade"}</h2><p>{explanation}</p></>;
+      break;
+    }
+  }
   const name = project.name.trim().replace(/[^a-z0-9._-]+/ig,"-") || "building";
   return <main className="building-lab">
     <header className="building-header">
@@ -137,7 +203,7 @@ export function BuildingLayoutLab({standalone=false}: {standalone?:boolean}) {
           if(Number.isSafeInteger(n) && n>=ranges[k][0] && n<=ranges[k][1]) edit({settings:{...config,[k]:n}});
         }}/></label>)}
       <label>Window 1 start<input type="number" min={0} max={64} placeholder="Automatic"
-        disabled={!frontage?.windows.length} value={windowStart ?? ""} onChange={e=>{
+        disabled={solved !== null && !facade?.windows.length} value={windowStart ?? ""} onChange={e=>{
           if (!e.target.value) edit({windowStart:null});
           else if (e.target.validity.valid) edit({windowStart:e.target.valueAsNumber});
         }}/></label>
@@ -154,9 +220,7 @@ export function BuildingLayoutLab({standalone=false}: {standalone?:boolean}) {
       <button onClick={async()=>{try {download(await buildingGlb(model),name+".glb");}
         catch(error){setFeedback(error instanceof Error ? error.message : "GLB export failed.");}}}>Export GLB</button>
       <button onClick={()=>download(new Blob([buildingObj(model)],{type:"text/plain"}),name+".obj")}>Export OBJ</button></div>
-    </> : <div className="building-empty"><h2>{linked ? "Building assembly unavailable" : "Independent façade"}</h2>
-      <p>{!linked ? "The wall experiment and its OBJ are available below." : !floor.rooms ? "No feasible floor plan was returned. Inspect the room sizes, door requirements and solver budget." :
-      "The elevation has no feasible opening layout yet. Adjust the opening lock or bay spacing, or try an alternate floor plan."}</p></div>}</div>
+    </> : <div className="building-empty">{emptyPanel}</div>}</div>
     </div>
     <details className="room-authoring"><summary>Edit room program</summary>
       <BuildingProgramEditor project={project} onApply={custom=>edit({preset:"custom",custom})}/>
@@ -167,13 +231,13 @@ export function BuildingLayoutLab({standalone=false}: {standalone?:boolean}) {
         {shownRooms && <ol className="building-room-legend">{shownRooms.map((r,i)=><li key={i}>
           <span style={{color:palette[i % palette.length]}}>●</span> {project.roomNames[i]} · {2*r.width} × {2*r.depth} m
         </li>)}</ol>}
-        <p>{repaired?.status === "feasible" ? "Feasible after repair" : floor.status} · {floorCheck ? floorCheck.errors.join(", ") || "Door graph and footprint verified" : "No incumbent"}</p>
+        {floor && <p>{repaired?.status === "feasible" ? "Feasible after repair" : floor.status} · {floorCheck ? floorCheck.errors.join(", ") || "Door graph and footprint verified" : "No incumbent"}</p>}
       </section>
       <section><h2>{linked ? "West elevation" : "Façade"}</h2>
-        {facade && wall ? <><WallDrawing facade={repaired?.status === "feasible" ? repaired.facade : facade} openings={repaired?.status === "feasible" ? repaired.openings : wall.openings}/><p>{repaired?.status === "feasible" ? "Repaired elevation · Room, support and clearance checks passed" : <>{wall.status} · {wallCheck ? wallCheck.errors.join(", ") || "Room, support and clearance checks passed" : "No incumbent"}</>}</p></> : <p>A floor plan is required to derive the west wall.</p>}
+        {facade && wall ? <><WallDrawing facade={repaired?.status === "feasible" ? repaired.facade : facade} openings={repaired?.status === "feasible" ? repaired.openings : wall.openings}/><p>{repaired?.status === "feasible" ? "Repaired elevation · Room, support and clearance checks passed" : <>{wall.status} · {wallCheck ? wallCheck.errors.join(", ") || "Room, support and clearance checks passed" : "No incumbent"}</>}</p></> : floor && <p>A floor plan is required to derive the west wall.</p>}
       </section>
     </div>
-    {linked && floor.rooms && wall?.status === "infeasible" && <section>
+    {linked && floor?.rooms && wall?.status === "infeasible" && <section>
       <button onClick={() => edit({repair:true})}>
         Try alternate floor plans
       </button>
@@ -190,24 +254,14 @@ export function BuildingLayoutLab({standalone=false}: {standalone?:boolean}) {
     </table>
     <details><summary>Search trace</summary>{[floor,wall].map((r,i) => r && <section key={i}><h3>{i ? "Elevation" : "Rooms"}</h3>
       <ol>{r.trace.map((event,j) => <li key={j}>{event}</li>)}</ol></section>)}</details>
-    <p><a href={`?${query}`}>Replay these settings</a> · <button onClick={() => {
-      const rows: ComparisonRow[] = modes.flatMap(method => {
-        let start = performance.now();
-        const plan = solveRooms(p, method, budget);
-        const first = {method, stage: "Rooms", status: plan.status, cost: plan.cost, bound: plan.bound, units: plan.work.nodes, ms: performance.now()-start};
-        if (!facade) return [first];
-        start = performance.now();
-        const elevation = solveFacade(facade, method, budget);
-        return [first, {method, stage: "Elevation", status: elevation.status, cost: elevation.cost, bound: elevation.bound,
-          units: elevation.work.nodes, ms: performance.now()-start}];
-      });
-      const start = performance.now();
-      const slicing = solveGuillotine(p, budget);
-      rows.push({method: "guillotine", stage: "Rooms", status: slicing.status, cost: slicing.cost,
-        bound: null, units: slicing.work.partitions + slicing.work.placements, ms: performance.now() - start});
-      setComparison({key: query, rows, slicing});
+    <p><a href={`?${query}`}>Replay these settings</a> · <button disabled={!solved || compare.state.status === "running"} onClick={() => {
+      setCompareAgainst(solved);
+      compare.restart();
     }}>Compare algorithms on these inputs</button></p>
-    {comparison?.key === query && <><table><caption>Same room program and initial elevation</caption>
+    {compare.state.status === "running" && <p><span role="status">Comparing algorithms…</span> <button onClick={compare.cancel}>Cancel comparison</button></p>}
+    {compare.state.status === "cancelled" && <p role="status">Comparison cancelled</p>}
+    {compare.state.status === "error" && <p role="status">{compare.state.message}</p>}
+    {comparison && <><table><caption>Same room program and initial elevation</caption>
       <thead><tr>{["Method","Stage","Result","Cost","Gap to unrestricted bound","Work units","Solve time"].map(h => <th key={h}>{h}</th>)}</tr></thead>
       <tbody>{comparison.rows.map(r => {
         const bound = comparison.rows.find(row => row.stage === r.stage && row.method === "branch-and-bound")?.bound;
