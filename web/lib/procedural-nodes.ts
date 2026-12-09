@@ -1,6 +1,6 @@
 import { defaultDesign, methods, parameterRanges, roomProgram, type Preset } from "./building-design";
 import { buildBuildingModel, type BuildingGeometry, type BuildingMaterial, type BuildingModel, type BuildingQuad, type BuildingVertex, type GeometryMesh } from "./building-model";
-import { parseBuildingProject } from "./building-project";
+import { buildingProjectLimits, parseBuildingProject } from "./building-project";
 import { solveFacade, type Facade, type Span } from "./facade-layout";
 import type { SearchMode } from "./finite-layout-search";
 import { solveGuillotine } from "./guillotine-layout";
@@ -12,9 +12,11 @@ export type ProceduralGeometry = BuildingGeometry;
 
 type LayoutWitness = { program: Program; rooms: Room[]; doors: Door[] };
 type FacadeWitness = { facade: Facade; openings: Span[]; doorWidth: number };
+type RoomSpecification = Program["rooms"][number];
 
 type ValueByType = {
   number: number;
+  room: RoomSpecification;
   program: Program;
   layout: LayoutWitness;
   facade: FacadeWitness;
@@ -113,6 +115,7 @@ function readOption(parameters: NodeValues, field: SelectField): string {
 }
 
 const geometryPort = { id: "geometry", label: "Geometry", type: "geometry" } as const;
+const roomPort = { id: "room", label: "Room", type: "room" } as const;
 const programPort = { id: "program", label: "Program", type: "program" } as const;
 const layoutPort = { id: "layout", label: "Layout", type: "layout" } as const;
 const facadePort = { id: "facade", label: "Elevation", type: "facade" } as const;
@@ -141,6 +144,17 @@ const preset = selectField("preset", "Program", defaultDesign.preset, [
   { value: "expanded", label: "Expanded pinwheel" }, { value: "custom", label: "Custom" },
 ]);
 const projectText: TextField = { id: "project", label: "Building project JSON", type: "text", defaultValue: "" };
+const roomWidth = numberField("width", "Room width (cells)", 2, 1, buildingProjectLimits.width);
+const roomDepth = numberField("depth", "Room depth (cells)", 2, 1, buildingProjectLimits.depth);
+const targetX = numberField("x", "Target X (cells)", 0, 0, buildingProjectLimits.width - 1);
+const targetY = numberField("y", "Target Y (cells)", 0, 0, buildingProjectLimits.depth - 1);
+const roomFields = [roomWidth, roomDepth, targetX, targetY];
+const envelopeWidth = numberField("width", "Envelope width (cells)", 4, 1, buildingProjectLimits.width);
+const envelopeDepth = numberField("depth", "Envelope depth (cells)", 4, 1, buildingProjectLimits.depth);
+const entranceRow = numberField("entranceY", "West entrance row", 1, 0, buildingProjectLimits.depth - 1);
+const envelopeFields = [envelopeWidth, envelopeDepth, entranceRow];
+const connectTo = numberField("connectTo", "Passage to room", 1, 1, buildingProjectLimits.rooms - 1);
+const alsoConnectTo = numberField("alsoConnectTo", "Extra passage (0 skips)", 0, 0, buildingProjectLimits.rooms - 1);
 const seed = numberField("seed", "Seed", defaultDesign.settings.seed, ...parameterRanges.seed);
 const programWidth = numberField("width", "Seeded width", defaultDesign.settings.width, ...parameterRanges.width);
 const solverOptions = [
@@ -184,6 +198,26 @@ function searchMode(mode: string): SearchMode {
     throw new RangeError("Choose a valid solver.");
   }
   return found;
+}
+
+function validateRoomAddition(program: Program, room: RoomSpecification) {
+  if (room.width > program.width || room.depth > program.depth) {
+    throw new RangeError("Room dimensions exceed the program envelope.");
+  }
+  if (room.target.x >= program.width || room.target.y >= program.depth) {
+    throw new RangeError("Room target lies outside the program envelope.");
+  }
+  const occupiedArea = program.rooms.reduce((area, existing) => area + existing.width * existing.depth, 0);
+  if (occupiedArea + room.width * room.depth > program.width * program.depth) {
+    throw new RangeError("Combined room area exceeds the program envelope.");
+  }
+}
+
+function programResult(value: Program): ProceduralNodeResult {
+  return {
+    outputs: { program: { type: "program", value } },
+    summary: `${value.rooms.length} rooms · ${value.passages.length} interior passages · ${value.width} × ${value.depth} cells`,
+  };
 }
 
 const boxQuads: readonly BuildingQuad[] = [
@@ -279,6 +313,61 @@ const nodeDefinitions = {
         throw new RangeError("Math operation requires a finite result.");
       }
       return { outputs: { value: { type: "number", value } }, summary: String(value) };
+    },
+  },
+  room: {
+    label: "Room Specification", category: "Building", fields: roomFields, inputs: roomFields.map(optionalNumberPort), outputs: [roomPort],
+    run(parameters, inputs) {
+      const width = readNumber(parameters, roomWidth, inputs);
+      const depth = readNumber(parameters, roomDepth, inputs);
+      const x = readNumber(parameters, targetX, inputs);
+      const y = readNumber(parameters, targetY, inputs);
+      return {
+        outputs: { room: { type: "room", value: { width, depth, target: { x, y } } } },
+        summary: `${width} × ${depth} cells · target (${x}, ${y})`,
+      };
+    },
+  },
+  "program-start": {
+    label: "Start Room Program", category: "Building", fields: envelopeFields,
+    inputs: [{ ...roomPort, id: "entry", label: "Entry room" }, ...envelopeFields.map(optionalNumberPort)], outputs: [programPort],
+    run(parameters, inputs) {
+      const entry = inputValue(inputs, "entry", "room");
+      const width = readNumber(parameters, envelopeWidth, inputs);
+      const depth = readNumber(parameters, envelopeDepth, inputs);
+      const entranceY = readNumber(parameters, entranceRow, inputs);
+      if (entranceY >= depth) {
+        throw new RangeError("West entrance row lies outside the program envelope.");
+      }
+      const program: Program = { width, depth, entranceY, rooms: [], passages: [] };
+      validateRoomAddition(program, entry);
+      return programResult({ ...program, rooms: [entry] });
+    },
+  },
+  "program-append": {
+    label: "Add Room to Program", category: "Building", fields: [connectTo, alsoConnectTo],
+    inputs: [programPort, roomPort, optionalNumberPort(connectTo), optionalNumberPort(alsoConnectTo)], outputs: [programPort],
+    run(parameters, inputs) {
+      const program = inputValue(inputs, "program", "program");
+      const room = inputValue(inputs, "room", "room");
+      const next = program.rooms.length;
+      if (next >= buildingProjectLimits.rooms) {
+        throw new RangeError(`The program already contains ${buildingProjectLimits.rooms} rooms.`);
+      }
+      const primary = readNumber(parameters, connectTo, inputs);
+      const extra = readNumber(parameters, alsoConnectTo, inputs);
+      if (primary > next || extra > next) {
+        throw new RangeError(`Passages must name an existing room from 1 to ${next}.`);
+      }
+      if (primary === extra) {
+        throw new RangeError("The two passages must connect to different rooms.");
+      }
+      validateRoomAddition(program, room);
+      const passages: Program["passages"] = [...program.passages, [primary - 1, next]];
+      if (extra !== 0) {
+        passages.push([extra - 1, next]);
+      }
+      return programResult({ ...program, rooms: [...program.rooms, room], passages });
     },
   },
   program: {

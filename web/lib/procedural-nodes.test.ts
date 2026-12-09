@@ -59,6 +59,39 @@ describe("procedural nodes", () => {
     expect(solved.summary).toContain("slicing optimum");
   });
 
+  test("authored rooms and passages feed the same layout, façade and geometry operations", () => {
+    const width = runProceduralNode("number", { value: 2 }, {}).outputs.value;
+    const entry = runProceduralNode("room", { width: 4, y: 1 }, { width }).outputs.room;
+    const start = runProceduralNode("program-start", {}, { entry }).outputs.program;
+    const office = runProceduralNode("room", { depth: 1 }, { width }).outputs.room;
+    const stores = runProceduralNode("room", {}, { width, x: width }).outputs.room;
+    const assembly = runProceduralNode("room", { x: 2, y: 2 }, { width }).outputs.room;
+    const first = runProceduralNode("program-append", {}, { program: start, room: office }).outputs.program;
+    const second = runProceduralNode("program-append", {}, { program: first, room: stores }).outputs.program;
+    const third = runProceduralNode("program-append", { alsoConnectTo: 3 }, { program: second, room: assembly });
+    expect(output(third, "program", "program").value.passages).toEqual([[0, 1], [0, 2], [0, 3], [2, 3]]);
+    expect(start?.type === "program" && start.value.rooms).toHaveLength(1);
+    const solved = runProceduralNode("layout", {}, { program: third.outputs.program });
+    expect(output(solved, "layout", "layout").value.doors).toHaveLength(5);
+    const wall = runProceduralNode("facade", {}, { layout: solved.outputs.layout });
+    const model = runProceduralNode("shell", {}, { layout: wall.outputs.layout, facade: wall.outputs.facade });
+    expect(output(model, "geometry", "geometry").value.bounds).toEqual({ min: [0, -1, 0], max: [32, 13, 32] });
+  });
+
+  test("authored programs reject invalid envelopes, room sizes and passage indexes", () => {
+    const entry = runProceduralNode("room", {}, {}).outputs.room;
+    expect(() => runProceduralNode("program-start", { entranceY: 4 }, { entry })).toThrow("West entrance row lies outside");
+    const program = runProceduralNode("program-start", {}, { entry }).outputs.program;
+    expect(() => runProceduralNode("program-append", { connectTo: 2 }, { program, room: entry })).toThrow("existing room from 1 to 1");
+    expect(() => runProceduralNode("program-append", { alsoConnectTo: 1 }, { program, room: entry })).toThrow("must connect to different rooms");
+    const tooWide = runProceduralNode("room", { width: 5 }, {}).outputs.room;
+    expect(() => runProceduralNode("program-append", {}, { program, room: tooWide })).toThrow("Room dimensions exceed");
+    const tooFar = runProceduralNode("room", { x: 4 }, {}).outputs.room;
+    expect(() => runProceduralNode("program-append", {}, { program, room: tooFar })).toThrow("Room target lies outside");
+    const tooMuchArea = runProceduralNode("room", { width: 4, depth: 4 }, {}).outputs.room;
+    expect(() => runProceduralNode("program-append", {}, { program, room: tooMuchArea })).toThrow("Combined room area exceeds");
+  });
+
   test("shell detects a façade witness wired from a different frontage", () => {
     const workshop = layout();
     const courtyard = layout("courtyard");
