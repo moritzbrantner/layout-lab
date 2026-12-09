@@ -10,7 +10,13 @@ async function bundle(entry: string) {
     format: "iife",
     minify: true,
     metafile: true,
-    define: { "process.env.NODE_ENV": JSON.stringify("production") },
+    // Bundled CommonJS libraries see a virtual browser location in both the page and its workers.
+    // Bun otherwise embeds their absolute install paths in the distributed HTML.
+    define: {
+      "process.env.NODE_ENV": JSON.stringify("production"),
+      __dirname: JSON.stringify("/workbench"),
+      __filename: JSON.stringify("/workbench/index.js"),
+    },
   });
   if (!result.success) throw new AggregateError(result.logs, "Workbench bundle failed.");
   return result;
