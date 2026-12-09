@@ -3,8 +3,8 @@ import {
   WorkflowEditorCompileError,
   type CompiledWorkflow,
 } from "@moritzbrantner/workflow-editor/compiler";
-// This pinned Git package ships its portable TypeScript sources and has no Git build lifecycle.
-import { createWorkflowRunner } from "@moritzbrantner/workflow-runner/src/index";
+// The web package builds the pinned runner with its own tsconfig during install.
+import { createWorkflowRunner } from "@moritzbrantner/workflow-runner";
 
 import { validateProceduralGraph, type ProceduralGraph, type ProceduralNodeData } from "./procedural-graph";
 import {
