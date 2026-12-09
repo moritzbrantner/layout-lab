@@ -72,7 +72,9 @@ try {
   assert.equal(await assembly.textContent(), original.design.custom.name);
   assert.equal(await page.getByRole("slider").inputValue(), String(building.roof.pitchDegrees));
   assert.equal(await download(page.getByRole("button", { name: "Export OBJ" })), await expectedFile(building.modelFile));
-  assert.deepEqual(JSON.parse(await download(page.getByRole("button", { name: "Save design" }))), original);
+  // An older v1 file acquires its original 0.50 m doorway explicitly when re-saved.
+  const reopened = JSON.parse(await download(page.getByRole("button", { name: "Save design" })));
+  assert.deepEqual(reopened, {...original, design:{doorWidth:2,...original.design}});
 
   await page.getByRole("slider").press("ArrowRight");
   assert.notEqual(await download(page.getByRole("button", { name: "Export OBJ" })), await expectedFile(building.modelFile));

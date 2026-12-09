@@ -85,7 +85,7 @@ export function BuildingLayoutLab({standalone = false, createSolverWorker}: {
     catch (error) { setFeedback(error instanceof Error ? error.message : "Could not read replay."); }
     setInitialized(true);
   },[]);
-  const {settings:config, preset:program, custom, linked, windowStart, mode, pitch} = design;
+  const {settings:config, preset:program, custom, linked, windowStart, mode, pitch, doorWidth} = design;
   const {seed,width,budget,bay,count} = config;
   const project = useMemo(()=>roomProgram({...defaultDesign,preset:program,custom,settings:{...defaultDesign.settings,seed,width}}),[program,custom,seed,width]);
   const p = project.program;
@@ -116,12 +116,12 @@ export function BuildingLayoutLab({standalone = false, createSolverWorker}: {
   const elevation = linked
     ? {kind: "linked" as const, repair: design.repair}
     : {kind: "independent" as const, seed, count};
-  const elevationKey = floor ? JSON.stringify([roomKey, elevation, bay, windowStart]) : null;
+  const elevationKey = floor ? JSON.stringify([roomKey, elevation, bay, windowStart, linked ? doorWidth : null]) : null;
   const elevationJob = useBuildingSolver(elevationKey, () => {
     if (!floor) {
       throw new Error("An elevation job requires a room result.");
     }
-    return {kind: "elevation", program: p, mode, budget, rooms: floor.rooms, elevation, bay, windowStart};
+    return {kind: "elevation", program: p, mode, budget, rooms: floor.rooms, elevation, bay, windowStart, doorWidth};
   }, createSolverWorker);
   const solved = elevationJob.state.status === "complete" && elevationJob.state.response.kind === "elevation"
     ? elevationJob.state.response.result : null;
@@ -134,11 +134,11 @@ export function BuildingLayoutLab({standalone = false, createSolverWorker}: {
     ? compare.state.response.result : null;
   const query = replayQuery(design);
   const initialShell = useMemo(() => solvedProgram && floor?.rooms
-    ? prepareBuildingShell({program: solvedProgram, rooms: floor.rooms, doors: floor.doors})
-    : null, [solvedProgram, floor]);
+    ? prepareBuildingShell({program: solvedProgram, rooms: floor.rooms, doors: floor.doors, doorWidth})
+    : null, [solvedProgram, floor, doorWidth]);
   const repairedShell = useMemo(() => solvedProgram && repaired?.status === "feasible"
-    ? prepareBuildingShell({program: solvedProgram, rooms: repaired.rooms, doors: repaired.doors})
-    : null, [solvedProgram, repaired]);
+    ? prepareBuildingShell({program: solvedProgram, rooms: repaired.rooms, doors: repaired.doors, doorWidth})
+    : null, [solvedProgram, repaired, doorWidth]);
   const baseModel = useMemo(() => {
     if (repairedShell && repaired?.status === "feasible") {
       return repairedShell.withWestElevation(repaired.facade, repaired.openings);
@@ -202,6 +202,10 @@ export function BuildingLayoutLab({standalone = false, createSolverWorker}: {
           const n=event.currentTarget.valueAsNumber;
           if(Number.isSafeInteger(n) && n>=ranges[k][0] && n<=ranges[k][1]) edit({settings:{...config,[k]:n}});
         }}/></label>)}
+      {linked && <label>Clear doorway width<select aria-label="Clear doorway width" value={doorWidth}
+        onChange={event=>edit({doorWidth:event.currentTarget.value === "4" ? 4 : 2})}>
+        <option value="2">0.50 m</option><option value="4">1.00 m</option>
+      </select></label>}
       <label>Window 1 start<input type="number" min={0} max={64} placeholder="Automatic"
         disabled={solved !== null && !facade?.windows.length} value={windowStart ?? ""} onChange={e=>{
           if (!e.target.value) edit({windowStart:null});
