@@ -100,9 +100,13 @@ await fs.mkdir(dir, {recursive: true});
     await page.waitForFunction(
       () => document.querySelector(".model-bar h2")?.textContent === "Courtyard house",
     );
+    // A replacement plan mounts its own viewport. Set each view explicitly before recording it.
+    await roof.check();
     await capture("courtyard-roof");
+    const roofPixels = await stage.screenshot();
     await roof.uncheck();
     await capture("courtyard-cutaway");
+    assert.notDeepEqual(await stage.screenshot(), roofPixels, "Hiding the courtyard roof exposes the interior");
     const slider = page.getByRole("slider");
     await slider.focus();
     await slider.press("ArrowRight");
