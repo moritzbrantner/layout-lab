@@ -18,8 +18,8 @@ export default function Home() {
           <span>Build one object tree, edit properties directly inside its elements, and switch between 2D and 3D views.</span>
         </Link>
         <Link href="/building-layout">
-          <strong>Building layout</strong>
-          <span>Compare room and window assignments, inspect doors and structural bays, and replay a bounded search.</span>
+          <strong>Procedural composer</strong>
+          <span>Wire parameters, layout solvers and geometry operations into reusable graphs. Inspect each stage and export its mesh.</span>
         </Link>
         <Link href="/grid-3d">
           <strong>3D Grid</strong>

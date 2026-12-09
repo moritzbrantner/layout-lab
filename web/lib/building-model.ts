@@ -2,21 +2,17 @@ import type {Facade, Span} from "./facade-layout";
 import {inspectRooms, roomNeighbors, type Door, type Program, type Room} from "./room-layout";
 import {assembleWall, doorSpan, wallDimensions} from "./wall-assembly";
 
-export type BuildingMaterial = "floor" | "exterior-wall" | "interior-wall" | "post" | "sill" | "lintel" | "roof";
-export type BuildingVertex = readonly [x: number, y: number, z: number];
-export type BuildingQuad = readonly [number, number, number, number];
-export type BuildingMesh = {
-  readonly id: BuildingMaterial;
-  readonly material: BuildingMaterial;
-  readonly vertices: readonly BuildingVertex[];
-  /** Zero-based local vertex indices, counterclockwise from the outside. */
-  readonly quads: readonly BuildingQuad[];
-};
-/** Coordinates and bounds use wall assembly units. Multiply by metresPerUnit for metre-based renderers. */
-export type BuildingModel = {
+import type {
+  BuildingMaterial, GeometryMesh, MeshGeometry as BuildingGeometry, MeshQuad as BuildingQuad, MeshVertex as BuildingVertex
+} from "./mesh-geometry";
+
+export type { BuildingMaterial, GeometryMaterial, GeometryMesh, MeshGeometry as BuildingGeometry,
+  MeshQuad as BuildingQuad, MeshTriangle as BuildingTriangle, MeshVertex as BuildingVertex } from "./mesh-geometry";
+export { geometryObj as buildingObj } from "./mesh-geometry";
+
+export type BuildingMesh = GeometryMesh & {readonly id: BuildingMaterial; readonly material: BuildingMaterial};
+export type BuildingModel = Omit<BuildingGeometry, "meshes"> & {
   readonly meshes: readonly BuildingMesh[];
-  readonly metresPerUnit: number;
-  readonly bounds: {readonly min: BuildingVertex; readonly max: BuildingVertex};
   readonly roof: {readonly kind: "flat" | "gable"; readonly bottom: number; readonly top: number};
 };
 export type BuildingInput = {
@@ -235,21 +231,4 @@ export function prepareBuildingShell({program, rooms, doors, doorWidth = 2}: Pic
 
 export function buildBuildingModel(input: BuildingInput): BuildingModel {
   return prepareBuildingShell(input).withWestElevation(input.facade, input.openings);
-}
-
-/** Wavefront OBJ in metres, with outward quads and one named object per material role. */
-export function buildingObj(model: BuildingModel): string {
-  const lines = ["# Layout Lab building in metres, Y up"];
-  let offset = 1;
-  for (const {id, vertices, quads} of model.meshes) {
-    lines.push(`o ${id}`);
-    for (const vertex of vertices) {
-      lines.push(`v ${vertex.map(value => value * model.metresPerUnit).join(" ")}`);
-    }
-    for (const quad of quads) {
-      lines.push(`f ${quad.map(index => index + offset).join(" ")}`);
-    }
-    offset += vertices.length;
-  }
-  return lines.join("\n") + "\n";
 }

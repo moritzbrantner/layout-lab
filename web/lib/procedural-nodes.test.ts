@@ -154,3 +154,27 @@ describe("procedural nodes", () => {
     expect(() => runProceduralNode("repeat", { count: 64 }, { geometry: group.outputs.geometry })).toThrow("Assembly exceeds the limit");
   });
 });
+
+test("quarter turns around Y preserve metres, mesh topology and the input bounds", () => {
+  const shape = box({width: 3, height: 2, depth: 4});
+  const rotated = output(runProceduralNode("rotate", {axis:"y",angle:90}, {geometry:shape}), "geometry","geometry");
+  expect(rotated.value.bounds.min[2]).toBeCloseTo(-3,12);
+  expect(rotated.value.bounds.max[0]).toBeCloseTo(4,12);
+  expect(rotated.value.bounds.max[1]).toBe(2);
+  expect(rotated.value.meshes[0].quads).toEqual(shape.value.meshes[0].quads);
+  const back=output(runProceduralNode("rotate",{axis:"y",angle:-90},{geometry:rotated}),"geometry","geometry");
+  for (const [i,vertex] of shape.value.meshes[0].vertices.entries()) {
+    for(let d=0;d<3;d++) expect(back.value.meshes[0].vertices[i][d]).toBeCloseTo(vertex[d],12);
+  }
+  expect(shape.value.bounds.min).toEqual([0,0,0]);
+});
+
+test("reflection reverses winding and keeps the original quad triangulation diagonal", () => {
+  const shape=box({width:2,height:1,depth:3});
+  const scaled=output(runProceduralNode("scale",{x:-2,y:3,z:1},{geometry:shape}),"geometry","geometry");
+  expect(scaled.value.bounds.min).toEqual([-4,0,0]);
+  expect(scaled.value.bounds.max).toEqual([0,3,3]);
+  const [a,b,c,d]=shape.value.meshes[0].quads[0];
+  expect(scaled.value.meshes[0].quads[0]).toEqual([a,d,c,b]);
+  expect(()=>runProceduralNode("scale",{x:0},{geometry:shape})).toThrow(/nonzero/);
+});

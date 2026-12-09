@@ -1,4 +1,4 @@
-import type { BuildingGeometry, BuildingVertex } from "./building-model";
+import type { MeshGeometry, MeshVertex } from "./mesh-geometry";
 import { siteTerrain } from "./parcel-site";
 
 export const terrainPatchLimits = { side: 32, stepCm: 100_000, textBytes: 32_768 } as const;
@@ -103,9 +103,9 @@ export function terrainPatchSurface(patch: TerrainPatch) {
   return { ...siteTerrain(step, columns, rows, height), height };
 }
 
-export function terrainPatchGeometry(patch: TerrainPatch): BuildingGeometry {
+export function terrainPatchGeometry(patch: TerrainPatch): MeshGeometry {
   const { columns, rows, step, height } = terrainPatchSurface(patch);
-  const vertices: BuildingVertex[] = [];
+  const vertices: MeshVertex[] = [];
   const triangles: (readonly [number, number, number])[] = [];
   let bottom = Infinity;
   let top = -Infinity;

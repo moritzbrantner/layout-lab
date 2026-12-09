@@ -1,4 +1,5 @@
 import {useEffect, useMemo, useRef, useState} from "react";
+import {downloadFile as download} from "../lib/download-file";
 import {BuildingProgramEditor} from "./BuildingProgramEditor";
 import {BuildingViewport} from "./BuildingViewport";
 import {useBuildingSolver} from "./useBuildingSolver";
@@ -6,76 +7,26 @@ import {buildingObj, prepareBuildingShell} from "@/lib/building-model";
 import {buildingGlb} from "@/lib/building-three";
 import {pitchBuildingRoof} from "@/lib/pitched-roof";
 import {defaultDesign, designFile, designFromQuery, methods as modes, parameterRanges as ranges, parseDesignFile, replayQuery, roomProgram, type Design, type Parameter as Key, type Preset} from "@/lib/building-design";
-import {inspectFacade, type Facade, type Span} from "@/lib/facade-layout";
-import {inspectRooms, type Program, type Room, type Door} from "@/lib/room-layout";
-import {assembleWall, wallDimensions, wallObj} from "@/lib/wall-assembly";
+import {inspectFacade} from "@/lib/facade-layout";
+import {inspectRooms, type Program, type Door} from "@/lib/room-layout";
+import {FloorDrawing, WallDrawing, palette} from "./BuildingDrawings";
 import type {BuildingSolverResponse} from "@/lib/building-solver";
-import type {solveGuillotine} from "@/lib/guillotine-layout";
 
 
-const palette = ["#467f77", "#5b70a1", "#996d4e", "#865c83", "#586e46"];
 const keys: Key[] = ["seed","width","bay","count","budget"];
 const labels = {seed: "Seed", width: "Plan width", bay: "Bay spacing", count: "Requested windows", budget: "Work budget per method"};
-const coordinate = (n: number) => n * 40 + 10;
 
-type Slicing = ReturnType<typeof solveGuillotine>;
 type ElevationResult = Extract<BuildingSolverResponse, {kind: "elevation"}>["result"];
 const noDoors: Door[] = [];
 
-function FloorDrawing({p, rooms, doors, cuts = []}: {p: Program; rooms: Room[] | null; doors: Door[]; cuts?: Slicing["cuts"]}) {
-  return <svg className="building-floor" role="img" aria-label="Room footprints with actual doors in white" viewBox={`-12 -2 ${p.width * 40 + 40} ${p.depth * 40 + 28}`}>
-    <rect x={10} y={10} width={p.width*40} height={p.depth*40} fill="#222c35"/>
-    {rooms?.map((r,i) => <g key={i}>
-      <rect x={coordinate(r.x)} y={coordinate(r.y)} width={r.width*40} height={r.depth*40} fill={palette[i % palette.length]} stroke="#121722"/>
-      <text x={coordinate(r.x+.25)} y={coordinate(r.y+.65)} fill="white">{i+1}</text></g>)}
-    {cuts.map(({axis, position, start, end}, i) => <line key={i}
-      x1={coordinate(axis === "x" ? position : start)} x2={coordinate(axis === "x" ? position : end)}
-      y1={coordinate(axis === "y" ? position : start)} y2={coordinate(axis === "y" ? position : end)}
-      stroke="#ffcb71" strokeWidth="2" strokeDasharray="4 3"/>)}
-    {doors.map(({from,to},i) => {
-      const x = coordinate((from.x+to.x+1)/2), y = coordinate((from.y+to.y+1)/2);
-      const vertical = from.y === to.y;
-      return <line key={i} x1={x-(vertical?0:12)} x2={x+(vertical?0:12)} y1={y-(vertical?12:0)} y2={y+(vertical?12:0)} stroke="white" strokeWidth="5"/>;
-    })}
-  </svg>;
-}
-
-const sectionColors = {post: "#986c4e", panel: "#56616b", sill: "#657580", lintel: "#79848f"};
-
-function WallDrawing({facade, openings}: {facade: Facade; openings: Span[] | null}) {
-  const sections = openings && assembleWall(facade, openings);
-  const height = wallDimensions.height;
-  function band(span: Span, y: number, h: number, color: string, key: number | string) {
-    return <rect key={key} x={span.start} width={span.end-span.start} y={y} height={h} fill={color}/>;
-  }
-  return <>
-    <svg role="img" aria-label="Frontage, wall sections, entrance and windows" viewBox={`-1 -1 ${facade.width+2} ${height+4}`}>
-      {sections ? sections.map((s,i) => band(s,height-s.top,s.top-s.bottom,sectionColors[s.kind],i)) :
-        <>{facade.rooms.map((r,i) => band(r,0,height,"#40464e",i))}
-          {facade.posts.map((s,i) => band(s,0,height,sectionColors.post,i))}</>}
-      {facade.rooms.map((r,i) => band(r,height,1,palette[i%palette.length],i))}
-      {band(facade.door,height-wallDimensions.doorHead,wallDimensions.doorHead,"#efbf70","door")}
-      {openings?.map((s,i) => band(s,height-wallDimensions.windowHead,wallDimensions.windowHead-wallDimensions.sill,"#a4d8ff",i))}
-    </svg>
-    {sections && <a download="facade.obj" href={`data:text/plain;charset=utf-8,${encodeURIComponent(wallObj(sections,wallDimensions.thickness,0.25))}`}>
-      Download wall components (.obj)
-    </a>}
-  </>;
-}
-
-function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = name; a.click();
-  setTimeout(()=>URL.revokeObjectURL(url), 1000);
-}
 function programKey({width, depth, entranceY, rooms, passages}: Program) {
   return JSON.stringify([width, depth, entranceY, rooms.map(({width, depth, target}) => [width, depth, target.x, target.y]), passages]);
 }
 
-export function BuildingLayoutLab({standalone = false, createSolverWorker}: {
+export function BuildingLayoutLab({standalone = false, createSolverWorker, onCompose}: {
   standalone?: boolean;
   createSolverWorker: () => Worker;
+  onCompose?: (design: Design) => void;
 }) {
   const [design,setDesign] = useState<Design>(defaultDesign);
   const [feedback,setFeedback] = useState("");
@@ -185,7 +136,7 @@ export function BuildingLayoutLab({standalone = false, createSolverWorker}: {
     <header className="building-header">
       <div>{!standalone && <a className="building-back" href="../">Layout Lab</a>}
         <h1>Building workbench</h1></div>
-      <div className="building-files"><label className="file-open">Open design<input aria-label="Open building design" type="file" accept=".json,application/json" onChange={e=>{
+      <div className="building-files">{onCompose && linked && <button onClick={()=>onCompose(design)}>Compose this design</button>}<label className="file-open">Open design<input aria-label="Open building design" type="file" accept=".json,application/json" onChange={e=>{
         const file=e.target.files?.[0]; e.target.value=""; void openDesign(file);
       }}/></label><button onClick={()=>download(new Blob([designFile(design)],{type:"application/json"}),name+".design.json")}>Save design</button></div>
     </header>

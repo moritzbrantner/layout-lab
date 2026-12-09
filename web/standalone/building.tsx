@@ -1,11 +1,14 @@
 import {createRoot} from "react-dom/client";
-import {BuildingLayoutLab} from "../components/BuildingLayoutLab";
+import {ProceduralWorkspace} from "../components/ProceduralWorkspace";
 import "../app/globals.css";
 import "../app/building-layout/building.css";
+import "../app/building-layout/composer.css";
 
-const root = document.getElementById("root");
-const solver = document.getElementById("building-solver");
-if (root && solver?.textContent) {
-  const script = URL.createObjectURL(new Blob([solver.textContent], {type:"text/javascript"}));
-  createRoot(root).render(<BuildingLayoutLab standalone createSolverWorker={()=>new Worker(script)}/>);
+function workerFactory(id:string) {
+  const source=document.getElementById(id)?.textContent;
+  if (!source) throw Error(`Missing worker: ${id}`);
+  const url=URL.createObjectURL(new Blob([source],{type:"text/javascript"}));
+  return ()=>new Worker(url);
 }
+const root=document.getElementById("root");
+if(root) createRoot(root).render(<ProceduralWorkspace standalone createGraphWorker={workerFactory("graph-worker")} createSolverWorker={workerFactory("building-solver")}/>);
