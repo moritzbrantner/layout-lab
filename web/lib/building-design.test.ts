@@ -28,3 +28,13 @@ test("files reject unsupported versions and out-of-range or malformed designs be
     expect(()=>readDesign({...defaultDesign,...change})).toThrow();
   }
 });
+
+test("legacy designs retain their 0.5 m entry and reject unsupported widths", () => {
+  const {doorWidth: _width, ...legacy} = defaultDesign;
+  expect(parseDesignFile(JSON.stringify({format:"layout-lab.building-design",version:1,design:legacy})).doorWidth).toBe(2);
+  expect(designFromQuery("?program=workshop").doorWidth).toBe(2);
+  expect(designFromQuery("").doorWidth).toBe(4);
+  for (const width of [0, 3, 5, 2.5, "4", null]) {
+    expect(() => readDesign({...defaultDesign, doorWidth:width})).toThrow();
+  }
+});

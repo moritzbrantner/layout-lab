@@ -197,3 +197,25 @@ test("relocating a west window preserves the compiled shell substrates and match
   }
   expect(second.meshes.find(m=>m.id==="lintel")).not.toEqual(first.meshes.find(m=>m.id==="lintel"));
 });
+
+test("1 m doorway opens both exterior and partition without moving slabs", () => {
+  const input = ell();
+  const facade = westFacade(input.program, input.rooms, 8, 4);
+  const solved = solveFacade(facade, "branch-and-bound", 1000);
+  if (!solved.openings) throw new Error("Expected 1 m door to fit");
+  const openings = solved.openings;
+  const narrow = buildBuildingModel(input);
+  const wide = buildBuildingModel({...input, facade, openings, doorWidth:4});
+  // 2.25 units lies inside the four-unit opening but outside the old two-unit opening.
+  for (const x of [0.25, 8]) {
+    expect(contains(narrow, [x, 2, 2.25], "wall")).toBe(true);
+    expect(contains(wide, [x, 2, 2.25], "wall")).toBe(false);
+    expect(contains(wide, [x, 2, 1.75], "wall")).toBe(true);
+    expect(contains(wide, [x, 9.5, 2.25], "wall")).toBe(true);
+  }
+  expect(wide.meshes.filter(m => m.id === "floor" || m.id === "roof"))
+    .toEqual(narrow.meshes.filter(m => m.id === "floor" || m.id === "roof"));
+  expect(() => buildBuildingModel({...input, facade, openings})).toThrow("West elevation");
+  expect(() => prepareBuildingShell({...input, doorWidth:3})).toThrow("Door width");
+  expect(() => buildBuildingModel({...input, doorWidth:4, facade:{...facade, posts:[...facade.posts, {start:3,end:4}]}, openings})).toThrow("post");
+});

@@ -1,5 +1,11 @@
 import {inspectFacade, type Facade, type Span} from "./facade-layout";
 
+/** Door widths are assembly units (0.25 m). Even widths stay centered on room-cell entrances. */
+export function doorSpan(center: number, width = 2): Span {
+  if (width !== 2 && width !== 4) throw new RangeError("Door width must be 2 or 4 assembly units");
+  return {start: center - width / 2, end: center + width / 2};
+}
+
 export type WallSection = Span & {bottom: number; top: number; kind: "post" | "panel" | "sill" | "lintel"};
 export const wallDimensions = {height: 12, doorHead: 9, sill: 4, windowHead: 8, thickness: 1};
 

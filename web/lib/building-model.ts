@@ -1,6 +1,6 @@
 import type {Facade, Span} from "./facade-layout";
 import {inspectRooms, roomNeighbors, type Door, type Program, type Room} from "./room-layout";
-import {assembleWall, wallDimensions} from "./wall-assembly";
+import {assembleWall, doorSpan, wallDimensions} from "./wall-assembly";
 
 export type BuildingMaterial = "floor" | "exterior-wall" | "interior-wall" | "post" | "sill" | "lintel" | "roof";
 export type BuildingVertex = readonly [x: number, y: number, z: number];
@@ -26,6 +26,7 @@ export type BuildingInput = {
   /** The solved westFacade for these rooms, including any locked window requests. */
   facade: Facade;
   openings: Span[];
+  doorWidth?: number;
 };
 
 type Solid = {min: BuildingVertex; max: BuildingVertex; material: BuildingMaterial};
@@ -122,7 +123,8 @@ function surface(solids: Solid[]): BuildingMesh[] {
  * Floor and roof are independent closed slabs with no overhang. They meet the
  * wall shell at its bottom and top planes. Openings are empty through the wall.
  */
-export function prepareBuildingShell({program, rooms, doors}: Pick<BuildingInput,"program" | "rooms" | "doors">) {
+export function prepareBuildingShell({program, rooms, doors, doorWidth = 2}: Pick<BuildingInput,"program" | "rooms" | "doors" | "doorWidth">) {
+  const entryDoor = doorSpan((program.entranceY + 0.5) * cellSize, doorWidth);
   roomNeighbors(program);
   const {errors} = inspectRooms(program, rooms, doors);
   if (errors.length) {
@@ -130,7 +132,6 @@ export function prepareBuildingShell({program, rooms, doors}: Pick<BuildingInput
   }
 
   const frontage = rooms.filter(r => r.x === 0);
-  const entryCenter = (program.entranceY + 0.5) * cellSize;
   const occupied = new Map<string, number>();
   for (const [i, room] of rooms.entries()) {
     for (let x = room.x; x < room.x + room.width; x++) {
@@ -166,8 +167,7 @@ export function prepareBuildingShell({program, rooms, doors}: Pick<BuildingInput
           const across = {start: plane - thickness / 2, end: plane + thickness / 2};
           if (doorEdges.has(edgeKey(axis, boundary, along))) {
             const center = (start + end) / 2;
-            const left = center - 1;
-            const right = center + 1;
+            const {start: left, end: right} = doorSpan(center, doorWidth);
             interior.push(
               wallSolid(axis, across, {start, end: left}, 0, height, "interior-wall"),
               wallSolid(axis, across, {start: left, end: right}, doorHead, height, "lintel"),
@@ -219,7 +219,7 @@ export function prepareBuildingShell({program, rooms, doors}: Pick<BuildingInput
     if (facade.width !== program.depth * cellSize || facade.rooms.length !== frontage.length ||
         facade.rooms.some((span, i) => span.start !== frontage[i].y * cellSize ||
           span.end !== (frontage[i].y + frontage[i].depth) * cellSize) ||
-        facade.door.start !== entryCenter - 1 || facade.door.end !== entryCenter + 1) {
+        facade.door.start !== entryDoor.start || facade.door.end !== entryDoor.end) {
       throw new RangeError("West elevation does not match the room frontage and entrance");
     }
 
