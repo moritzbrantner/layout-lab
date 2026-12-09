@@ -4,23 +4,25 @@ import {tmpdir} from "node:os";
 import {dirname, isAbsolute, join, resolve} from "node:path";
 import {parseArgs} from "node:util";
 
-import {designFile, parseDesignFile} from "../lib/building-design";
-import {buildingObj, type BuildingVertex} from "../lib/building-model";
-import {parseBuildingProject, serializeBuildingProject} from "../lib/building-project";
-import {parcelFrame, placeBuildingVertex, solveParcelBuilding, type Cell, type Parcel, type ParcelBuildingInput} from "../lib/parcel-buildings";
-import {roadNode, siteGeometryLimits, siteTerrain, supportParcelShell} from "../lib/parcel-site";
+import {parseDesignFile} from "../lib/building-design";
+import type {BuildingVertex} from "../lib/building-model";
+import {parseBuildingProject} from "../lib/building-project";
+import type {Cell, Parcel, ParcelBuildingInput} from "../lib/parcel-buildings";
+import {roadNode, siteGeometryLimits, type siteTerrain} from "../lib/parcel-site";
+import {editParcelSite} from "./parcel-site-edit";
+import {parcelPlacement, readTerrain} from "./parcel-site-export";
+import {objWriter} from "./parcel-site-obj";
 
 const usage = `Usage: bun web/scripts/parcel-buildings.ts --access-route /absolute/path/access_route
   --terrain ERODED_DIR --guide GUIDE.json --out NEW_OUTPUT_DIR [--program ID=PROJECT.json ...]
   Supply authored workbench designs with [--design ID=DESIGN.json ...].
   Or replace --guide with --route-request REQUEST.json --parcel-request PARCELS.json.
   A guide provides routeRequest and parcelRequest, as exported by the Worldgen inspector.
+  To apply one saved design to an existing site:
+    bun web/scripts/parcel-buildings.ts --edit-site EXISTING_SITE_DIR
+      --design ID=DESIGN.json --out NEW_OUTPUT_DIR
 `;
 
-type ErodedHeader = {
-  digest: string;
-  lattice: {origin: Cell; step: number; columns: number; rows: number};
-};
 type Route = {status: string; cells?: Cell[]; bridgeBanks?: [Cell, Cell][]};
 type Allocation = {status: string; placed: number; plots: {building: string; plot: Parcel}[]};
 
@@ -28,20 +30,6 @@ function runWorldgen(executable: string, args: string[]) {
   const result = Bun.spawnSync([executable, ...args]);
   if (!result.success) throw new Error(`access_route failed: ${result.stderr.toString().trim()}`);
   return result.stdout.toString();
-}
-
-function objWriter() {
-  const lines = ["# Worldgen parcels and Layout Lab building shells, metres, Y up"];
-  let offset = 1;
-  return {
-    add(name: string, vertices: readonly BuildingVertex[], faces: readonly (readonly number[])[]) {
-      lines.push(`o ${name}`);
-      for (const vertex of vertices) lines.push(`v ${vertex.join(" ")}`);
-      for (const face of faces) lines.push(`f ${face.map(i => offset + i).join(" ")}`);
-      offset += vertices.length;
-    },
-    text: () => lines.join("\n") + "\n",
-  };
 }
 
 function addContext(obj: Pick<ReturnType<typeof objWriter>, "add">, route: Cell[], banks: [Cell, Cell][],
@@ -82,6 +70,7 @@ function addContext(obj: Pick<ReturnType<typeof objWriter>, "add">, route: Cell[
 async function main() {
   const {values} = parseArgs({options: {
     "access-route": {type: "string"},
+    "edit-site": {type: "string"},
     terrain: {type: "string"},
     guide: {type: "string"},
     "route-request": {type: "string"},
@@ -96,8 +85,6 @@ async function main() {
     return;
   }
   const {"access-route": executable, terrain, guide, "route-request": routeFile, "parcel-request": parcelFile, out} = values;
-  if (!executable || !isAbsolute(executable) || !terrain || !out ||
-      (guide ? routeFile || parcelFile : !routeFile || !parcelFile)) throw new Error(usage);
 
   const supplied = new Map<string, ParcelBuildingInput>();
   for (const [kind, options] of [["program", values.program ?? []], ["design", values.design ?? []]] as const) {
@@ -109,6 +96,22 @@ async function main() {
       const text = await Bun.file(option.slice(index + 1)).text();
       supplied.set(id, kind === "design" ? {design: parseDesignFile(text)} : parseBuildingProject(text));
     }
+  }
+  if (values["edit-site"]) {
+    if (!out || executable || guide || routeFile || parcelFile || values.program?.length || supplied.size !== 1) {
+      throw new Error(usage);
+    }
+    for (const [building, input] of supplied) {
+      if ("design" in input) {
+        process.exitCode = await editParcelSite(values["edit-site"], building, input.design, out, terrain);
+        return;
+      }
+    }
+    throw new Error(usage);
+  }
+  if (!executable || !isAbsolute(executable) || !terrain || !out ||
+      (guide ? routeFile || parcelFile : !routeFile || !parcelFile)) {
+    throw new Error(usage);
   }
   const inputs: unknown = guide ? await Bun.file(guide).json() : {
     routeRequest: await Bun.file(routeFile!).json(), parcelRequest: await Bun.file(parcelFile!).json(),
@@ -146,14 +149,10 @@ async function main() {
     await writeFile(routeResult, routeJson);
     const allocationJson = runWorldgen(executable, ["parcels", terrain, routeRequest, routeResult, parcelRequest]);
     const allocation: Allocation = JSON.parse(allocationJson);
-    const header: ErodedHeader = await Bun.file(join(terrain, "eroded.json")).json();
-    const {lattice, digest} = header;
-    const {step: stepCm, columns, rows, origin} = lattice;
-    const step = stepCm / 100;
-    const body = await Bun.file(join(terrain, "eroded.bin")).arrayBuffer();
-    if (body.byteLength !== columns * rows * 10) throw new Error("Unexpected eroded terrain body size");
-    const heights = new DataView(body);
-    const height = (x: number, z: number) => heights.getInt32((z * columns + x) * 4, true) / 1000;
+    const terrainSource = await readTerrain(terrain);
+    const {lattice, digest, ground, height} = terrainSource;
+    const {columns, rows, origin} = lattice;
+    const {step} = ground;
 
     const absoluteOut = resolve(out);
     await mkdir(dirname(absoluteOut), {recursive: true});
@@ -174,7 +173,6 @@ async function main() {
         add: (name: string, points: readonly BuildingVertex[], faces: readonly (readonly number[])[]) =>
           site.add(name, points.map(sitePoint), faces),
       };
-      const ground = siteTerrain(step, columns, rows, height);
       const nodes = addContext(siteContext, route.cells, route.bridgeBanks, height, ground, min, max);
       const buildings = [];
       const failures: {building: string; reason: string}[] = [];
@@ -184,48 +182,16 @@ async function main() {
           failures.push({building, reason: "Parcel road cell has no route surface"});
           continue;
         }
-        const samples: number[] = [];
-        for (let z = Math.max(0, plot.min[1] - 1); z <= Math.min(rows - 1, plot.max[1] + 1); z++) {
-          for (let x = Math.max(0, plot.min[0] - 1); x <= Math.min(columns - 1, plot.max[0] + 1); x++) {
-            samples.push(height(x, z));
-          }
-        }
-        const minY = Math.min(...samples), maxY = Math.max(...samples);
-        const authored = supplied.get(building);
-        let supported;
+        let placement;
         try {
-          const shell = solveParcelBuilding(building, parcelFrame(plot, step), 0, authored);
-          supported = supportParcelShell(shell, plot, ground, node);
+          placement = parcelPlacement(building, plot, terrainSource, node, siteOffset, `building-${i + 1}`, supplied.get(building));
         } catch (error) {
           failures.push({building, reason: error instanceof Error ? error.message : String(error)});
           continue;
         }
-        const stem = `building-${i + 1}`;
-        const {shell: {model, project, pitch, transform, entry, rooms, doors, openings}, foundation, access} = supported;
-        const foundationObject = `${stem}_foundation`, accessObject = `${stem}_access`;
-        siteContext.add(foundationObject, foundation.mesh.vertices, foundation.mesh.faces);
-        siteContext.add(accessObject, access.mesh.vertices, access.mesh.faces);
-        const projectFile = `${stem}.project.json`, modelFile = `${stem}.obj`;
-        const design = authored && "design" in authored ? authored.design : undefined;
-        const savedDesign = design ? `${stem}.design.json` : undefined;
-        await Promise.all([
-          writeFile(join(stage, projectFile), serializeBuildingProject(project)),
-          writeFile(join(stage, modelFile), buildingObj(model)),
-          ...(design && savedDesign ? [writeFile(join(stage, savedDesign), designFile(design) + "\n")] : []),
-        ]);
-        for (const mesh of model.meshes) {
-          site.add(`${stem}_${mesh.id}`, mesh.vertices.map(vertex => sitePoint(placeBuildingVertex(transform,
-            [vertex[0] * model.metresPerUnit, vertex[1] * model.metresPerUnit, vertex[2] * model.metresPerUnit]))), mesh.quads);
-        }
-        const doorY = height(...plot.door), roadY = height(...plot.road);
-        buildings.push({building, plot, projectFile, modelFile, designFile: savedDesign, rooms, doors, openings,
-          roof: {kind: model.roof.kind, pitchDegrees: pitch},
-          transform: {...transform, origin: sitePoint(transform.origin)}, entry: sitePoint(entry),
-          foundation: {...foundation.evidence, object: foundationObject},
-          access: {...access.evidence, object: accessObject, roadObject: node.object,
-            start: sitePoint(access.evidence.start), end: sitePoint(access.evidence.end)},
-          terrain: {minY, maxY, doorY, roadY, thresholdAboveDoorSample: entry[1] - doorY,
-            roadToDoorSampleGrade: (doorY - roadY) / step}});
+        await placement.writeFiles(stage);
+        placement.addObjects(site);
+        buildings.push(placement.evidence);
       }
       const provenance = {
         kind: "layout-lab-building-site", version: 2, siteGeometryLimits, terrainDigest: digest, lattice,

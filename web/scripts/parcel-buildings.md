@@ -62,7 +62,8 @@ older parcel sample range and road-to-door sample grade remain in the
 manifest as terrain context.
 
 A straight approach spans the gap from the road pad edge to the exterior
-door threshold. Its width matches the modeled opening, currently 0.5 m.
+door threshold. Its width matches the modeled opening, 0.5 m by default
+for room programs and 0.5 m or 1.0 m for saved designs.
 The generator attempts a ramp up to an 8% longitudinal grade, then stairs
 with equal risers up to 0.19 m and equal treads at least 0.24 m deep. It
 provides a level threshold landing at least 0.30 m deep. Candidates must
@@ -95,6 +96,17 @@ program. For buildings placed with `--design`, download the saved design
 or open it directly in the adjacent workbench. Omit `--workbench` to build a
 viewer with downloads only.
 
-The workbench can edit and export a design or room program. To place the
-edited version, rerun the parcel CLI with `--design ID=DESIGN.json` or
-`--program ID=PROJECT.json` and rebuild the viewer from the new output.
+To apply a saved design to a single building on an existing site, run:
+
+```sh
+bun web/scripts/parcel-buildings.ts --edit-site EXISTING_SITE_DIR \
+  --design workshop=workshop.design.json --out NEW_OUTPUT_DIR
+```
+
+This checks the existing route and parcel evidence and the terrain crop
+against the original erosion directory. Use `--terrain ERODED_DIR` if
+that directory has moved. The CLI regenerates the selected
+placement and retains the other building files and scene geometry. A design
+that cannot fit exits with status 2 and leaves the source site untouched.
+Build a viewer from the new output to inspect the result. To use a room
+program or change the allocation or route, run the full parcel export.
