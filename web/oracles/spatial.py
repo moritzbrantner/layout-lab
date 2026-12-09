@@ -4,8 +4,9 @@ import itertools
 import json
 import subprocess
 from pathlib import Path
-import shapely
+
 import ortools
+import shapely
 from ortools.sat.python import cp_model
 
 assert shapely.__version__ == "2.1.2"
@@ -30,7 +31,9 @@ def facade_ref(f):
     door = f["door"]
     if any(p["start"] < door["end"] and door["start"] < p["end"] for p in f["posts"]):
         m.add(False)
-    if not any(r["start"] <= door["start"] and door["end"] <= r["end"] for r in f["rooms"]):
+    if not any(
+        r["start"] <= door["start"] and door["end"] <= r["end"] for r in f["rooms"]
+    ):
         m.add(False)
     intervals = []
     penalties = []
@@ -59,13 +62,17 @@ def room_ref(p):
     coords, x_intervals, y_intervals, penalties = [], [], [], []
     for i, r in enumerate(p["rooms"]):
         w, h = r["width"], r["depth"]
+        if w > p["width"] or h > p["depth"]:
+            m.add(False)
+            return optimum(m)
         x = m.new_int_var(0, p["width"] - w, f"x{i}")
         y = m.new_int_var(0, p["depth"] - h, f"y{i}")
         coords.append((x, y, w, h))
         x_intervals.append(m.new_fixed_size_interval_var(x, w, "columns"))
         y_intervals.append(m.new_fixed_size_interval_var(y, h, "rows"))
-        for var, key in [(x, "x"), (y, "y")]:
-            delta = m.new_int_var(0, max(p["width"], p["depth"]), "distance")
+        for var, key, upper in [(x, "x", p["width"] - w), (y, "y", p["depth"] - h)]:
+            target = r["target"][key]
+            delta = m.new_int_var(0, max(abs(target), abs(upper - target)), "distance")
             m.add_abs_equality(delta, var - r["target"][key])
             penalties.append(delta)
     m.add_no_overlap_2d(x_intervals, y_intervals)
@@ -93,20 +100,29 @@ def room_ref(p):
     return optimum(m)
 
 
-def enumerate_rooms(p):
+def room_witnesses(p):
     choices = []
     for r in p["rooms"]:
         domain = []
         for x, y in itertools.product(
             range(p["width"] - r["width"] + 1), range(p["depth"] - r["depth"] + 1)
         ):
-            cells = {(x + dx, y + dy) for dx in range(r["width"]) for dy in range(r["depth"])}
-            neighbors = {
-                (u + dx, v + dy) for u, v in cells for dx, dy in [(0, 1), (1, 0), (-1, 0), (0, -1)]
+            cells = {
+                (x + dx, y + dy) for dx in range(r["width"]) for dy in range(r["depth"])
             }
-            domain.append((cells, neighbors, abs(x - r["target"]["x"]) + abs(y - r["target"]["y"])))
+            neighbors = {
+                (u + dx, v + dy)
+                for u, v in cells
+                for dx, dy in [(0, 1), (1, 0), (-1, 0), (0, -1)]
+            }
+            domain.append(
+                (
+                    cells,
+                    neighbors,
+                    abs(x - r["target"]["x"]) + abs(y - r["target"]["y"]),
+                )
+            )
         choices.append(domain)
-    best = None
     for layout in itertools.product(*choices):
         if (0, p["entranceY"]) not in layout[0][0]:
             continue
@@ -114,9 +130,66 @@ def enumerate_rooms(p):
             continue
         if any(not (layout[a][1] & layout[b][0]) for a, b in p["passages"]):
             continue
-        score = sum(cost for _, _, cost in layout)
-        best = score if best is None else min(best, score)
-    return best
+        yield layout
+
+
+def enumerate_rooms(p):
+    return min(
+        (sum(cost for _, _, cost in layout) for layout in room_witnesses(p)),
+        default=None,
+    )
+
+
+def can_merge_to_one(boxes):
+    # Bottom-up recognition on a finished layout. Two sets of rooms may be
+    # siblings if an axis separates their bounding boxes. Trying every merge
+    # order covers every possible slicing tree without constructing any cuts.
+    if len(boxes) == 1:
+        return True
+    for i, j in itertools.combinations(range(len(boxes)), 2):
+        a, b = boxes[i], boxes[j]
+        if all(a[k] < b[k + 2] and b[k] < a[k + 2] for k in (0, 1)):
+            continue
+        union = (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+        others = [box for k, box in enumerate(boxes) if k != i and k != j]
+        if can_merge_to_one([*others, union]):
+            return True
+    return False
+
+
+def check_pinwheel():
+    p = json.loads(
+        subprocess.check_output(["bun", "oracles/export-spatial.ts", "--pinwheel"])
+    )
+    assert room_ref(p) == enumerate_rooms(p) == 0
+    count = 0
+    for layout in room_witnesses(p):
+        count += 1
+        # A first cut would cross a grid line without splitting any occupied room.
+        for axis, extent in enumerate([p["width"], p["depth"]]):
+            for line in range(1, extent):
+                assert any(
+                    any(q[axis] < line for q in cells)
+                    and any(q[axis] >= line for q in cells)
+                    for cells, _, _ in layout
+                )
+    assert count == 2
+    print(f"Pinwheel: {count} unrestricted witnesses, each blocks every first cut.")
+    expanded = json.loads(
+        subprocess.check_output(
+            ["bun", "oracles/export-spatial.ts", "--pinwheel", "--expanded"]
+        )
+    )
+    assert room_ref(expanded) == enumerate_rooms(expanded) == 0
+    slicing_costs = []
+    for layout in room_witnesses(expanded):
+        boxes = []
+        for cells, _, _ in layout:
+            xs, ys = zip(*cells, strict=True)
+            boxes.append((min(xs), min(ys), max(xs) + 1, max(ys) + 1))
+        if can_merge_to_one(boxes):
+            slicing_costs.append(sum(cost for _, _, cost in layout))
+    assert min(slicing_costs) == 3
 
 
 def enumerate_facade(f):
@@ -153,7 +226,9 @@ def check_polygons(program, witness):
         for r in witness["rooms"]
     ]
     assert all(envelope.covers(poly) for poly in polygons)
-    assert all(a.intersection(b).area == 0 for a, b in itertools.combinations(polygons, 2))
+    assert all(
+        a.intersection(b).area == 0 for a, b in itertools.combinations(polygons, 2)
+    )
     for a, b in program["passages"]:
         assert polygons[a].boundary.intersection(polygons[b].boundary).length >= 1
 
@@ -163,25 +238,36 @@ def main():
     witnesses = json.loads(
         subprocess.check_output(["bun", "oracles/export-spatial.ts", "--witnesses"])
     )
+    slicing = json.loads(
+        subprocess.check_output(["bun", "oracles/export-spatial.ts", "--slicing"])
+    )
+    check_pinwheel()
     scores = []
-    for case, witness in zip(cases, witnesses, strict=True):
+    for case, witness, sliced in zip(cases, witnesses, slicing, strict=True):
         p = case["program"]
         floor = room_ref(p)
         assert enumerate_rooms(p) == floor
         wall = facade_ref(case["facade"])
         if len(case["facade"]["windows"]) <= 2:
             assert enumerate_facade(case["facade"]) == wall
-        assert (witness["rooms"] is None) == (floor is None)
-        if witness["rooms"] is not None:
-            check_polygons(p, witness)
+        for solution in [witness, sliced]:
+            assert (solution["rooms"] is None) == (floor is None)
+            if solution["rooms"] is not None:
+                check_polygons(p, solution)
         scores.append(
-            dict(
-                seed=case["seed"], facade=case["facade"], program=p, facadeCost=wall, roomCost=floor
-            )
+            {
+                "seed": case["seed"],
+                "facade": case["facade"],
+                "program": p,
+                "facadeCost": wall,
+                "roomCost": floor,
+            }
         )
     path = Path(__file__).with_name("spatial-cases.json")
     path.write_text(
-        "[\n" + ",\n".join(json.dumps(case, separators=(",", ":")) for case in scores) + "\n]\n"
+        "[\n"
+        + ",\n".join(json.dumps(case, separators=(",", ":")) for case in scores)
+        + "\n]\n"
     )
 
 

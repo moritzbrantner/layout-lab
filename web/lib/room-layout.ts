@@ -20,7 +20,7 @@ export function roomFixture(seed: number, width: number): Program {
   ], passages: [[0, 1], [1, 2]]};
 }
 
-function passage(a: Room, b: Room): Door | null {
+export function passage(a: Room, b: Room): Door | null {
   const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
   if (y < Math.min(a.y + a.depth, b.y + b.depth)) {
     if (a.x + a.width === b.x || b.x + b.width === a.x)
@@ -33,7 +33,7 @@ function passage(a: Room, b: Room): Door | null {
   return null;
 }
 
-export function solveRooms(p: Program, mode: SearchMode, budget: number, accept?: (rooms: Room[]) => boolean) {
+export function roomNeighbors(p: Program) {
   if (![p.width, p.depth, p.entranceY].every(Number.isSafeInteger) || p.width < 1 || p.depth < 1
       || p.entranceY < 0 || p.entranceY >= p.depth || !p.rooms.length)
     throw new RangeError("Invalid envelope or entrance");
@@ -49,6 +49,11 @@ export function solveRooms(p: Program, mode: SearchMode, budget: number, accept?
   const reached = new Set([0]);
   for (const u of reached) for (const v of neighbors[u]) reached.add(v);
   if (reached.size !== p.rooms.length) throw new RangeError("The prescribed doors must connect every room");
+  return neighbors;
+}
+
+export function solveRooms(p: Program, mode: SearchMode, budget: number, accept?: (rooms: Room[]) => boolean) {
+  const neighbors = roomNeighbors(p);
   const positions = p.rooms.map((r, i) => {
     const choices: Room[] = [];
     for (let y = 0; y + r.depth <= p.depth; y++) {
@@ -64,7 +69,7 @@ export function solveRooms(p: Program, mode: SearchMode, budget: number, accept?
   const edges: Compatibility[] = [];
   for (let i = 0; i < positions.length; i++) {
     for (let j = i + 1; j < positions.length; j++) {
-      const connected = p.passages.some(([a,b]) => a === i && b === j || a === j && b === i);
+      const connected = neighbors[i].has(j);
       edges.push({left: i, right: j, allows: (left, right) => {
         const a = positions[i][left], b = positions[j][right];
         if (connected) return passage(a, b) !== null;

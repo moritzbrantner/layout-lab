@@ -2,23 +2,46 @@
 import {useEffect, useMemo, useState} from "react";
 import Link from "next/link";
 import {facadeFixture, inspectFacade, solveFacade, type Span} from "@/lib/facade-layout";
-import {roomFixture, inspectRooms, solveRooms} from "@/lib/room-layout";
+import {roomFixture, inspectRooms, solveRooms, type Program, type Room, type Door} from "@/lib/room-layout";
 import {repairWestElevation, westFacade} from "@/lib/room-facade";
+import {pinwheelProgram, solveGuillotine} from "@/lib/guillotine-layout";
 import type {SearchMode} from "@/lib/finite-layout-search";
 
 const modes: SearchMode[] = ["branch-and-bound", "backtracking", "greedy"];
-const palette = ["#467f77", "#5b70a1", "#996d4e"];
+const palette = ["#467f77", "#5b70a1", "#996d4e", "#865c83", "#586e46"];
 const defaults = {seed: 5, width: 6, bay: 8, count: 3, budget: 10000};
 const ranges = {seed: [0, 65535], width: [3,12], bay: [4,16], count: [0,8], budget: [0,100000]};
 type Settings = typeof defaults;
 type Key = keyof Settings;
 const keys: Key[] = ["seed","width","bay","count","budget"];
-const labels = {seed: "Seed", width: "Plan width", bay: "Bay spacing", count: "Requested windows", budget: "Node budget"};
+const labels = {seed: "Seed", width: "Plan width", bay: "Bay spacing", count: "Requested windows", budget: "Work budget per method"};
 const coordinate = (n: number) => n * 40 + 10;
+
+type Slicing = ReturnType<typeof solveGuillotine>;
+type ComparisonRow = {method: string; stage: string; status: string; cost: number | null; bound: number | null; units: number; ms: number};
+
+function FloorDrawing({p, rooms, doors, cuts = []}: {p: Program; rooms: Room[] | null; doors: Door[]; cuts?: Slicing["cuts"]}) {
+  return <svg className="building-floor" role="img" aria-label="Room footprints with actual doors in white" viewBox={`-12 -2 ${p.width * 40 + 40} ${p.depth * 40 + 28}`}>
+    <rect x={10} y={10} width={p.width*40} height={p.depth*40} fill="#222c35"/>
+    {rooms?.map((r,i) => <g key={i}>
+      <rect x={coordinate(r.x)} y={coordinate(r.y)} width={r.width*40} height={r.depth*40} fill={palette[i]} stroke="#121722"/>
+      <text x={coordinate(r.x+.25)} y={coordinate(r.y+.65)} fill="white">{i+1}</text></g>)}
+    {cuts.map(({axis, position, start, end}, i) => <line key={i}
+      x1={coordinate(axis === "x" ? position : start)} x2={coordinate(axis === "x" ? position : end)}
+      y1={coordinate(axis === "y" ? position : start)} y2={coordinate(axis === "y" ? position : end)}
+      stroke="#ffcb71" strokeWidth="2" strokeDasharray="4 3"/>)}
+    {doors.map(({from,to},i) => {
+      const x = coordinate((from.x+to.x+1)/2), y = coordinate((from.y+to.y+1)/2);
+      const vertical = from.y === to.y;
+      return <line key={i} x1={x-(vertical?0:12)} x2={x+(vertical?0:12)} y1={y-(vertical?12:0)} y2={y+(vertical?12:0)} stroke="white" strokeWidth="5"/>;
+    })}
+  </svg>;
+}
 
 export function BuildingLayoutLab() {
   const [config, setConfig] = useState(defaults);
   const [windowStart, setWindowStart] = useState<number | null>(null);
+  const [program, setProgram] = useState<"seeded" | "pinwheel" | "expanded">("seeded");
   const [linked, setLinked] = useState(true);
   const [mode, setMode] = useState<SearchMode>("branch-and-bound");
   useEffect(() => {
@@ -32,11 +55,13 @@ export function BuildingLayoutLab() {
     const start = Number(query.get("window"));
     if (query.has("window") && Number.isSafeInteger(start) && start >= 0 && start <= 64) setWindowStart(start);
     setConfig(replay);
+    const preset = query.get("program");
+    setProgram(preset === "pinwheel" || preset === "expanded" ? preset : "seeded");
     setLinked(query.get("wall") !== "independent");
     setMode(modes.find(m => m === query.get("mode")) ?? modes[0]);
   }, []);
   const {seed, width, budget, bay, count} = config;
-  const p = useMemo(() => roomFixture(seed, width), [seed, width]);
+  const p = useMemo(() => program === "seeded" ? roomFixture(seed, width) : pinwheelProgram(program), [program, seed, width]);
   const floor = useMemo(() => solveRooms(p, mode, budget), [p, mode, budget]);
   const frontage = useMemo(() => linked ? floor.rooms && westFacade(p, floor.rooms, bay)
     : facadeFixture(seed, bay, count), [linked, floor, p, bay, seed, count]);
@@ -47,10 +72,9 @@ export function BuildingLayoutLab() {
   const wall = useMemo(() => facade && solveFacade(facade, mode, budget), [facade, mode, budget]);
   const floorCheck = useMemo(() => floor.rooms && inspectRooms(p, floor.rooms, floor.doors), [p, floor]);
   const wallCheck = facade && wall?.openings && inspectFacade(facade, wall.openings);
-  const [comparison, setComparison] = useState<{key: string; rows: {method: SearchMode; stage: string;
-    status: string; cost: number | null; nodes: number; ms: number}[]} | null>(null);
+  const [comparison, setComparison] = useState<{key: string; rows: ComparisonRow[]; slicing: Slicing} | null>(null);
   const query = new URLSearchParams({...Object.fromEntries(keys.map(k => [k, String(config[k])])),
-    ...(windowStart === null ? {} : {window: String(windowStart)}), wall: linked ? "linked" : "independent", mode}).toString();
+    ...(program === "seeded" ? {} : {program}), ...(windowStart === null ? {} : {window: String(windowStart)}), wall: linked ? "linked" : "independent", mode}).toString();
   const [repair, setRepair] = useState<{key: string; result: ReturnType<typeof repairWestElevation>} | null>(null);
   const repaired = repair?.key === query ? repair.result : null;
   function band(span: Span, y: number, height: number, color: string, key: number | string) {
@@ -60,7 +84,14 @@ export function BuildingLayoutLab() {
     <Link href="/">Layout Lab</Link>
     <h1>Building layout</h1>
     <div className="building-controls">
-      {keys.filter(k => !linked || k !== "count").map(k => <label key={k}>{labels[k]}
+      <label>Room program<select value={program} onChange={event => {
+        const preset = event.target.value;
+        setProgram(preset === "pinwheel" || preset === "expanded" ? preset : "seeded");
+      }}>
+        <option value="seeded">Seeded three-room plan</option><option value="pinwheel">Five-room pinwheel</option>
+        <option value="expanded">Pinwheel with extra space and four doors</option>
+      </select></label>
+      {keys.filter(k => (!linked || k !== "count") && (program === "seeded" || k !== "width")).map(k => <label key={k}>{labels[k]}
         <input type="number" value={config[k]} min={ranges[k][0]} max={ranges[k][1]} onChange={event => {
           const n = event.currentTarget.valueAsNumber;
           if (Number.isSafeInteger(n) && n >= ranges[k][0] && n <= ranges[k][1]) setConfig({...config, [k]: n});
@@ -78,17 +109,7 @@ export function BuildingLayoutLab() {
     </div>
     <div className="building-views">
       <section><h2>Floor plan</h2>
-        <svg role="img" aria-label="Room footprints with actual doors in white" viewBox={`-12 -2 ${p.width * 40 + 40} 188`}>
-          <rect x={10} y={10} width={p.width*40} height={p.depth*40} fill="#222c35"/>
-          {floor.rooms?.map((r,i) => <g key={i}>
-            <rect x={coordinate(r.x)} y={coordinate(r.y)} width={r.width*40} height={r.depth*40} fill={palette[i]} stroke="#121722"/>
-            <text x={coordinate(r.x+.25)} y={coordinate(r.y+.65)} fill="white">{i+1}</text></g>)}
-          {floor.doors.map(({from,to},i) => {
-            const x = coordinate((from.x+to.x+1)/2), y = coordinate((from.y+to.y+1)/2);
-            const vertical = from.y === to.y;
-            return <line key={i} x1={x-(vertical?0:12)} x2={x+(vertical?0:12)} y1={y-(vertical?12:0)} y2={y+(vertical?12:0)} stroke="white" strokeWidth="5"/>;
-          })}
-        </svg><p>{floor.status} · {floorCheck ? floorCheck.errors.join(", ") || "Door graph and footprint verified" : "No incumbent"}</p>
+        <FloorDrawing p={p} rooms={floor.rooms} doors={floor.doors}/><p>{floor.status} · {floorCheck ? floorCheck.errors.join(", ") || "Door graph and footprint verified" : "No incumbent"}</p>
       </section>
       <section><h2>{linked ? "West elevation" : "Façade"}</h2>
         {facade && wall ? <><svg role="img" aria-label="Posts in brown, entrance in amber and windows in blue" viewBox={`-1 -1 ${facade.width+2} 14`}>
@@ -117,21 +138,35 @@ export function BuildingLayoutLab() {
     <details><summary>Search trace</summary>{[floor,wall].map((r,i) => r && <section key={i}><h3>{i ? "Elevation" : "Rooms"}</h3>
       <ol>{r.trace.map((event,j) => <li key={j}>{event}</li>)}</ol></section>)}</details>
     <p><a href={`?${query}`}>Replay these settings</a> · <button onClick={() => {
-      const rows = modes.flatMap(method => {
+      const rows: ComparisonRow[] = modes.flatMap(method => {
         let start = performance.now();
         const plan = solveRooms(p, method, budget);
-        const first = {method, stage: "Rooms", status: plan.status, cost: plan.cost, nodes: plan.work.nodes, ms: performance.now()-start};
+        const first = {method, stage: "Rooms", status: plan.status, cost: plan.cost, bound: plan.bound, units: plan.work.nodes, ms: performance.now()-start};
         if (!facade) return [first];
         start = performance.now();
         const elevation = solveFacade(facade, method, budget);
-        return [first, {method, stage: "Elevation", status: elevation.status, cost: elevation.cost,
-          nodes: elevation.work.nodes, ms: performance.now()-start}];
+        return [first, {method, stage: "Elevation", status: elevation.status, cost: elevation.cost, bound: elevation.bound,
+          units: elevation.work.nodes, ms: performance.now()-start}];
       });
-      setComparison({key: query, rows});
+      const start = performance.now();
+      const slicing = solveGuillotine(p, budget);
+      rows.push({method: "guillotine", stage: "Rooms", status: slicing.status, cost: slicing.cost,
+        bound: null, units: slicing.work.partitions + slicing.work.placements, ms: performance.now() - start});
+      setComparison({key: query, rows, slicing});
     }}>Compare algorithms on these inputs</button></p>
-    {comparison?.key === query && <table><caption>Same room program and displayed elevation</caption>
-      <thead><tr>{["Method","Stage","Result","Cost","Nodes","Solve time"].map(h => <th key={h}>{h}</th>)}</tr></thead>
-      <tbody>{comparison.rows.map(r => <tr key={r.method+r.stage}><th>{r.method}</th><td>{r.stage}</td>
-        <td>{r.status}</td><td>{r.cost ?? "—"}</td><td>{r.nodes}</td><td>{r.ms.toFixed(2)} ms</td></tr>)}</tbody></table>}
+    {comparison?.key === query && <><table><caption>Same room program and displayed elevation</caption>
+      <thead><tr>{["Method","Stage","Result","Cost","Gap to unrestricted bound","Work units","Solve time"].map(h => <th key={h}>{h}</th>)}</tr></thead>
+      <tbody>{comparison.rows.map(r => {
+        const bound = comparison.rows.find(row => row.stage === r.stage && row.method === "branch-and-bound")?.bound;
+        return <tr key={r.method+r.stage}><th>{r.method}</th><td>{r.stage}</td>
+          <td>{r.status}</td><td>{r.cost ?? "—"}</td><td>{r.cost !== null && bound != null ? r.cost - bound : "—"}</td>
+          <td>{r.units}</td><td>{r.ms.toFixed(2)} ms</td></tr>;
+      })}</tbody></table>
+      <section><h2>Guillotine floor plan</h2>
+        <p>Each cut spans its region and separates two room groups. The search tried {comparison.slicing.work.partitions} cut assignments and {comparison.slicing.work.placements} room origins. Each attempt costs one work unit. The other methods count search nodes.</p>
+        {comparison.slicing.rooms ? <><FloorDrawing p={p} rooms={comparison.slicing.rooms} doors={comparison.slicing.doors} cuts={comparison.slicing.cuts}/>
+          <p>Dashed lines show partition cuts. {inspectRooms(p, comparison.slicing.rooms, comparison.slicing.doors).errors.join(", ") || "Door graph and footprint verified."}</p></>
+        : <p>{comparison.slicing.status === "unknown" ? "The budget expired before a slicing layout was found." : "Every slicing partition was ruled out. The unrestricted solvers also consider rooms that interlock."}</p>}
+      </section></>}
   </main>;
 }

@@ -5,7 +5,7 @@
 .building-controls input, .building-controls select, .building-lab button { padding: .45rem; }
 .building-views { margin-block: 2rem; }
 .building-views section { flex: 1 1 320px; background: var(--panel); padding: 1rem; }
-.building-views svg { width: 100%; height: 190px; }
+.building-views svg, .building-floor { width: 100%; height: 190px; }
 .building-lab table { width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
 .building-lab th, .building-lab td { border-bottom: 1px solid var(--line); padding: .35rem; }
 .building-lab details { margin-block: 1rem; }
