@@ -1,8 +1,9 @@
 "use client";
 import {useEffect, useMemo, useState} from "react";
 import Link from "next/link";
-import {facadeFixture, inspectFacade, solveFacade, type Span} from "@/lib/facade-layout";
+import {facadeFixture, inspectFacade, solveFacade, type Facade, type Span} from "@/lib/facade-layout";
 import {roomFixture, inspectRooms, solveRooms, type Program, type Room, type Door} from "@/lib/room-layout";
+import {assembleWall, wallDimensions, wallObj} from "@/lib/wall-assembly";
 import {repairWestElevation, westFacade} from "@/lib/room-facade";
 import {pinwheelProgram, solveGuillotine} from "@/lib/guillotine-layout";
 import type {SearchMode} from "@/lib/finite-layout-search";
@@ -36,6 +37,29 @@ function FloorDrawing({p, rooms, doors, cuts = []}: {p: Program; rooms: Room[] |
       return <line key={i} x1={x-(vertical?0:12)} x2={x+(vertical?0:12)} y1={y-(vertical?12:0)} y2={y+(vertical?12:0)} stroke="white" strokeWidth="5"/>;
     })}
   </svg>;
+}
+
+const sectionColors = {post: "#986c4e", panel: "#56616b", sill: "#657580", lintel: "#79848f"};
+
+function WallDrawing({facade, openings}: {facade: Facade; openings: Span[] | null}) {
+  const sections = openings && assembleWall(facade, openings);
+  const height = wallDimensions.height;
+  function band(span: Span, y: number, h: number, color: string, key: number | string) {
+    return <rect key={key} x={span.start} width={span.end-span.start} y={y} height={h} fill={color}/>;
+  }
+  return <>
+    <svg role="img" aria-label="Frontage, wall sections, entrance and windows" viewBox={`-1 -1 ${facade.width+2} ${height+4}`}>
+      {sections ? sections.map((s,i) => band(s,height-s.top,s.top-s.bottom,sectionColors[s.kind],i)) :
+        <>{facade.rooms.map((r,i) => band(r,0,height,"#40464e",i))}
+          {facade.posts.map((s,i) => band(s,0,height,sectionColors.post,i))}</>}
+      {facade.rooms.map((r,i) => band(r,height,1,palette[i%palette.length],i))}
+      {band(facade.door,height-wallDimensions.doorHead,wallDimensions.doorHead,"#efbf70","door")}
+      {openings?.map((s,i) => band(s,height-wallDimensions.windowHead,wallDimensions.windowHead-wallDimensions.sill,"#a4d8ff",i))}
+    </svg>
+    {sections && <a download="facade.obj" href={`data:text/plain;charset=utf-8,${encodeURIComponent(wallObj(sections,wallDimensions.thickness,0.25))}`}>
+      Download wall components (.obj)
+    </a>}
+  </>;
 }
 
 export function BuildingLayoutLab() {
@@ -77,9 +101,6 @@ export function BuildingLayoutLab() {
     ...(program === "seeded" ? {} : {program}), ...(windowStart === null ? {} : {window: String(windowStart)}), wall: linked ? "linked" : "independent", mode}).toString();
   const [repair, setRepair] = useState<{key: string; result: ReturnType<typeof repairWestElevation>} | null>(null);
   const repaired = repair?.key === query ? repair.result : null;
-  function band(span: Span, y: number, height: number, color: string, key: number | string) {
-    return <rect key={key} x={span.start} width={span.end-span.start} y={y} height={height} fill={color}/>;
-  }
   return <main className="building-lab">
     <Link href="/">Layout Lab</Link>
     <h1>Building layout</h1>
@@ -112,13 +133,7 @@ export function BuildingLayoutLab() {
         <FloorDrawing p={p} rooms={floor.rooms} doors={floor.doors}/><p>{floor.status} · {floorCheck ? floorCheck.errors.join(", ") || "Door graph and footprint verified" : "No incumbent"}</p>
       </section>
       <section><h2>{linked ? "West elevation" : "Façade"}</h2>
-        {facade && wall ? <><svg role="img" aria-label="Posts in brown, entrance in amber and windows in blue" viewBox={`-1 -1 ${facade.width+2} 14`}>
-          {facade.rooms.map((r,i) => band(r,0,10,"#40464e",i))}
-          {facade.rooms.map((r,i) => band(r,10,1,palette[i%3],i))}
-          {facade.posts.map((s,i) => band(s,0,10,"#986c4e",i))}
-          {band(facade.door,4,6,"#efbf70","door")}
-          {wall.openings?.map((s,i) => band(s,3,3,"#a4d8ff",i))}
-        </svg><p>{wall.status} · {wallCheck ? wallCheck.errors.join(", ") || "Room, support and clearance checks passed" : "No incumbent"}</p></> : <p>A floor plan is required to derive the west wall.</p>}
+        {facade && wall ? <><WallDrawing facade={facade} openings={wall.openings}/><p>{wall.status} · {wallCheck ? wallCheck.errors.join(", ") || "Room, support and clearance checks passed" : "No incumbent"}</p></> : <p>A floor plan is required to derive the west wall.</p>}
       </section>
     </div>
     {linked && floor.rooms && wall?.status === "infeasible" && <section>
@@ -129,6 +144,7 @@ export function BuildingLayoutLab() {
       {repaired?.status === "feasible" && <details open><summary>Repaired floor plan and elevation</summary>
         <p>{[...inspectRooms(p, repaired.rooms, repaired.doors).errors, ...inspectFacade(repaired.facade, repaired.openings).errors].join(", ")
           || "Footprints, entrances, door graph and opening clearances verified."}</p>
+        <WallDrawing facade={repaired.facade} openings={repaired.openings}/>
         <pre>{JSON.stringify({rooms: repaired.rooms, doors: repaired.doors, windows: repaired.openings}, null, 2)}</pre>
       </details>}
     </section>}
