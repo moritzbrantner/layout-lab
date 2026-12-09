@@ -1,10 +1,12 @@
 import { defaultDesign, methods, parameterRanges, roomProgram, type Preset } from "./building-design";
-import { buildBuildingModel, type BuildingGeometry, type BuildingMaterial, type BuildingModel, type BuildingQuad, type BuildingVertex, type GeometryMesh } from "./building-model";
+import { buildBuildingModel, type BuildingGeometry, type BuildingMaterial, type BuildingModel, type BuildingQuad, type BuildingTriangle, type BuildingVertex, type GeometryMaterial, type GeometryMesh } from "./building-model";
 import { buildingProjectLimits, parseBuildingProject } from "./building-project";
 import { solveFacade, type Facade, type Span } from "./facade-layout";
 import type { SearchMode } from "./finite-layout-search";
+import terrainFixture from "./fixtures/worldgen-terrain-patch.json";
 import { solveGuillotine } from "./guillotine-layout";
 import { pitchBuildingRoof } from "./pitched-roof";
+import { maxTerrainPatchMetres, parseTerrainPatch, terrainPatchGeometry, terrainPatchSurface, type TerrainPatch } from "./procedural-terrain";
 import { repairWestElevation, westFacade } from "./room-facade";
 import { solveRooms, type Door, type Program, type Room } from "./room-layout";
 
@@ -17,6 +19,7 @@ type RoomSpecification = Program["rooms"][number];
 type ValueByType = {
   number: number;
   room: RoomSpecification;
+  terrain: TerrainPatch;
   program: Program;
   layout: LayoutWitness;
   facade: FacadeWitness;
@@ -116,6 +119,7 @@ function readOption(parameters: NodeValues, field: SelectField): string {
 
 const geometryPort = { id: "geometry", label: "Geometry", type: "geometry" } as const;
 const roomPort = { id: "room", label: "Room", type: "room" } as const;
+const terrainPort = { id: "terrain", label: "Terrain patch", type: "terrain" } as const;
 const programPort = { id: "program", label: "Program", type: "program" } as const;
 const layoutPort = { id: "layout", label: "Layout", type: "layout" } as const;
 const facadePort = { id: "facade", label: "Elevation", type: "facade" } as const;
@@ -183,10 +187,14 @@ const boxDimensions = [
 ] as const;
 const boxRoles: readonly BuildingMaterial[] = ["exterior-wall", "floor", "interior-wall", "post", "sill", "lintel", "roof"];
 const boxRole = selectField("role", "Mesh role", "exterior-wall", boxRoles.map(value => ({ value, label: value.replaceAll("-", " ") })));
+const terrainPatch: TextField = { id: "patch", label: "Terrain patch JSON", type: "text", defaultValue: JSON.stringify(terrainFixture) };
+const terrainX = numberField("x", "Sample X (m)", 0, 0, maxTerrainPatchMetres, 0.1);
+const terrainZ = numberField("z", "Sample Z (m)", 0, 0, maxTerrainPatchMetres, 0.1);
+const maxTerrainElevationMetres = 2 ** 31 / 1000;
 const translation = [
-  numberField("x", "X offset (m)", 3, -1000, 1000, 0.1),
-  numberField("y", "Y offset (m)", 0, -1000, 1000, 0.1),
-  numberField("z", "Z offset (m)", 0, -1000, 1000, 0.1),
+  numberField("x", "X offset (m)", 3, -maxTerrainPatchMetres, maxTerrainPatchMetres, 0.1),
+  numberField("y", "Y offset (m)", 0, -maxTerrainElevationMetres, maxTerrainElevationMetres, 0.1),
+  numberField("z", "Z offset (m)", 0, -maxTerrainPatchMetres, maxTerrainPatchMetres, 0.1),
 ] as const;
 const repeatCount = numberField("count", "Copies", 4, 1, 64);
 const repeatSpacing = numberField("spacing", "Spacing (m)", 2, -1000, 1000, 0.1);
@@ -249,7 +257,7 @@ function transformGeometry(geometry: ProceduralGeometry, offset: BuildingVertex)
 const geometryLimit = 200_000;
 
 function geometrySize(geometry: ProceduralGeometry) {
-  return geometry.meshes.reduce((size, mesh) => size + mesh.vertices.length + mesh.quads.length, 0);
+  return geometry.meshes.reduce((size, mesh) => size + mesh.vertices.length + mesh.quads.length + (mesh.triangles?.length ?? 0), 0);
 }
 
 function checkGeometrySize(size: number) {
@@ -261,7 +269,7 @@ function checkGeometrySize(size: number) {
 /** Group components by their existing named mesh roles, preserving their faces independently. */
 function mergeGeometry(parts: readonly ProceduralGeometry[]): ProceduralGeometry {
   checkGeometrySize(parts.reduce((size, part) => size + geometrySize(part), 0));
-  const groups = new Map<string, { material: BuildingMaterial; vertices: BuildingVertex[]; quads: BuildingQuad[] }>();
+  const groups = new Map<string, { material: GeometryMaterial; vertices: BuildingVertex[]; quads: BuildingQuad[]; triangles: BuildingTriangle[] }>();
   let min: BuildingVertex = [Infinity, Infinity, Infinity];
   let max: BuildingVertex = [-Infinity, -Infinity, -Infinity];
   for (const { meshes, metresPerUnit: unit, bounds } of parts) {
@@ -270,7 +278,7 @@ function mergeGeometry(parts: readonly ProceduralGeometry[]): ProceduralGeometry
     for (const mesh of meshes) {
       let group = groups.get(mesh.id);
       if (!group) {
-        group = { material: mesh.material, vertices: [], quads: [] };
+        group = { material: mesh.material, vertices: [], quads: [], triangles: [] };
         groups.set(mesh.id, group);
       }
       const offset = group.vertices.length;
@@ -280,15 +288,28 @@ function mergeGeometry(parts: readonly ProceduralGeometry[]): ProceduralGeometry
       for (const [a, b, c, d] of mesh.quads) {
         group.quads.push([a + offset, b + offset, c + offset, d + offset]);
       }
+      for (const [a, b, c] of mesh.triangles ?? []) {
+        group.triangles.push([a + offset, b + offset, c + offset]);
+      }
     }
   }
-  const meshes: GeometryMesh[] = [...groups].map(([id, group]) => ({ id, ...group }));
+  const meshes: GeometryMesh[] = [...groups].map(([id, { triangles, ...group }]) => ({
+    id, ...group, ...(triangles.length ? { triangles } : {}),
+  }));
   return { meshes, bounds: { min, max }, metresPerUnit: 1 };
 }
 
 function geometryResult(value: ProceduralGeometry): ProceduralNodeResult {
-  const faces = value.meshes.reduce((count, mesh) => count + mesh.quads.length, 0);
-  return { outputs: { geometry: { type: "geometry", value } }, summary: `${value.meshes.length} mesh roles · ${faces} quads` };
+  const quads = value.meshes.reduce((count, mesh) => count + mesh.quads.length, 0);
+  const triangles = value.meshes.reduce((count, mesh) => count + (mesh.triangles?.length ?? 0), 0);
+  const summary = [`${value.meshes.length} mesh roles`];
+  if (quads > 0) {
+    summary.push(`${quads} quads`);
+  }
+  if (triangles > 0) {
+    summary.push(`${triangles} triangles`);
+  }
+  return { outputs: { geometry: { type: "geometry", value } }, summary: summary.join(" · ") };
 }
 
 const nodeDefinitions = {
@@ -473,6 +494,38 @@ const nodeDefinitions = {
       const [width, height, depth] = boxDimensions;
       const size: BuildingVertex = [readNumber(parameters, width, inputs), readNumber(parameters, height, inputs), readNumber(parameters, depth, inputs)];
       return geometryResult(boxGeometry(size, readOption(parameters, boxRole) as BuildingMaterial));
+    },
+  },
+  "terrain-patch": {
+    label: "Worldgen Terrain Patch", category: "Inputs", fields: [terrainPatch], inputs: [], outputs: [terrainPort],
+    run(parameters) {
+      const text = parameters[terrainPatch.id] ?? terrainPatch.defaultValue;
+      if (typeof text !== "string") {
+        throw new TypeError("Provide a terrain patch as JSON.");
+      }
+      const value = parseTerrainPatch(text);
+      return {
+        outputs: { terrain: { type: "terrain", value } },
+        summary: `${value.columns} × ${value.rows} measured vertices · ${value.source.lattice.step / 100} m spacing`,
+      };
+    },
+  },
+  "terrain-mesh": {
+    label: "Terrain Mesh", category: "Geometry", fields: [], inputs: [terrainPort], outputs: [geometryPort],
+    run(_parameters, inputs) {
+      return geometryResult(terrainPatchGeometry(inputValue(inputs, "terrain", "terrain")));
+    },
+  },
+  "terrain-height": {
+    label: "Terrain Height", category: "Geometry", fields: [terrainX, terrainZ],
+    inputs: [terrainPort, optionalNumberPort(terrainX), optionalNumberPort(terrainZ)],
+    outputs: [{ id: "height", label: "Height (m)", type: "number" }],
+    run(parameters, inputs) {
+      const terrain = terrainPatchSurface(inputValue(inputs, "terrain", "terrain"));
+      const x = readNumber(parameters, terrainX, inputs);
+      const z = readNumber(parameters, terrainZ, inputs);
+      const value = terrain.sample(x, z);
+      return { outputs: { height: { type: "number", value } }, summary: `${value.toFixed(3)} m` };
     },
   },
   transform: {
