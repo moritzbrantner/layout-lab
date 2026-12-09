@@ -7,6 +7,7 @@ import {parseArgs} from "node:util";
 import {buildingObj, type BuildingVertex} from "../lib/building-model";
 import {parseBuildingProject, serializeBuildingProject} from "../lib/building-project";
 import {parcelFrame, placeBuildingVertex, solveParcelBuilding, type Cell, type Parcel} from "../lib/parcel-buildings";
+import {roadNode, siteGeometryLimits, siteTerrain, supportParcelShell} from "../lib/parcel-site";
 
 const usage = `Usage: bun web/scripts/parcel-buildings.ts --access-route /absolute/path/access_route
   --terrain ERODED_DIR --guide GUIDE.json --out NEW_OUTPUT_DIR [--program ID=PROJECT.json ...]
@@ -42,7 +43,8 @@ function objWriter() {
 }
 
 function addContext(obj: Pick<ReturnType<typeof objWriter>, "add">, route: Cell[], banks: [Cell, Cell][],
-  height: (x: number, z: number) => number, step: number, min: Cell, max: Cell) {
+  height: (x: number, z: number) => number, terrain: ReturnType<typeof siteTerrain>, min: Cell, max: Cell) {
+  const {step} = terrain;
   const vertices: BuildingVertex[] = [];
   const faces: number[][] = [];
   const columns = max[0] - min[0] + 1;
@@ -56,16 +58,23 @@ function addContext(obj: Pick<ReturnType<typeof objWriter>, "add">, route: Cell[
     }
   }
   obj.add("eroded_terrain", vertices, faces);
+  const nodes = new Map(route.map((cell, i) => {
+    const node = roadNode(terrain, cell), object = `road_node_${i}`;
+    obj.add(object, node.mesh.vertices, node.mesh.faces);
+    return [cell.join(","), {...node, object}] as const;
+  }));
   const bridgeStarts = new Set(banks.map(([a]) => a.join(",")));
   for (const [i, a] of route.slice(0, -1).entries()) {
-    const b = route[i + 1];
-    const sideX = Math.sign(b[1] - a[1]) * step / 8;
-    const sideZ = -Math.sign(b[0] - a[0]) * step / 8;
-    const point = ([x, z]: Cell, side: number): BuildingVertex =>
-      [x * step + side * sideX, height(x, z) + 0.1, z * step + side * sideZ];
+    const b = route[i + 1], dx = Math.sign(b[0] - a[0]), dz = Math.sign(b[1] - a[1]);
+    const edge = (cell: Cell, inward: number, side: number): BuildingVertex => {
+      const {radius, y} = nodes.get(cell.join(","))!;
+      return [cell[0] * step + (inward * dx - side * dz) * radius, y,
+        cell[1] * step + (inward * dz + side * dx) * radius];
+    };
     obj.add(`${bridgeStarts.has(a.join(",")) ? "bridge" : "road"}_${i}`,
-      [point(a, 1), point(a, -1), point(b, -1), point(b, 1)], [[0, 1, 2, 3]]);
+      [edge(a, 1, -1), edge(a, 1, 1), edge(b, -1, 1), edge(b, -1, -1)], [[0, 1, 2, 3]]);
   }
+  return nodes;
 }
 
 async function main() {
@@ -158,10 +167,16 @@ async function main() {
         add: (name: string, points: readonly BuildingVertex[], faces: readonly (readonly number[])[]) =>
           site.add(name, points.map(sitePoint), faces),
       };
-      addContext(siteContext, route.cells, route.bridgeBanks, height, step, min, max);
+      const ground = siteTerrain(step, columns, rows, height);
+      const nodes = addContext(siteContext, route.cells, route.bridgeBanks, height, ground, min, max);
       const buildings = [];
       const failures: {building: string; reason: string}[] = [];
       for (const [i, {building, plot}] of allocation.plots.entries()) {
+        const node = nodes.get(plot.road.join(","));
+        if (!node) {
+          failures.push({building, reason: "Parcel road cell has no route surface"});
+          continue;
+        }
         const samples: number[] = [];
         for (let z = Math.max(0, plot.min[1] - 1); z <= Math.min(rows - 1, plot.max[1] + 1); z++) {
           for (let x = Math.max(0, plot.min[0] - 1); x <= Math.min(columns - 1, plot.max[0] + 1); x++) {
@@ -169,15 +184,19 @@ async function main() {
           }
         }
         const minY = Math.min(...samples), maxY = Math.max(...samples);
-        let solved;
+        let supported;
         try {
-          solved = solveParcelBuilding(building, parcelFrame(plot, step), maxY, programs.get(building));
+          const shell = solveParcelBuilding(building, parcelFrame(plot, step), 0, programs.get(building));
+          supported = supportParcelShell(shell, plot, ground, node);
         } catch (error) {
           failures.push({building, reason: error instanceof Error ? error.message : String(error)});
           continue;
         }
         const stem = `building-${i + 1}`;
-        const {model, project, transform, entry, rooms, doors, openings} = solved;
+        const {shell: {model, project, transform, entry, rooms, doors, openings}, foundation, access} = supported;
+        const foundationObject = `${stem}_foundation`, accessObject = `${stem}_access`;
+        siteContext.add(foundationObject, foundation.mesh.vertices, foundation.mesh.faces);
+        siteContext.add(accessObject, access.mesh.vertices, access.mesh.faces);
         const projectFile = `${stem}.project.json`, modelFile = `${stem}.obj`;
         await Promise.all([
           writeFile(join(stage, projectFile), serializeBuildingProject(project)),
@@ -190,11 +209,14 @@ async function main() {
         const doorY = height(...plot.door), roadY = height(...plot.road);
         buildings.push({building, plot, projectFile, modelFile, rooms, doors, openings,
           transform: {...transform, origin: sitePoint(transform.origin)}, entry: sitePoint(entry),
+          foundation: {...foundation.evidence, object: foundationObject},
+          access: {...access.evidence, object: accessObject, roadObject: node.object,
+            start: sitePoint(access.evidence.start), end: sitePoint(access.evidence.end)},
           terrain: {minY, maxY, doorY, roadY, thresholdAboveDoorSample: entry[1] - doorY,
             roadToDoorSampleGrade: (doorY - roadY) / step}});
       }
       const provenance = {
-        kind: "layout-lab-building-site", version: 1, terrainDigest: digest, lattice,
+        kind: "layout-lab-building-site", version: 2, siteGeometryLimits, terrainDigest: digest, lattice,
         terrainPath: resolve(terrain), accessRoutePath: executable,
         accessRouteSha256: createHash("sha256").update(await Bun.file(executable).bytes()).digest("hex"),
         sampleStepMetres: step, worldOriginMetres: [origin[0] / 100 + siteOffset[0], 0, origin[1] / 100 + siteOffset[2]],
