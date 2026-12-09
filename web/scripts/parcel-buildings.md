@@ -27,13 +27,15 @@ Repeat with distinct building IDs as needed. A custom program keeps its
 envelope and west entrance row. It must fit after the entrance is centered
 on the allocated parcel's road approach.
 
-- `site.obj` contains the placed shells, a crop of the eroded heightfield, and
-  narrow visual ribbons along the route edges and bridge bank pairs.
+- `site.obj` contains the placed shells, their foundations and approaches, a
+  crop of the eroded heightfield, road pads, and ribbons along dry route
+  edges and bridge spans.
 - `building-N.project.json` imports into the room program editor.
   `building-N.obj` is the corresponding local-space shell in metres.
 - `site.json` maps allocation IDs to reusable files, room and door witnesses,
-  model-to-site transforms, elevation evidence, and solver failures. The
-  original requests and fresh Worldgen results are exported alongside it.
+  model-to-site transforms, foundation and path dimensions, and per-building
+  failures. Each approach names its geometry and connecting road pad in the
+  OBJ. The original requests and fresh Worldgen results are exported alongside it.
 
 Site coordinates are metres, Y up. Add `worldOriginMetres` from `site.json`
 to a site vertex to recover its Worldgen position. Each building's transform
@@ -43,13 +45,25 @@ spacing. Room dimensions stay at 2 m per room cell even for 4 m terrain
 spacing. Building west faces the actual road cell and the threshold lies on
 the horizontal line between the road and parcel door sample.
 
-The level floor uses the highest measured terrain sample in the parcel
-plus a one-sample border. The resulting shell can sit above sloping ground.
-The manifest records that sample range, the threshold rise above the door
-sample, and the road-to-door sample grade. This is placement evidence.
-Foundations, grading, stairs or ramps, and usable access remain design work.
-Context ribbons show proposed alignments and carry no engineered road or
-bridge dimensions.
+Each foundation follows the slab footprint. Its top contacts the slab
+underside 0.05 m above the highest terrain under the slab, and its bottom
+extends 0.15 m below the lowest terrain under the slab. The CLI measures
+those bounds against the same piecewise planar triangles it exports. The
+older parcel sample range and road-to-door sample grade remain in the
+manifest as terrain context.
+
+A straight approach spans the gap from the road pad edge to the exterior
+door threshold. Its width matches the modeled opening, currently 0.5 m.
+The generator attempts a ramp up to an 8% longitudinal grade, then stairs
+with equal risers up to 0.19 m and equal treads at least 0.24 m deep. It
+provides a level threshold landing at least 0.30 m deep. Candidates must
+clear the terrain along their full walking surface and meet the threshold
+and road pad. If the corridor cannot fit either tested profile, the CLI
+reports the reason for that building.
+
+These dimensions describe the generated scene. Structural design,
+accessibility, drainage, handrails, soil properties, and engineered roads
+or bridges are outside this model.
 
 Use a new output directory for each run. A partial set is exported with a
 nonzero exit status if some parcels or shells could not be produced. Read

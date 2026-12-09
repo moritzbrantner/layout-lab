@@ -2,6 +2,7 @@ import {buildBuildingModel, type BuildingVertex} from "./building-model";
 import {buildingProjectLimits, type BuildingProject} from "./building-project";
 import {repairWestElevation} from "./room-facade";
 import {solveRooms} from "./room-layout";
+import {wallDimensions} from "./wall-assembly";
 
 export type Cell = readonly [column: number, row: number];
 export type Parcel = {min: Cell; max: Cell; door: Cell; road: Cell};
@@ -76,7 +77,9 @@ export function solveParcelBuilding(name: string, frame: ParcelFrame, floorY: nu
     origin, xAxis: frame.inward, zAxis: frame.along,
   };
   const entry = placeBuildingVertex(transform, [0, 0, (wall.facade.door.start + wall.facade.door.end) / 2 * model.metresPerUnit]);
-  return {project, model, transform, entry, rooms: wall.rooms, doors: wall.doors, openings: wall.openings};
+  const entryOpening = {width: (wall.facade.door.end - wall.facade.door.start) * model.metresPerUnit,
+    height: wallDimensions.doorHead * model.metresPerUnit};
+  return {project, model, transform, entry, entryOpening, rooms: wall.rooms, doors: wall.doors, openings: wall.openings};
 }
 
 export function placeBuildingVertex(
