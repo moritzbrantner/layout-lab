@@ -184,6 +184,9 @@ try {
   assert.match(obj, /^v /m);
   assert.match(obj, /^f /m);
 
+  await graph.getByRole("button",{name:"Fit view"}).click();
+  const viewportStyle = () => graph.locator('[data-slot="workflow-builder-viewport"]').evaluate(node=>node.style.transform);
+  const savedViewport = await viewportStyle();
   const fullGraph = await download(page, "Save graph", "workshop.workflow.json");
   await graphButton("Geometry Output").click();
   const branch = await download(page, "Save selected branch", "output-branch.workflow.json");
@@ -201,6 +204,7 @@ try {
 
   await page.getByLabel("Open graph", { exact: true }).setInputFiles(fullGraph);
   await page.getByText("Opened workshop.workflow.json", { exact: true }).waitFor();
+  assert.equal(await viewportStyle(),savedViewport,"Reopening the graph restores the saved canvas view");
   await graphButton("Cutting stock").waitFor();
   await waitForModel();
 

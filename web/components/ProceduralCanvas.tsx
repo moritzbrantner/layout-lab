@@ -24,6 +24,7 @@ import styles from "./ProceduralCanvas.module.css";
 export type ProceduralCanvasProps = {
   document: ProceduralGraph;
   onDocumentChange: (document: ProceduralGraph) => void;
+  onViewportChange: (viewport: GraphCanvasViewport) => void;
   selectedNodeId: string | null;
   onSelectNode: (id: string | null) => void;
 };
@@ -117,12 +118,12 @@ function connectionMessage(reason?: string) {
 export function ProceduralCanvas({
   document,
   onDocumentChange,
+  onViewportChange,
   selectedNodeId,
   onSelectNode,
 }: ProceduralCanvasProps) {
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [draftNodes, setDraftNodes] = useState<GraphCanvasNodeData[] | null>(null);
-  const [viewport, setViewport] = useState<GraphCanvasViewport | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [status, setStatus] = useState("");
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -138,7 +139,7 @@ export function ProceduralCanvas({
       ? selectedEdgeId
       : null;
   const currentViewport =
-    viewport ?? initialViewport(canvasNodes, size.width || 740, size.height || 440);
+    document.viewport ?? initialViewport(canvasNodes, size.width || 740, size.height || 440);
   const nodeById = new Map(document.nodes.map((node) => [node.id, node]));
   const canvasEdges = document.edges.map((edge) => {
     const source = nodeById.get(edge.sourceNodeId);
@@ -281,7 +282,7 @@ export function ProceduralCanvas({
       (position.x + nodeWidth()) * zoom + x > size.width - 22 ||
       (position.y + height) * zoom + y > size.height - 22
     ) {
-      setViewport({ x: 24 - position.x * zoom, y: 24 - position.y * zoom, zoom });
+      onViewportChange({ x: 24 - position.x * zoom, y: 24 - position.y * zoom, zoom });
     }
     setSelectedEdgeId(null);
     onSelectNode(id);
@@ -323,7 +324,7 @@ export function ProceduralCanvas({
             nodes={canvasNodes}
             edges={canvasEdges}
             viewport={currentViewport}
-            onViewportChange={setViewport}
+            onViewportChange={onViewportChange}
             canvasSize={size.width && size.height ? size : undefined}
             surfaceHeight="clamp(390px, 55vh, 640px)"
             minZoom={minZoom}
@@ -350,7 +351,7 @@ export function ProceduralCanvas({
                 return;
               }
               // Delay publishing positions so moving a node doesn't re-run the building pipeline.
-              setViewport(currentViewport);
+              if (!document.viewport) onViewportChange(currentViewport);
               setDraftNodes(next);
             }}
             onNodesChangeEnd={(next) => {

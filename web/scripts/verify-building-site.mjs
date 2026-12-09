@@ -77,7 +77,11 @@ try {
   assert.deepEqual(reopened, {...original, design:{doorWidth:2,...original.design}});
 
   await page.getByRole("slider").press("ArrowRight");
-  assert.notEqual(await download(page.getByRole("button", { name: "Export OBJ" })), await expectedFile(building.modelFile));
+  const edited = await download(page.getByRole("button", { name: "Export OBJ" }));
+  assert.notEqual(edited, await expectedFile(building.modelFile));
+  await page.getByRole("button", {name: "Compose this design"}).click();
+  await page.waitForFunction(()=>document.querySelector(".pg-run-state")?.textContent === "Complete");
+  assert.equal(await download(page.getByRole("button", {name: "Export OBJ", exact: true})), edited);
   assert.deepEqual(network, []);
   assert.deepEqual(errors, []);
   console.log(`Offline selection, roof controls, JSON downloads, exact authored OBJ and design replay, and local editing passed for ${buildingId}.`);

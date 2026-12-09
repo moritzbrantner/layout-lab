@@ -1,5 +1,6 @@
+import {boxGeometry, translateGeometry, rotateGeometry, scaleGeometry, mergeGeometry, repeatGeometry} from "./procedural-geometry";
 import { defaultDesign, methods, parameterRanges, roomProgram, type Preset } from "./building-design";
-import { buildBuildingModel, type BuildingGeometry, type BuildingMaterial, type BuildingModel, type BuildingQuad, type BuildingTriangle, type BuildingVertex, type GeometryMaterial, type GeometryMesh } from "./building-model";
+import { buildBuildingModel, type BuildingGeometry, type BuildingMaterial, type BuildingModel, type BuildingVertex } from "./building-model";
 import { buildingProjectLimits, parseBuildingProject } from "./building-project";
 import { solveFacade, type Facade, type Span } from "./facade-layout";
 import type { SearchMode } from "./finite-layout-search";
@@ -196,6 +197,9 @@ const translation = [
   numberField("y", "Y offset (m)", 0, -maxTerrainElevationMetres, maxTerrainElevationMetres, 0.1),
   numberField("z", "Z offset (m)", 0, -maxTerrainPatchMetres, maxTerrainPatchMetres, 0.1),
 ] as const;
+const angle = numberField("angle", "Angle (degrees)", 90, -360, 360, 0.1);
+const rotateAxis = selectField("axis", "Axis", "y", ["x", "y", "z"].map(value => ({ value, label:value.toUpperCase() })));
+const scaleFactors = ["x","y","z"].map(axis => numberField(axis, axis.toUpperCase()+" scale", 1, -100, 100, 0.01));
 const repeatCount = numberField("count", "Copies", 4, 1, 64);
 const repeatSpacing = numberField("spacing", "Spacing (m)", 2, -1000, 1000, 0.1);
 const repeatAxis = selectField("axis", "Axis", "x", ["x", "y", "z"].map(value => ({ value, label: value.toUpperCase() })));
@@ -226,77 +230,6 @@ function programResult(value: Program): ProceduralNodeResult {
     outputs: { program: { type: "program", value } },
     summary: `${value.rooms.length} rooms · ${value.passages.length} interior passages · ${value.width} × ${value.depth} cells`,
   };
-}
-
-const boxQuads: readonly BuildingQuad[] = [
-  [0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5],
-];
-
-function boxGeometry([width, height, depth]: BuildingVertex, role: BuildingMaterial): ProceduralGeometry {
-  const vertices: readonly BuildingVertex[] = [
-    [0, 0, 0], [width, 0, 0], [width, height, 0], [0, height, 0],
-    [0, 0, depth], [width, 0, depth], [width, height, depth], [0, height, depth],
-  ];
-  return {
-    meshes: [{ id: role, material: role, vertices, quads: boxQuads }],
-    metresPerUnit: 1,
-    bounds: { min: [0, 0, 0], max: [width, height, depth] },
-  };
-}
-
-function transformGeometry(geometry: ProceduralGeometry, offset: BuildingVertex): ProceduralGeometry {
-  const unit = geometry.metresPerUnit;
-  const move = ([x, y, z]: BuildingVertex): BuildingVertex => [x + offset[0] / unit, y + offset[1] / unit, z + offset[2] / unit];
-  return {
-    meshes: geometry.meshes.map(mesh => ({ ...mesh, vertices: mesh.vertices.map(move) })),
-    metresPerUnit: unit,
-    bounds: { min: move(geometry.bounds.min), max: move(geometry.bounds.max) },
-  };
-}
-
-const geometryLimit = 200_000;
-
-function geometrySize(geometry: ProceduralGeometry) {
-  return geometry.meshes.reduce((size, mesh) => size + mesh.vertices.length + mesh.quads.length + (mesh.triangles?.length ?? 0), 0);
-}
-
-function checkGeometrySize(size: number) {
-  if (size > geometryLimit) {
-    throw new RangeError(`Assembly exceeds the limit of ${geometryLimit} combined vertices and faces.`);
-  }
-}
-
-/** Group components by their existing named mesh roles, preserving their faces independently. */
-function mergeGeometry(parts: readonly ProceduralGeometry[]): ProceduralGeometry {
-  checkGeometrySize(parts.reduce((size, part) => size + geometrySize(part), 0));
-  const groups = new Map<string, { material: GeometryMaterial; vertices: BuildingVertex[]; quads: BuildingQuad[]; triangles: BuildingTriangle[] }>();
-  let min: BuildingVertex = [Infinity, Infinity, Infinity];
-  let max: BuildingVertex = [-Infinity, -Infinity, -Infinity];
-  for (const { meshes, metresPerUnit: unit, bounds } of parts) {
-    min = [Math.min(min[0], bounds.min[0] * unit), Math.min(min[1], bounds.min[1] * unit), Math.min(min[2], bounds.min[2] * unit)];
-    max = [Math.max(max[0], bounds.max[0] * unit), Math.max(max[1], bounds.max[1] * unit), Math.max(max[2], bounds.max[2] * unit)];
-    for (const mesh of meshes) {
-      let group = groups.get(mesh.id);
-      if (!group) {
-        group = { material: mesh.material, vertices: [], quads: [], triangles: [] };
-        groups.set(mesh.id, group);
-      }
-      const offset = group.vertices.length;
-      for (const [x, y, z] of mesh.vertices) {
-        group.vertices.push([x * unit, y * unit, z * unit]);
-      }
-      for (const [a, b, c, d] of mesh.quads) {
-        group.quads.push([a + offset, b + offset, c + offset, d + offset]);
-      }
-      for (const [a, b, c] of mesh.triangles ?? []) {
-        group.triangles.push([a + offset, b + offset, c + offset]);
-      }
-    }
-  }
-  const meshes: GeometryMesh[] = [...groups].map(([id, { triangles, ...group }]) => ({
-    id, ...group, ...(triangles.length ? { triangles } : {}),
-  }));
-  return { meshes, bounds: { min, max }, metresPerUnit: 1 };
 }
 
 function geometryResult(value: ProceduralGeometry): ProceduralNodeResult {
@@ -534,7 +467,22 @@ const nodeDefinitions = {
       const geometry = inputValue(inputs, "geometry", "geometry");
       const [x, y, z] = translation;
       const offset: BuildingVertex = [readNumber(parameters, x, inputs), readNumber(parameters, y, inputs), readNumber(parameters, z, inputs)];
-      return geometryResult(transformGeometry(geometry, offset));
+      return geometryResult(translateGeometry(geometry, offset));
+    },
+  },
+  rotate: {
+    label: "Rotate Geometry", category: "Geometry", fields: [angle, rotateAxis],
+    inputs: [geometryPort, optionalNumberPort(angle)], outputs: [geometryPort],
+    run(parameters, inputs) {
+      return geometryResult(rotateGeometry(inputValue(inputs, "geometry", "geometry"), readOption(parameters, rotateAxis), readNumber(parameters, angle, inputs)));
+    },
+  },
+  scale: {
+    label: "Scale Geometry", category: "Geometry", fields: scaleFactors,
+    inputs: [geometryPort, ...scaleFactors.map(optionalNumberPort)], outputs: [geometryPort],
+    run(parameters, inputs) {
+      const [x,y,z] = scaleFactors.map(field=>readNumber(parameters,field,inputs));
+      return geometryResult(scaleGeometry(inputValue(inputs, "geometry", "geometry"), [x,y,z]));
     },
   },
   repeat: {
@@ -545,13 +493,7 @@ const nodeDefinitions = {
       const count = readNumber(parameters, repeatCount, inputs);
       const spacing = readNumber(parameters, repeatSpacing, inputs);
       const axis = readOption(parameters, repeatAxis);
-      checkGeometrySize(geometrySize(geometry) * count);
-      const parts = Array.from({ length: count }, (_, index) => {
-        const distance = index * spacing;
-        const offset: BuildingVertex = [axis === "x" ? distance : 0, axis === "y" ? distance : 0, axis === "z" ? distance : 0];
-        return transformGeometry(geometry, offset);
-      });
-      return geometryResult(mergeGeometry(parts));
+      return geometryResult(repeatGeometry(geometry, count, spacing, axis));
     },
   },
   merge: {
