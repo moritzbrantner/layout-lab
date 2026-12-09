@@ -27,11 +27,20 @@ Repeat with distinct building IDs as needed. A custom program keeps its
 envelope and west entrance row. It must fit after the entrance is centered
 on the allocated parcel's road approach.
 
+To place an exact design saved from the building workbench, pass
+`--design workshop=workshop.design.json`. This replays its room program,
+seed, solver method and budget, façade bay, opening lock, repair setting,
+and roof pitch. The design must have a linked west elevation and fit
+the assigned parcel with the entry centered on the road approach. Each
+building accepts one input file. Default and room-program inputs use
+flat roofs.
+
 - `site.obj` contains the placed shells, their foundations and approaches, a
   crop of the eroded heightfield, road pads, and ribbons along dry route
   edges and bridge spans.
 - `building-N.project.json` imports into the room program editor.
-  `building-N.obj` is the corresponding local-space shell in metres.
+  `building-N.obj` is the corresponding local-space shell in metres. For an
+  authored design, `building-N.design.json` reopens the full workbench state.
 - `site.json` maps allocation IDs to reusable files, room and door witnesses,
   model-to-site transforms, foundation and path dimensions, and per-building
   failures. Each approach names its geometry and connecting road pad in the

@@ -1,5 +1,6 @@
 import {describe, expect, test} from "bun:test";
 
+import {defaultDesign, designFile, parseDesignFile, type Design} from "./building-design";
 import {parseBuildingProject, serializeBuildingProject} from "./building-project";
 import {parcelFrame, placeBuildingVertex, solveParcelBuilding, type Parcel} from "./parcel-buildings";
 
@@ -56,4 +57,30 @@ describe("parcel building placement", () => {
     expect(() => solveParcelBuilding("west", frame, 20, {...project,
       program: {...project.program, entranceY: 0}})).toThrow("does not fit");
   });
+  test("replays workbench room, bay, locked opening and pitch settings for a fitting design", () => {
+    const {plot} = cases[0];
+    const frame = parcelFrame(plot, 4);
+    const {project} = solveParcelBuilding("Named workshop", frame, 0);
+    const design: Design = {...defaultDesign, preset: "custom", custom: project, pitch: 32, windowStart: 9,
+      mode: "backtracking", repair: true, settings: {...defaultDesign.settings, seed: 127, bay: 13}};
+    const solved = solveParcelBuilding("workshop", frame, 0, {design: parseDesignFile(designFile(design))});
+    expect(solved.project).toEqual(project);
+    expect(solved.openings[0].start).toBe(9);
+    expect(solved.pitch).toBe(32);
+    expect(solved.model.roof.kind).toBe("gable");
+    const roof = solved.model.meshes.find(mesh => mesh.id === "roof");
+    expect(Math.max(...(roof?.vertices ?? []).map(vertex => vertex[1]))).toBeCloseTo(
+      13 + Math.min(project.program.width, project.program.depth) * 4 * Math.tan(32 * Math.PI / 180),
+    );
+  });
+
+  test("rejects independent façades and authored envelopes that cannot align to the parcel", () => {
+    const {plot} = cases[0];
+    const frame = parcelFrame(plot, 4);
+    expect(() => solveParcelBuilding("workshop", frame, 0, {design: {...defaultDesign, linked: false}})).toThrow("linked west elevation");
+    const {project} = solveParcelBuilding("Workshop", frame, 0);
+    expect(() => solveParcelBuilding("workshop", frame, 0, {design: {...defaultDesign, preset: "custom",
+      custom: {...project, program: {...project.program, width: 10}}}})).toThrow("does not fit");
+  });
+
 });
