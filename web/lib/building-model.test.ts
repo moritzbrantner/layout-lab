@@ -1,5 +1,5 @@
 import {expect, test} from "bun:test";
-import {buildBuildingModel, buildingObj, type BuildingInput, type BuildingModel, type BuildingVertex} from "./building-model";
+import {buildBuildingModel, buildingObj, prepareBuildingShell, type BuildingInput, type BuildingModel, type BuildingVertex} from "./building-model";
 import {solveFacade} from "./facade-layout";
 import {westFacade} from "./room-facade";
 import {planDoors, roomFixture, solveRooms, type Program, type Room} from "./room-layout";
@@ -179,4 +179,21 @@ test("builds from a solved seeded room and west façade witness", () => {
   }
   const model = buildBuildingModel({program, rooms, doors: plan.doors, facade, openings: wall.openings});
   expect(model.meshes.some(mesh => mesh.id === "roof")).toBe(true);
+});
+
+test("relocating a west window preserves the compiled shell substrates and matches full assembly", () => {
+  const input = inputFor([{x:0,y:0,width:2,depth:3}], [], 3);
+  const compiled = prepareBuildingShell(input);
+  const first = compiled.withWestElevation(input.facade,input.openings);
+  const alternative = {...input.facade,windows:input.facade.windows.map(w=>({...w,lockedStart:18}))};
+  const {openings} = solveFacade(alternative,"branch-and-bound",1000);
+  if (!openings) throw Error("Reference case must admit an alternate window.");
+  expect(openings).not.toEqual(input.openings);
+  const second = compiled.withWestElevation(alternative,openings);
+  expect(second).toEqual(buildBuildingModel({...input,facade:alternative,openings}));
+  for (const role of ["floor","roof"]) {
+    const mesh = first.meshes.find(m=>m.id === role);
+    expect(second.meshes.find(m=>m.id === role)).toBe(mesh);
+  }
+  expect(second.meshes.find(m=>m.id==="lintel")).not.toEqual(first.meshes.find(m=>m.id==="lintel"));
 });

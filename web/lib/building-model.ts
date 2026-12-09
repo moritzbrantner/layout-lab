@@ -122,7 +122,7 @@ function surface(solids: Solid[]): BuildingMesh[] {
  * Floor and roof are independent closed slabs with no overhang. They meet the
  * wall shell at its bottom and top planes. Openings are empty through the wall.
  */
-export function buildBuildingModel({program, rooms, doors, facade, openings}: BuildingInput): BuildingModel {
+export function prepareBuildingShell({program, rooms, doors}: Pick<BuildingInput,"program" | "rooms" | "doors">) {
   roomNeighbors(program);
   const {errors} = inspectRooms(program, rooms, doors);
   if (errors.length) {
@@ -131,16 +131,6 @@ export function buildBuildingModel({program, rooms, doors, facade, openings}: Bu
 
   const frontage = rooms.filter(r => r.x === 0);
   const entryCenter = (program.entranceY + 0.5) * cellSize;
-  if (facade.width !== program.depth * cellSize || facade.rooms.length !== frontage.length ||
-      facade.rooms.some((span, i) => span.start !== frontage[i].y * cellSize ||
-        span.end !== (frontage[i].y + frontage[i].depth) * cellSize) ||
-      facade.door.start !== entryCenter - 1 || facade.door.end !== entryCenter + 1) {
-    throw new RangeError("West elevation does not match the room frontage and entrance");
-  }
-
-  const west = assembleWall(facade, openings).map(section =>
-    wallSolid(0, {start: 0, end: thickness}, section, section.bottom, section.top,
-      section.kind === "panel" ? "exterior-wall" : section.kind));
   const occupied = new Map<string, number>();
   for (const [i, room] of rooms.entries()) {
     for (let x = room.x; x < room.x + room.width; x++) {
@@ -176,8 +166,8 @@ export function buildBuildingModel({program, rooms, doors, facade, openings}: Bu
           const across = {start: plane - thickness / 2, end: plane + thickness / 2};
           if (doorEdges.has(edgeKey(axis, boundary, along))) {
             const center = (start + end) / 2;
-            const left = center + facade.door.start - entryCenter;
-            const right = center + facade.door.end - entryCenter;
+            const left = center - 1;
+            const right = center + 1;
             interior.push(
               wallSolid(axis, across, {start, end: left}, 0, height, "interior-wall"),
               wallSolid(axis, across, {start: left, end: right}, doorHead, height, "lintel"),
@@ -218,15 +208,33 @@ export function buildBuildingModel({program, rooms, doors, facade, openings}: Bu
     })));
   }
 
-  return {
-    meshes: [...slab(-thickness, 0, "floor"), ...surface([...west, ...exterior, ...interior]), ...slab(roof.bottom, roof.top, "roof")],
-    metresPerUnit,
-    bounds: {
-      min: [Math.min(...rooms.map(r => r.x)) * cellSize, -thickness, Math.min(...rooms.map(r => r.y)) * cellSize],
-      max: [Math.max(...rooms.map(r => r.x + r.width)) * cellSize, roof.top, Math.max(...rooms.map(r => r.y + r.depth)) * cellSize],
-    },
-    roof,
+  const floorLayers = slab(-thickness, 0, "floor");
+  const roofLayers = slab(roof.bottom, roof.top, "roof");
+  const bounds: BuildingModel["bounds"] = {
+    min: [Math.min(...rooms.map(r => r.x)) * cellSize, -thickness, Math.min(...rooms.map(r => r.y)) * cellSize],
+    max: [Math.max(...rooms.map(r => r.x + r.width)) * cellSize, roof.top, Math.max(...rooms.map(r => r.y + r.depth)) * cellSize],
   };
+
+  function withWestElevation(facade: Facade, openings: Span[]): BuildingModel {
+    if (facade.width !== program.depth * cellSize || facade.rooms.length !== frontage.length ||
+        facade.rooms.some((span, i) => span.start !== frontage[i].y * cellSize ||
+          span.end !== (frontage[i].y + frontage[i].depth) * cellSize) ||
+        facade.door.start !== entryCenter - 1 || facade.door.end !== entryCenter + 1) {
+      throw new RangeError("West elevation does not match the room frontage and entrance");
+    }
+
+    const west = assembleWall(facade, openings).map(section =>
+      wallSolid(0, {start: 0, end: thickness}, section, section.bottom, section.top,
+        section.kind === "panel" ? "exterior-wall" : section.kind));
+    // Junction faces are shared by façade and partition solids and must be remeshed together.
+    const walls = surface([...west, ...exterior, ...interior]);
+    return {meshes: [...floorLayers, ...walls, ...roofLayers], metresPerUnit, bounds, roof};
+  }
+  return {withWestElevation};
+}
+
+export function buildBuildingModel(input: BuildingInput): BuildingModel {
+  return prepareBuildingShell(input).withWestElevation(input.facade, input.openings);
 }
 
 /** Wavefront OBJ in metres, with outward quads and one named object per material role. */
