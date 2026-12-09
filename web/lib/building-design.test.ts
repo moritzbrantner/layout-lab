@@ -8,7 +8,7 @@ test("a named, edited design reopens and replays all computational inputs", () =
   const restored = parseDesignFile(designFile(design));
   expect(restored).toEqual(design);
   expect(designFromQuery(replayQuery(restored))).toEqual(design);
-  expect(roomProgram(restored)).toEqual(design.custom);
+  expect(design.custom).toEqual(roomProgram(restored));
 });
 
 test("old seed links select their original experiment and an empty URL opens the workshop", () => {

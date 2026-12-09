@@ -54,3 +54,9 @@ The lab owns these experiments. Asset Tooling owns kit dimensions, grown meshes 
 | [Self-organizing tree models](https://algorithmicbotany.org/papers/selforg.sig2009.html), [space colonization](https://algorithmicbotany.org/papers/colonization.egwnp2007.html) | Growth-model literature. Asset Tooling's seasonal simulation has real seed-dependent histories. Junction and pipe checks certify properties of those histories. Biological calibration needs measured trees and species-specific sampling. |
 
 The cited upstream repositories were accessible at inspection. Production adoption, compatible numerical semantics and package-specific licenses need to be established for the operation being shipped. Local tile compatibility, including WFC-style adjacency, cannot by itself enforce reachability from an entrance or an optimal global placement.
+
+For paired downloads from the building workbench, Trimesh checks the exported layer names, bounds, triangle counts and surface areas in metres.
+
+```bash
+uv run oracles/building-export.py greyhaven-workshop.glb greyhaven-workshop.obj
+```

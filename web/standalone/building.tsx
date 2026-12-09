@@ -4,4 +4,8 @@ import "../app/globals.css";
 import "../app/building-layout/building.css";
 
 const root = document.getElementById("root");
-if (root) createRoot(root).render(<BuildingLayoutLab standalone/>);
+const solver = document.getElementById("building-solver");
+if (root && solver?.textContent) {
+  const script = URL.createObjectURL(new Blob([solver.textContent], {type:"text/javascript"}));
+  createRoot(root).render(<BuildingLayoutLab standalone createSolverWorker={()=>new Worker(script)}/>);
+}

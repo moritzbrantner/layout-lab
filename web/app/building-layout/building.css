@@ -64,3 +64,5 @@ body:has(.building-lab) { background: #122322; }
 }
 .building-room-legend { columns:2; padding-inline-start:1.75rem; font-size:.8rem; }
 .building-room-legend li { break-inside:avoid; padding:.15rem; }
+.model-tools select { color:#284235; background:#f6f5eb; color-scheme:light; border:1px solid #a8b2a1; padding:.42rem; border-radius:4px; font-size:.82rem; }
+@media(min-width:721px) { .model-stage { min-height:365px; } }
