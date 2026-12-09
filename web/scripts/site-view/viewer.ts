@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 
-declare const SITE_DATA: { obj: string; trees: { position: number[]; scale: number[]; species: string; layer: string; footprint: number }[]; origin: number[]; digest: string };
+declare const SITE_DATA: { obj: string; trees: { position: number[]; scale: number[]; species: string; layer: string; footprint: number }[]; origin: number[]; digest: string; buildings: string[] };
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#dce9e6');
 scene.fog = new THREE.Fog('#dce9e6', 180, 400);
@@ -41,6 +41,8 @@ model.traverse((child) => {
   let color = '#b7bd8c';
   if (name.startsWith('road')) color = '#b59b73';
   else if (name.startsWith('bridge')) color = '#80654f';
+  else if (name.includes('foundation')) color = '#8d8777';
+  else if (name.includes('access')) color = '#bdab8b';
   else if (name.includes('roof')) color = '#8d5b48';
   else if (name.includes('wall')) color = '#ded2b1';
   else if (name.includes('post') || name.includes('sill') || name.includes('lintel')) color = '#795c45';
@@ -74,8 +76,9 @@ for (const item of SITE_DATA.trees) {
 scene.add(trees);
 sun.target.position.copy(center); scene.add(sun.target);
 controls.target.copy(center).add(new THREE.Vector3(0, 2, 0));
-camera.position.copy(center).add(new THREE.Vector3(-size.x * 1.05, Math.max(size.x, size.z) * 1.15, size.z * 1.5));
+camera.position.copy(center).add(new THREE.Vector3(-size.x * 1.05, Math.max(size.x, size.z) * 1.15, size.z * 1.5).multiplyScalar(window.innerWidth < 600 ? 2 : 1));
 controls.update();
+document.querySelector('#buildings')!.textContent = `Terrain, access route and ${SITE_DATA.buildings.length} building shells: ${SITE_DATA.buildings.join(', ')}.`;
 document.querySelector('#extent')!.textContent = `${size.x.toFixed(0)} × ${size.z.toFixed(0)} m · ${SITE_DATA.trees.length} scatter placements`;
 document.querySelector('#digest')!.textContent = `Terrain ${SITE_DATA.digest}`;
 window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
