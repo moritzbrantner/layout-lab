@@ -6,6 +6,7 @@
     "dev": "next dev",
     "test": "bun test",
     "build": "next build",
+    "build:building-workbench": "bun run scripts/build-building-workbench.ts",
     "typecheck": "tsc --noEmit",
     "benchmark:smoke": "bun run scripts/performance-smoke.ts",
     "benchmark:cassowary": "bun run scripts/cassowary-benchmark.ts",
@@ -23,7 +24,8 @@
   "dependencies": {
     "next": "16.5.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "three": "0.185.1"
   },
   "devDependencies": {
     "@storybook/nextjs-vite": "10.6.10",
@@ -31,6 +33,7 @@
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.185.0",
     "recast-navigation": "0.44.0",
     "storybook": "10.6.10",
     "typescript": "7.0.2"
