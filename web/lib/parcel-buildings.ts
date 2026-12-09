@@ -1,11 +1,15 @@
+import {roomProgram, type Design} from "./building-design";
 import {buildBuildingModel, type BuildingVertex} from "./building-model";
 import {buildingProjectLimits, type BuildingProject} from "./building-project";
+import {runBuildingSolver} from "./building-solver";
+import {pitchBuildingRoof} from "./pitched-roof";
 import {repairWestElevation} from "./room-facade";
-import {solveRooms} from "./room-layout";
+import {solveRooms, type Program} from "./room-layout";
 import {wallDimensions} from "./wall-assembly";
 
 export type Cell = readonly [column: number, row: number];
 export type Parcel = {min: Cell; max: Cell; door: Cell; road: Cell};
+export type ParcelBuildingInput = BuildingProject | {design: Design};
 export type SitePoint = readonly [x: number, z: number];
 export type ParcelFrame = {
   origin: SitePoint;
@@ -58,18 +62,63 @@ function defaultProject(name: string, frame: ParcelFrame): BuildingProject {
   };
 }
 
-export function solveParcelBuilding(name: string, frame: ParcelFrame, floorY: number, supplied?: BuildingProject) {
-  const project = supplied ?? defaultProject(name, frame);
+function solveLayout(program: Program, design: Design | undefined) {
+  if (design) {
+    const {budget, bay} = design.settings;
+    const floorResult = runBuildingSolver({kind: "rooms", program, mode: design.mode, budget});
+    if (floorResult.kind === "error") {
+      throw new Error(floorResult.message);
+    }
+    if (floorResult.kind !== "rooms") {
+      throw new Error("Workbench solver returned an unexpected floor result");
+    }
+    const floor = floorResult.result;
+    if (!floor.rooms) {
+      throw new Error(`Authored room solve returned ${floor.status}`);
+    }
+    const wallResult = runBuildingSolver({kind: "elevation", program, rooms: floor.rooms, mode: design.mode, budget, bay,
+      elevation: {kind: "linked", repair: design.repair}, windowStart: design.windowStart});
+    if (wallResult.kind === "error") {
+      throw new Error(wallResult.message);
+    }
+    if (wallResult.kind !== "elevation") {
+      throw new Error("Workbench solver returned an unexpected elevation result");
+    }
+    const {facade, wall, repaired} = wallResult.result;
+    if (repaired?.status === "feasible") {
+      return repaired;
+    }
+    if (!facade || !wall?.openings) {
+      throw new Error(`Authored elevation returned ${repaired?.status ?? wall?.status ?? "no façade"}`);
+    }
+    return {rooms: floor.rooms, doors: floor.doors, facade, openings: wall.openings};
+  }
+  const floor = solveRooms(program, "branch-and-bound", 100_000);
+  if (!floor.rooms) {
+    throw new Error(`Room solve returned ${floor.status}`);
+  }
+  const wall = repairWestElevation(program, program.depth * 8, null, floor.rooms, 100_000);
+  if (wall.status !== "feasible") {
+    throw new Error(`Linked elevation solve returned ${wall.status}`);
+  }
+  return wall;
+}
+
+export function solveParcelBuilding(name: string, frame: ParcelFrame, floorY: number, supplied?: ParcelBuildingInput) {
+  const design = supplied && "design" in supplied ? supplied.design : undefined;
+  if (design && !design.linked) {
+    throw new Error("Authored design must use a linked west elevation to place its road entrance");
+  }
+  const legacyProject = supplied && "program" in supplied ? supplied : undefined;
+  const project = design ? roomProgram(design) : legacyProject ?? defaultProject(name, frame);
   const {program} = project;
   const offset = frame.doorOffset - (program.entranceY + 0.5) * roomStep;
   if (offset < 0 || offset + program.depth * roomStep > frame.frontage || program.width * roomStep > frame.width) {
     throw new Error("Room program envelope does not fit with its west entry centered on the road cell");
   }
-  const floor = solveRooms(program, "branch-and-bound", 100_000);
-  if (!floor.rooms) throw new Error(`Room solve returned ${floor.status}`);
-  const wall = repairWestElevation(program, program.depth * 8, null, floor.rooms, 100_000);
-  if (wall.status !== "feasible") throw new Error(`Linked elevation solve returned ${wall.status}`);
-  const model = buildBuildingModel({...wall, program});
+  const wall = solveLayout(program, design);
+  const pitch = design?.pitch ?? 0;
+  const model = pitchBuildingRoof(buildBuildingModel({...wall, program}), pitch);
   const origin: BuildingVertex = [
     frame.origin[0] + frame.along[0] * offset, floorY, frame.origin[1] + frame.along[1] * offset,
   ];
@@ -79,7 +128,7 @@ export function solveParcelBuilding(name: string, frame: ParcelFrame, floorY: nu
   const entry = placeBuildingVertex(transform, [0, 0, (wall.facade.door.start + wall.facade.door.end) / 2 * model.metresPerUnit]);
   const entryOpening = {width: (wall.facade.door.end - wall.facade.door.start) * model.metresPerUnit,
     height: wallDimensions.doorHead * model.metresPerUnit};
-  return {project, model, transform, entry, entryOpening, rooms: wall.rooms, doors: wall.doors, openings: wall.openings};
+  return {project, model, pitch, transform, entry, entryOpening, rooms: wall.rooms, doors: wall.doors, openings: wall.openings};
 }
 
 export function placeBuildingVertex(

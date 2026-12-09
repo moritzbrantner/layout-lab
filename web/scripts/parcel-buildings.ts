@@ -4,13 +4,15 @@ import {tmpdir} from "node:os";
 import {dirname, isAbsolute, join, resolve} from "node:path";
 import {parseArgs} from "node:util";
 
+import {designFile, parseDesignFile} from "../lib/building-design";
 import {buildingObj, type BuildingVertex} from "../lib/building-model";
 import {parseBuildingProject, serializeBuildingProject} from "../lib/building-project";
-import {parcelFrame, placeBuildingVertex, solveParcelBuilding, type Cell, type Parcel} from "../lib/parcel-buildings";
+import {parcelFrame, placeBuildingVertex, solveParcelBuilding, type Cell, type Parcel, type ParcelBuildingInput} from "../lib/parcel-buildings";
 import {roadNode, siteGeometryLimits, siteTerrain, supportParcelShell} from "../lib/parcel-site";
 
 const usage = `Usage: bun web/scripts/parcel-buildings.ts --access-route /absolute/path/access_route
   --terrain ERODED_DIR --guide GUIDE.json --out NEW_OUTPUT_DIR [--program ID=PROJECT.json ...]
+  Supply authored workbench designs with [--design ID=DESIGN.json ...].
   Or replace --guide with --route-request REQUEST.json --parcel-request PARCELS.json.
   A guide provides routeRequest and parcelRequest, as exported by the Worldgen inspector.
 `;
@@ -86,6 +88,7 @@ async function main() {
     "parcel-request": {type: "string"},
     out: {type: "string"},
     program: {type: "string", multiple: true},
+    design: {type: "string", multiple: true},
     help: {type: "boolean", short: "h"},
   }});
   if (values.help) {
@@ -96,12 +99,16 @@ async function main() {
   if (!executable || !isAbsolute(executable) || !terrain || !out ||
       (guide ? routeFile || parcelFile : !routeFile || !parcelFile)) throw new Error(usage);
 
-  const programs = new Map<string, ReturnType<typeof parseBuildingProject>>();
-  for (const option of values.program ?? []) {
-    const index = option.indexOf("=");
-    const id = option.slice(0, index);
-    if (index < 1 || programs.has(id)) throw new Error(`Expected unique --program ID=PROJECT.json: ${option}`);
-    programs.set(id, parseBuildingProject(await Bun.file(option.slice(index + 1)).text()));
+  const supplied = new Map<string, ParcelBuildingInput>();
+  for (const [kind, options] of [["program", values.program ?? []], ["design", values.design ?? []]] as const) {
+    for (const option of options) {
+      const index = option.indexOf("="), id = option.slice(0, index);
+      if (index < 1 || supplied.has(id)) {
+        throw new Error(`Expected unique per-building --${kind} ID=FILE.json: ${option}`);
+      }
+      const text = await Bun.file(option.slice(index + 1)).text();
+      supplied.set(id, kind === "design" ? {design: parseDesignFile(text)} : parseBuildingProject(text));
+    }
   }
   const inputs: unknown = guide ? await Bun.file(guide).json() : {
     routeRequest: await Bun.file(routeFile!).json(), parcelRequest: await Bun.file(parcelFile!).json(),
@@ -119,8 +126,8 @@ async function main() {
     }
     return item.id;
   });
-  for (const id of programs.keys()) {
-    if (!ids.includes(id)) throw new Error(`No requested parcel for program ${id}`);
+  for (const id of supplied.keys()) {
+    if (!ids.includes(id)) throw new Error(`No requested parcel for supplied building ${id}`);
   }
 
   const scratch = await mkdtemp(join(tmpdir(), "parcel-buildings-"));
@@ -184,30 +191,35 @@ async function main() {
           }
         }
         const minY = Math.min(...samples), maxY = Math.max(...samples);
+        const authored = supplied.get(building);
         let supported;
         try {
-          const shell = solveParcelBuilding(building, parcelFrame(plot, step), 0, programs.get(building));
+          const shell = solveParcelBuilding(building, parcelFrame(plot, step), 0, authored);
           supported = supportParcelShell(shell, plot, ground, node);
         } catch (error) {
           failures.push({building, reason: error instanceof Error ? error.message : String(error)});
           continue;
         }
         const stem = `building-${i + 1}`;
-        const {shell: {model, project, transform, entry, rooms, doors, openings}, foundation, access} = supported;
+        const {shell: {model, project, pitch, transform, entry, rooms, doors, openings}, foundation, access} = supported;
         const foundationObject = `${stem}_foundation`, accessObject = `${stem}_access`;
         siteContext.add(foundationObject, foundation.mesh.vertices, foundation.mesh.faces);
         siteContext.add(accessObject, access.mesh.vertices, access.mesh.faces);
         const projectFile = `${stem}.project.json`, modelFile = `${stem}.obj`;
+        const design = authored && "design" in authored ? authored.design : undefined;
+        const savedDesign = design ? `${stem}.design.json` : undefined;
         await Promise.all([
           writeFile(join(stage, projectFile), serializeBuildingProject(project)),
           writeFile(join(stage, modelFile), buildingObj(model)),
+          ...(design && savedDesign ? [writeFile(join(stage, savedDesign), designFile(design) + "\n")] : []),
         ]);
         for (const mesh of model.meshes) {
           site.add(`${stem}_${mesh.id}`, mesh.vertices.map(vertex => sitePoint(placeBuildingVertex(transform,
             [vertex[0] * model.metresPerUnit, vertex[1] * model.metresPerUnit, vertex[2] * model.metresPerUnit]))), mesh.quads);
         }
         const doorY = height(...plot.door), roadY = height(...plot.road);
-        buildings.push({building, plot, projectFile, modelFile, rooms, doors, openings,
+        buildings.push({building, plot, projectFile, modelFile, designFile: savedDesign, rooms, doors, openings,
+          roof: {kind: model.roof.kind, pitchDegrees: pitch},
           transform: {...transform, origin: sitePoint(transform.origin)}, entry: sitePoint(entry),
           foundation: {...foundation.evidence, object: foundationObject},
           access: {...access.evidence, object: accessObject, roadObject: node.object,
@@ -220,7 +232,9 @@ async function main() {
         terrainPath: resolve(terrain), accessRoutePath: executable,
         accessRouteSha256: createHash("sha256").update(await Bun.file(executable).bytes()).digest("hex"),
         sampleStepMetres: step, worldOriginMetres: [origin[0] / 100 + siteOffset[0], 0, origin[1] / 100 + siteOffset[2]],
-        route: "route.json", allocation: "parcels.json", suppliedPrograms: Object.fromEntries(programs),
+        route: "route.json", allocation: "parcels.json",
+        suppliedPrograms: Object.fromEntries([...supplied].filter(([, input]) => "program" in input)),
+        suppliedDesigns: Object.fromEntries([...supplied].flatMap(([id, input]) => "design" in input ? [[id, input.design]] : [])),
         unallocated: ids.filter(id => !allocation.plots.some(({building}) => building === id)),
         buildings, failures,
       };
