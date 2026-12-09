@@ -133,6 +133,19 @@ def main():
     for seed in range(args.seed, args.seed + args.count):
         rows, ops = sample(seed)
         cases.append(dict(seed=seed, **certify(rows, ops)))
+    # Lower bound, two nearly coincident upper bounds, then pull x past both.
+    # Their ratio gap is tiny, but taking the looser pivot violates the other
+    # constraint by one full unit at its original scale.
+    scaled = [
+        dict(a=1, b=0, op=">=", rhs=0, weight=REQUIRED),
+        dict(a=1, b=0, op="<=", rhs=1, weight=REQUIRED),
+        dict(a=1000000000, b=0, op="<=", rhs=999999999, weight=REQUIRED),
+        dict(a=1, b=0, op="==", rhs=3, weight=1),
+    ]
+    cases.append(dict(seed=-1, **certify(scaled, [("add", i) for i in range(len(scaled))])))
+    # Removing a required equality uses a separate marker-leaving pivot.
+    pinned = [dict(scaled[0], op="=="), *scaled[1:]]
+    cases.append(dict(seed=-2, **certify(pinned, [("add", i) for i in range(4)] + [("remove", 0)])))
     result = replay(cases)
     if result.returncode:
         # Keep a mismatch of the same kind while deleting operations. Recompute
@@ -141,7 +154,8 @@ def main():
             failure = replay([case])
             if not failure.returncode:
                 continue
-            rows, ops = sample(case["seed"])
+            rows = case["rows"]
+            ops = [(step["action"], step["row"]) for step in case["trace"]]
             for index in reversed(range(len(ops))):
                 shorter = ops[:index] + ops[index + 1 :]
                 trial = replay([dict(seed=case["seed"], **certify(rows, shorter))])
