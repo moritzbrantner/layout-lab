@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "tsc --project node_modules/@moritzbrantner/workflow-runner/tsconfig.json",
     "dev": "next dev",
     "test": "bun test",
     "build": "next build",
