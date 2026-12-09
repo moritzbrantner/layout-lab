@@ -26,6 +26,23 @@ function bounds(points: readonly BuildingVertex[]): Rect {
 /** The terrain OBJ uses the NW–SE diagonal. Sample every vertex of the
  * intersection of its triangles with a rectangle to bound any affine surface. */
 export function siteTerrain(step: number, columns: number, rows: number, height: (x: number, z: number) => number) {
+  function cell(x: number, z: number) {
+    const a = height(x, z), b = height(x + 1, z), c = height(x, z + 1), d = height(x + 1, z + 1);
+    return (u: number, v: number) =>
+      u >= v ? a + u * (b - a) + v * (d - b) : a + v * (c - a) + u * (d - c);
+  }
+
+  function sample(x: number, z: number) {
+    if (!Number.isFinite(x) || !Number.isFinite(z) || x < 0 || z < 0 ||
+        x > (columns - 1) * step || z > (rows - 1) * step) {
+      throw new RangeError("Sample lies outside the terrain patch.");
+    }
+    const u = x / step, v = z / step;
+    const column = Math.min(columns - 2, Math.floor(u));
+    const row = Math.min(rows - 2, Math.floor(v));
+    return cell(column, row)(u - column, v - row);
+  }
+
   function range(rect: Rect, surface: (x: number, z: number) => number = () => 0) {
     if (rect.min[0] < -epsilon || rect.min[1] < -epsilon ||
         rect.max[0] > (columns - 1) * step + epsilon || rect.max[1] > (rows - 1) * step + epsilon) {
@@ -34,11 +51,11 @@ export function siteTerrain(step: number, columns: number, rows: number, height:
     let min = Infinity, max = -Infinity;
     for (let z = Math.max(0, Math.floor(rect.min[1] / step)); z < Math.min(rows - 1, Math.ceil(rect.max[1] / step)); z++) {
       for (let x = Math.max(0, Math.floor(rect.min[0] / step)); x < Math.min(columns - 1, Math.ceil(rect.max[0] / step)); x++) {
-        const a = height(x, z), b = height(x + 1, z), c = height(x, z + 1), d = height(x + 1, z + 1);
+        const heightInCell = cell(x, z);
         const x0 = Math.max(0, rect.min[0] / step - x), x1 = Math.min(1, rect.max[0] / step - x);
         const z0 = Math.max(0, rect.min[1] / step - z), z1 = Math.min(1, rect.max[1] / step - z);
         function sample(u: number, v: number) {
-          const ground = u >= v ? a + u * (b - a) + v * (d - b) : a + v * (c - a) + u * (d - c);
+          const ground = heightInCell(u, v);
           const delta = ground - surface((x + u) * step, (z + v) * step);
           min = Math.min(min, delta);
           max = Math.max(max, delta);
@@ -59,7 +76,7 @@ export function siteTerrain(step: number, columns: number, rows: number, height:
     }
     return {min, max};
   }
-  return {step, columns, rows, range};
+  return {step, columns, rows, range, sample};
 }
 
 type SiteTerrain = ReturnType<typeof siteTerrain>;
