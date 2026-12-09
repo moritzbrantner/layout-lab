@@ -23,6 +23,7 @@ type ElevationRequest = {
   elevation: {kind: "linked"; repair: boolean} | {kind: "independent"; seed: number; count: number};
   bay: number;
   windowStart: number | null;
+  doorWidth?: number;
 };
 
 type CompareRequest = {
@@ -34,16 +35,16 @@ type CompareRequest = {
 
 export type BuildingSolverRequest = RoomRequest | ElevationRequest | CompareRequest;
 
-function solveElevation({program, rooms, mode, budget, elevation, bay, windowStart}: ElevationRequest) {
+function solveElevation({program, rooms, mode, budget, elevation, bay, windowStart, doorWidth = 2}: ElevationRequest) {
   const frontage = elevation.kind === "linked"
-    ? rooms && westFacade(program, rooms, bay)
+    ? rooms && westFacade(program, rooms, bay, doorWidth)
     : facadeFixture(elevation.seed, bay, elevation.count);
   const facade = frontage && windowStart !== null
     ? {...frontage, windows: frontage.windows.map((window, i) => i === 0 ? {...window, lockedStart: windowStart} : window)}
     : frontage;
   const wall = facade && solveFacade(facade, mode, budget);
   const repaired = elevation.kind === "linked" && elevation.repair && rooms && wall?.status === "infeasible"
-    ? repairWestElevation(program, bay, windowStart, rooms, budget)
+    ? repairWestElevation(program, bay, windowStart, rooms, budget, doorWidth)
     : null;
   return {facade, wall, repaired};
 }

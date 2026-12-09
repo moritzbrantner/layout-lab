@@ -77,7 +77,7 @@ function solveLayout(program: Program, design: Design | undefined) {
       throw new Error(`Authored room solve returned ${floor.status}`);
     }
     const wallResult = runBuildingSolver({kind: "elevation", program, rooms: floor.rooms, mode: design.mode, budget, bay,
-      elevation: {kind: "linked", repair: design.repair}, windowStart: design.windowStart});
+      elevation: {kind: "linked", repair: design.repair}, windowStart: design.windowStart, doorWidth: design.doorWidth});
     if (wallResult.kind === "error") {
       throw new Error(wallResult.message);
     }
@@ -118,7 +118,7 @@ export function solveParcelBuilding(name: string, frame: ParcelFrame, floorY: nu
   }
   const wall = solveLayout(program, design);
   const pitch = design?.pitch ?? 0;
-  const model = pitchBuildingRoof(buildBuildingModel({...wall, program}), pitch);
+  const model = pitchBuildingRoof(buildBuildingModel({...wall, program, doorWidth: design?.doorWidth}), pitch);
   const origin: BuildingVertex = [
     frame.origin[0] + frame.along[0] * offset, floorY, frame.origin[1] + frame.along[1] * offset,
   ];

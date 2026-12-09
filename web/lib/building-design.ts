@@ -9,11 +9,11 @@ export type Parameter = keyof typeof parameterRanges;
 export type Preset = "workshop" | "courtyard" | "seeded" | "pinwheel" | "expanded" | "custom";
 export type Design = {
   preset: Preset; custom: BuildingProject | null; settings: Record<Parameter,number>; linked: boolean;
-  mode: SearchMode; windowStart: number | null; pitch: number; repair: boolean;
+  mode: SearchMode; windowStart: number | null; pitch: number; repair: boolean; doorWidth: number;
 };
 
 export const defaultDesign: Design = {preset:"workshop",custom:null,settings:{seed:5,width:6,bay:8,count:3,budget:10000},
-  linked:true, mode:"branch-and-bound",windowStart:null,pitch:32,repair:false};
+  doorWidth:4, linked:true, mode:"branch-and-bound",windowStart:null,pitch:32,repair:false};
 
 export function roomProgram(d: Design): BuildingProject {
   if (d.preset === "custom" && d.custom) return d.custom;
@@ -49,7 +49,9 @@ export function readDesign(value:unknown): Design {
     const [min,max] = parameterRanges[key];
     settings[key] = integer((d.settings as Record<string,unknown>)[key],min,max,key);
   }
-  return {preset,mode,linked:d.linked,settings,custom:preset === "custom" ? validateBuildingProject(d.custom) : null,
+  const doorWidth = d.doorWidth === undefined ? 2 : integer(d.doorWidth,2,4,"door width");
+  if (doorWidth !== 2 && doorWidth !== 4) throw Error("Invalid door width (expected 2 or 4).");
+  return {doorWidth,preset,mode,linked:d.linked,settings,custom:preset === "custom" ? validateBuildingProject(d.custom) : null,
     pitch:integer(d.pitch,0,60,"roof pitch"),repair:d.repair,windowStart:d.windowStart === null ? null : integer(d.windowStart,0,64,"opening lock")};
 }
 export function designFile(d: Design) { return JSON.stringify({format:"layout-lab.building-design",version:1,design:d},null,2); }
@@ -62,7 +64,7 @@ export function parseDesignFile(text: string) {
 export function replayQuery(d:Design):string {
   const q = new URLSearchParams(Object.entries(d.settings).map(([k,v])=>[k,String(v)]));
   q.set("program",d.preset); q.set("mode",d.mode); q.set("wall", d.linked ? "linked" : "independent");
-  q.set("pitch",String(d.pitch));
+  q.set("pitch",String(d.pitch)); q.set("doorWidth",String(d.doorWidth));
   if (d.windowStart !== null) q.set("window",String(d.windowStart));
   if (d.repair) q.set("repair","1");
   if (d.preset === "custom") q.set("custom",JSON.stringify(d.custom));
@@ -73,7 +75,7 @@ export function designFromQuery(search:string) {
   if (!q.size) return defaultDesign;
   const settings = {...defaultDesign.settings};
   for (const key of Object.keys(settings) as Parameter[]) if(q.has(key)) settings[key] = Number(q.get(key));
-  return readDesign({...defaultDesign, settings, preset:q.get("program") ?? "seeded", custom:q.has("custom") ? JSON.parse(q.get("custom")!) : null,
+  return readDesign({...defaultDesign, doorWidth:q.has("doorWidth") ? Number(q.get("doorWidth")) : 2, settings, preset:q.get("program") ?? "seeded", custom:q.has("custom") ? JSON.parse(q.get("custom")!) : null,
     linked:q.get("wall") !== "independent",mode:q.get("mode") ?? defaultDesign.mode,pitch:Number(q.get("pitch") ?? defaultDesign.pitch),
     windowStart:q.has("window") ? Number(q.get("window")) : null, repair:q.get("repair") === "1"});
 }
