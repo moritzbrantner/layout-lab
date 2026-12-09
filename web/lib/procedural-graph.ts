@@ -190,10 +190,10 @@ export function createProceduralGraphPreset(preset: ProceduralGraphPreset): Proc
     nodes: [
       node("program", 20, 20),
       node("layout", 300, 20),
-      node("facade", 580, 250),
-      node("shell", 580, 350),
+      node("facade", 580, 20),
+      node("shell", 20, 350),
       node("roof", 300, 350, { pitch: 32 }),
-      node("output", 20, 350),
+      node("output", 580, 350),
     ],
     edges: [
       connect("program", "program", "layout", "program"),
