@@ -39,6 +39,18 @@ The MiniZinc Challenge 2009 instance `rpp05_true` packs squares of sides 1 throu
 
 At eight requested windows, 32 seeds and a 10,000-node limit per instance, branch-and-bound proved 16 optima and 16 infeasible cases using 23,254 nodes and 7,093,400 pair checks in aggregate. Plain backtracking consumed 320,000 nodes, found 16 incumbents and exhausted its budget on the other 16. Greedy found 16 placements. The benchmark emits wall time and deterministic counts separately.
 
+## Exported site navigation
+
+From `web`, run the Recast/Detour oracle against a generated site directory that contains `site.json` and `site.obj`.
+
+```bash
+bun oracles/site-navigation.ts /path/to/supported-site-authored /path/to/site-navigation.json
+```
+
+Recast rasterizes the exported OBJ collision faces around each building, including terrain, road pad, approach, foundation, exterior, partitions, slab and roof. The room-center probes and local coordinate transforms come from the scene JSON. The oracle measures each entrance from the exterior OBJ faces, starts from the center of the actual road pad, and requires Detour to reach the intended floor polygon through the approach and measured doorway. The JSON report records input digests, agent parameters, measured openings and path points.
+
+All six room probes in the supported authored site pass with a 0.15 m radius, 1.80 m height, 0.20 m maximum climb and 0.025 m horizontal and vertical voxels. Each measured entrance is 0.50 m wide and 2.25 m high. Plugging an entrance or removing its exported approach disconnects both rooms while preserving the endpoint polygons. The oracle reports a second 0.30 m-radius query for each building. Its 0.60 m diameter blocks every route in the original site. A wider opening can pass that query if the road pad, approach and internal partitions also provide clearance. These results cover the selected local routes and cylinder geometry. Gameplay controller behavior, other agent dimensions and accessibility standards require separate evidence.
+
 ## Ownership and reference choices
 
 The lab owns these experiments. Asset Tooling owns kit dimensions, grown meshes and recipes. Worldgen owns terrain, ecological placement and road candidates. Rust Kernels already supplies noise, point processes and graph search. The MMORPG owns gameplay geometry, its offline world authoring and Production Studio approval. Workflow Editor compiles typed DAGs, Workflow Runner executes them, and Workflow Engine owns scheduling and history. No geometry promotion into a foundation package follows from passing bounded lab fixtures alone.
