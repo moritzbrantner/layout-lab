@@ -1,19 +1,19 @@
 "use client";
-import {useEffect, useMemo, useState} from "react";
-import Link from "next/link";
+import {useEffect, useMemo, useRef, useState} from "react";
+import {BuildingProgramEditor} from "./BuildingProgramEditor";
+import {BuildingViewport} from "./BuildingViewport";
+import {buildBuildingModel, buildingObj} from "@/lib/building-model";
+import {buildingGlb} from "@/lib/building-three";
+import {pitchBuildingRoof} from "@/lib/pitched-roof";
+import {defaultDesign, designFile, designFromQuery, methods as modes, parameterRanges as ranges, parseDesignFile, replayQuery, roomProgram, type Design, type Parameter as Key, type Preset} from "@/lib/building-design";
 import {facadeFixture, inspectFacade, solveFacade, type Facade, type Span} from "@/lib/facade-layout";
-import {roomFixture, inspectRooms, solveRooms, type Program, type Room, type Door} from "@/lib/room-layout";
+import {inspectRooms, solveRooms, type Program, type Room, type Door} from "@/lib/room-layout";
 import {assembleWall, wallDimensions, wallObj} from "@/lib/wall-assembly";
 import {repairWestElevation, westFacade} from "@/lib/room-facade";
-import {pinwheelProgram, solveGuillotine} from "@/lib/guillotine-layout";
-import type {SearchMode} from "@/lib/finite-layout-search";
+import {solveGuillotine} from "@/lib/guillotine-layout";
 
-const modes: SearchMode[] = ["branch-and-bound", "backtracking", "greedy"];
+
 const palette = ["#467f77", "#5b70a1", "#996d4e", "#865c83", "#586e46"];
-const defaults = {seed: 5, width: 6, bay: 8, count: 3, budget: 10000};
-const ranges = {seed: [0, 65535], width: [3,12], bay: [4,16], count: [0,8], budget: [0,100000]};
-type Settings = typeof defaults;
-type Key = keyof Settings;
 const keys: Key[] = ["seed","width","bay","count","budget"];
 const labels = {seed: "Seed", width: "Plan width", bay: "Bay spacing", count: "Requested windows", budget: "Work budget per method"};
 const coordinate = (n: number) => n * 40 + 10;
@@ -25,7 +25,7 @@ function FloorDrawing({p, rooms, doors, cuts = []}: {p: Program; rooms: Room[] |
   return <svg className="building-floor" role="img" aria-label="Room footprints with actual doors in white" viewBox={`-12 -2 ${p.width * 40 + 40} ${p.depth * 40 + 28}`}>
     <rect x={10} y={10} width={p.width*40} height={p.depth*40} fill="#222c35"/>
     {rooms?.map((r,i) => <g key={i}>
-      <rect x={coordinate(r.x)} y={coordinate(r.y)} width={r.width*40} height={r.depth*40} fill={palette[i]} stroke="#121722"/>
+      <rect x={coordinate(r.x)} y={coordinate(r.y)} width={r.width*40} height={r.depth*40} fill={palette[i % palette.length]} stroke="#121722"/>
       <text x={coordinate(r.x+.25)} y={coordinate(r.y+.65)} fill="white">{i+1}</text></g>)}
     {cuts.map(({axis, position, start, end}, i) => <line key={i}
       x1={coordinate(axis === "x" ? position : start)} x2={coordinate(axis === "x" ? position : end)}
@@ -62,30 +62,35 @@ function WallDrawing({facade, openings}: {facade: Facade; openings: Span[] | nul
   </>;
 }
 
-export function BuildingLayoutLab() {
-  const [config, setConfig] = useState(defaults);
-  const [windowStart, setWindowStart] = useState<number | null>(null);
-  const [program, setProgram] = useState<"seeded" | "pinwheel" | "expanded">("seeded");
-  const [linked, setLinked] = useState(true);
-  const [mode, setMode] = useState<SearchMode>("branch-and-bound");
-  useEffect(() => {
-    const query = new URLSearchParams(location.search);
-    const replay = {...defaults};
-    for (const key of keys) {
-      if (!query.has(key)) continue;
-      const n = Number(query.get(key));
-      if (Number.isSafeInteger(n) && n >= ranges[key][0] && n <= ranges[key][1]) replay[key] = n;
-    }
-    const start = Number(query.get("window"));
-    if (query.has("window") && Number.isSafeInteger(start) && start >= 0 && start <= 64) setWindowStart(start);
-    setConfig(replay);
-    const preset = query.get("program");
-    setProgram(preset === "pinwheel" || preset === "expanded" ? preset : "seeded");
-    setLinked(query.get("wall") !== "independent");
-    setMode(modes.find(m => m === query.get("mode")) ?? modes[0]);
-  }, []);
-  const {seed, width, budget, bay, count} = config;
-  const p = useMemo(() => program === "seeded" ? roomFixture(seed, width) : pinwheelProgram(program), [program, seed, width]);
+function download(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+export function BuildingLayoutLab({standalone=false}: {standalone?:boolean}) {
+  const [design,setDesign] = useState<Design>(defaultDesign);
+  const [feedback,setFeedback] = useState("");
+  useEffect(()=>{
+    try { setDesign(designFromQuery(location.search)); }
+    catch (error) { setFeedback(error instanceof Error ? error.message : "Could not read replay."); }
+  },[]);
+  const {settings:config, preset:program, custom, linked, windowStart, mode, pitch} = design;
+  const {seed,width,budget,bay,count} = config;
+  const project = useMemo(()=>roomProgram({...defaultDesign,preset:program,custom,settings:{...defaultDesign.settings,seed,width}}),[program,custom,seed,width]);
+  const p = project.program;
+  const pendingImport = useRef(0);
+  function edit(changes:Partial<Design>) { pendingImport.current++; setDesign(d=>({...d,repair:false,...changes})); setFeedback(""); }
+  async function openDesign(file?: File) {
+    if (!file) return;
+    const request = ++pendingImport.current;
+    try {
+      if (file.size>65536) throw Error("Building design exceeds 64 KB.");
+      const restored = parseDesignFile(await file.text());
+      if (request !== pendingImport.current) return;
+      setDesign(restored); setFeedback("Design opened.");
+    } catch (error) { if (request === pendingImport.current) setFeedback(error instanceof Error ? error.message : "Could not open design."); }
+  }
   const floor = useMemo(() => solveRooms(p, mode, budget), [p, mode, budget]);
   const frontage = useMemo(() => linked ? floor.rooms && westFacade(p, floor.rooms, bay)
     : facadeFixture(seed, bay, count), [linked, floor, p, bay, seed, count]);
@@ -94,50 +99,82 @@ export function BuildingLayoutLab() {
     return {...frontage, windows: frontage.windows.map((w, i) => i === 0 ? {...w, lockedStart: windowStart} : w)};
   }, [frontage, windowStart]);
   const wall = useMemo(() => facade && solveFacade(facade, mode, budget), [facade, mode, budget]);
-  const floorCheck = useMemo(() => floor.rooms && inspectRooms(p, floor.rooms, floor.doors), [p, floor]);
   const wallCheck = facade && wall?.openings && inspectFacade(facade, wall.openings);
   const [comparison, setComparison] = useState<{key: string; rows: ComparisonRow[]; slicing: Slicing} | null>(null);
-  const query = new URLSearchParams({...Object.fromEntries(keys.map(k => [k, String(config[k])])),
-    ...(program === "seeded" ? {} : {program}), ...(windowStart === null ? {} : {window: String(windowStart)}), wall: linked ? "linked" : "independent", mode}).toString();
-  const [repair, setRepair] = useState<{key: string; result: ReturnType<typeof repairWestElevation>} | null>(null);
-  const repaired = repair?.key === query ? repair.result : null;
+  const query = replayQuery(design);
+  const repaired = useMemo(()=>design.repair && linked && floor.rooms && wall?.status==="infeasible"
+    ? repairWestElevation(p,bay,windowStart,floor.rooms,budget) : null,[design.repair,linked,p,floor,bay,windowStart,budget,wall]);
+  const baseModel = useMemo(()=>{
+    if (repaired?.status === "feasible") return buildBuildingModel({program:p,...repaired});
+    if (linked && floor.rooms && facade && wall?.openings)
+      return buildBuildingModel({program:p, rooms:floor.rooms, doors:floor.doors, facade, openings:wall.openings});
+    return null;
+  },[p,repaired,linked,floor,facade,wall]);
+  const model = useMemo(()=>baseModel && pitchBuildingRoof(baseModel,pitch),[baseModel,pitch]);
+  const shownRooms = repaired?.status === "feasible" ? repaired.rooms : floor.rooms;
+  const shownDoors = repaired?.status === "feasible" ? repaired.doors : floor.doors;
+  const floorCheck = useMemo(() => shownRooms && inspectRooms(p, shownRooms, shownDoors), [p, shownRooms, shownDoors]);
+  const name = project.name.trim().replace(/[^a-z0-9._-]+/ig,"-") || "building";
   return <main className="building-lab">
-    <Link href="/">Layout Lab</Link>
-    <h1>Building layout</h1>
+    <header className="building-header">
+      <div>{!standalone && <a className="building-back" href="../">Layout Lab</a>}
+        <h1>Building workbench</h1></div>
+      <div className="building-files"><label className="file-open">Open design<input aria-label="Open building design" type="file" accept=".json,application/json" onChange={e=>{
+        const file=e.target.files?.[0]; e.target.value=""; void openDesign(file);
+      }}/></label><button onClick={()=>download(new Blob([designFile(design)],{type:"application/json"}),name+".design.json")}>Save design</button></div>
+    </header>
+    {feedback && <p role="status">{feedback}</p>}
+    <div className="building-workspace">
     <div className="building-controls">
-      <label>Room program<select value={program} onChange={event => {
-        const preset = event.target.value;
-        setProgram(preset === "pinwheel" || preset === "expanded" ? preset : "seeded");
-      }}>
+      <h2>Design inputs</h2>
+      <label>Room program<select aria-label="Room program" value={program} onChange={e=>edit({preset:e.target.value as Preset,custom:null})}>
+        <option value="workshop">Greyhaven workshop</option><option value="courtyard">Courtyard house</option>
         <option value="seeded">Seeded three-room plan</option><option value="pinwheel">Five-room pinwheel</option>
-        <option value="expanded">Pinwheel with extra space and four doors</option>
-      </select></label>
-      {keys.filter(k => (!linked || k !== "count") && (program === "seeded" || k !== "width")).map(k => <label key={k}>{labels[k]}
-        <input type="number" value={config[k]} min={ranges[k][0]} max={ranges[k][1]} onChange={event => {
-          const n = event.currentTarget.valueAsNumber;
-          if (Number.isSafeInteger(n) && n >= ranges[k][0] && n <= ranges[k][1]) setConfig({...config, [k]: n});
+        <option value="expanded">Expanded pinwheel</option>{program==="custom" && <option value="custom">{project.name}</option>}</select></label>
+      {keys.filter(k=>(!linked || k!=="count") && (program==="seeded" || k!=="width") && (program==="seeded" || !linked || k!=="seed")).map(k=><label key={k}>{labels[k]}
+        <input type="number" value={config[k]} min={ranges[k][0]} max={ranges[k][1]} onChange={event=>{
+          const n=event.currentTarget.valueAsNumber;
+          if(Number.isSafeInteger(n) && n>=ranges[k][0] && n<=ranges[k][1]) edit({settings:{...config,[k]:n}});
         }}/></label>)}
       <label>Window 1 start<input type="number" min={0} max={64} placeholder="Automatic"
-        disabled={!frontage?.windows.length} value={windowStart ?? ""} onChange={event => {
-          if (!event.target.value) setWindowStart(null);
-          else if (event.target.validity.valid) setWindowStart(event.target.valueAsNumber);
+        disabled={!frontage?.windows.length} value={windowStart ?? ""} onChange={e=>{
+          if (!e.target.value) edit({windowStart:null});
+          else if (e.target.validity.valid) edit({windowStart:e.target.valueAsNumber});
         }}/></label>
-      <label>Algorithm<select value={mode} onChange={event => setMode(modes.find(m => m === event.target.value) ?? modes[0])}>
-        {modes.map(m => <option key={m}>{m}</option>)}</select></label>
-      <label>Elevation<select value={linked ? "linked" : "independent"} onChange={e => setLinked(e.target.value === "linked")}>
-        <option value="linked">West wall of floor plan</option><option value="independent">Two-room façade experiment</option>
-      </select></label>
+      <label>Algorithm<select aria-label="Algorithm" value={mode} onChange={e=>edit({mode:modes.find(m=>m===e.target.value) ?? modes[0]})}>
+        {modes.map(m=><option key={m}>{m}</option>)}</select></label>
+      <label>Elevation<select aria-label="Elevation" value={linked?"linked":"independent"} onChange={e=>edit({linked:e.target.value==="linked"})}>
+        <option value="linked">West wall of floor plan</option><option value="independent">Two-room façade experiment</option></select></label>
+      {linked && <label>Roof pitch · {pitch}°<input type="range" min={0} max={60} value={pitch}
+        onChange={e=>{ const pitch=e.currentTarget.valueAsNumber; pendingImport.current++; setDesign(d=>({...d,pitch})); }}/></label>}
     </div>
+    <div className="building-model-panel">{model ? <>
+      <BuildingViewport title={project.name} model={model}/>
+      <div className="building-exports"><span>{p.rooms.length} rooms · {shownDoors.length} doors · {(shownRooms ?? []).reduce((a,r)=>a+4*r.width*r.depth,0)} m² floor</span>
+      <button onClick={async()=>{try {download(await buildingGlb(model),name+".glb");}
+        catch(error){setFeedback(error instanceof Error ? error.message : "GLB export failed.");}}}>Export GLB</button>
+      <button onClick={()=>download(new Blob([buildingObj(model)],{type:"text/plain"}),name+".obj")}>Export OBJ</button></div>
+    </> : <div className="building-empty"><h2>{linked ? "Building assembly unavailable" : "Independent façade"}</h2>
+      <p>{!linked ? "The wall experiment and its OBJ are available below." : !floor.rooms ? "No feasible floor plan was returned. Inspect the room sizes, door requirements and solver budget." :
+      "The elevation has no feasible opening layout yet. Adjust the opening lock or bay spacing, or try an alternate floor plan."}</p></div>}</div>
+    </div>
+    <details className="room-authoring"><summary>Edit room program</summary>
+      <BuildingProgramEditor project={project} onApply={custom=>edit({preset:"custom",custom})}/>
+    </details>
     <div className="building-views">
       <section><h2>Floor plan</h2>
-        <FloorDrawing p={p} rooms={floor.rooms} doors={floor.doors}/><p>{floor.status} · {floorCheck ? floorCheck.errors.join(", ") || "Door graph and footprint verified" : "No incumbent"}</p>
+        <FloorDrawing p={p} rooms={shownRooms} doors={shownDoors}/>
+        {shownRooms && <ol className="building-room-legend">{shownRooms.map((r,i)=><li key={i}>
+          <span style={{color:palette[i % palette.length]}}>●</span> {project.roomNames[i]} · {2*r.width} × {2*r.depth} m
+        </li>)}</ol>}
+        <p>{repaired?.status === "feasible" ? "Feasible after repair" : floor.status} · {floorCheck ? floorCheck.errors.join(", ") || "Door graph and footprint verified" : "No incumbent"}</p>
       </section>
       <section><h2>{linked ? "West elevation" : "Façade"}</h2>
-        {facade && wall ? <><WallDrawing facade={facade} openings={wall.openings}/><p>{wall.status} · {wallCheck ? wallCheck.errors.join(", ") || "Room, support and clearance checks passed" : "No incumbent"}</p></> : <p>A floor plan is required to derive the west wall.</p>}
+        {facade && wall ? <><WallDrawing facade={repaired?.status === "feasible" ? repaired.facade : facade} openings={repaired?.status === "feasible" ? repaired.openings : wall.openings}/><p>{repaired?.status === "feasible" ? "Repaired elevation · Room, support and clearance checks passed" : <>{wall.status} · {wallCheck ? wallCheck.errors.join(", ") || "Room, support and clearance checks passed" : "No incumbent"}</>}</p></> : <p>A floor plan is required to derive the west wall.</p>}
       </section>
     </div>
     {linked && floor.rooms && wall?.status === "infeasible" && <section>
-      <button onClick={() => setRepair({key: query, result: repairWestElevation(p, bay, windowStart, floor.rooms!, budget)})}>
+      <button onClick={() => edit({repair:true})}>
         Try alternate floor plans
       </button>
       {repaired && <p aria-live="polite">Building repair · {repaired.status} · {repaired.proposals} façade proposals · {repaired.nodes} search nodes</p>}
@@ -148,7 +185,7 @@ export function BuildingLayoutLab() {
         <pre>{JSON.stringify({rooms: repaired.rooms, doors: repaired.doors, windows: repaired.openings}, null, 2)}</pre>
       </details>}
     </section>}
-    <table><caption>Search evidence for this run</caption><thead><tr>{["Stage","Cost","Lower bound","Nodes","Pair checks","Pruned values"].map(h => <th key={h}>{h}</th>)}</tr></thead>
+    <table><caption>{repaired ? "Search evidence before floor-plan repair" : "Search evidence for this run"}</caption><thead><tr>{["Stage","Cost","Lower bound","Nodes","Pair checks","Pruned values"].map(h => <th key={h}>{h}</th>)}</tr></thead>
       <tbody>{[floor,wall].map((r,i) => r && <tr key={i}><th>{i ? "Elevation" : "Rooms"}</th><td>{r.cost ?? "—"}</td><td>{r.bound ?? "—"}</td><td>{r.work.nodes}</td><td>{r.work.checks}</td><td>{r.work.removed}</td></tr>)}</tbody>
     </table>
     <details><summary>Search trace</summary>{[floor,wall].map((r,i) => r && <section key={i}><h3>{i ? "Elevation" : "Rooms"}</h3>
@@ -170,7 +207,7 @@ export function BuildingLayoutLab() {
         bound: null, units: slicing.work.partitions + slicing.work.placements, ms: performance.now() - start});
       setComparison({key: query, rows, slicing});
     }}>Compare algorithms on these inputs</button></p>
-    {comparison?.key === query && <><table><caption>Same room program and displayed elevation</caption>
+    {comparison?.key === query && <><table><caption>Same room program and initial elevation</caption>
       <thead><tr>{["Method","Stage","Result","Cost","Gap to unrestricted bound","Work units","Solve time"].map(h => <th key={h}>{h}</th>)}</tr></thead>
       <tbody>{comparison.rows.map(r => {
         const bound = comparison.rows.find(row => row.stage === r.stage && row.method === "branch-and-bound")?.bound;

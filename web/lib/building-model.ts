@@ -17,7 +17,7 @@ export type BuildingModel = {
   readonly meshes: readonly BuildingMesh[];
   readonly metresPerUnit: number;
   readonly bounds: {readonly min: BuildingVertex; readonly max: BuildingVertex};
-  readonly roof: {readonly kind: "flat"; readonly bottom: number; readonly top: number};
+  readonly roof: {readonly kind: "flat" | "gable"; readonly bottom: number; readonly top: number};
 };
 export type BuildingInput = {
   program: Program;
