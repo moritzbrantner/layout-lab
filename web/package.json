@@ -22,6 +22,11 @@
     "storybook:build": "storybook build"
   },
   "dependencies": {
+    "@moenarch/editor-core": "git+https://github.com/moritzbrantner/editor-core.git#e5caeb72dce9ef74960f63602f94ee81781c64fe",
+    "@moritzbrantner/graph-editor": "git+https://github.com/moritzbrantner/graph-editor.git#cd7d4f25ec1ed8e3572d65cfd379a07511452c15",
+    "@moritzbrantner/ui": "git+https://github.com/moritzbrantner/ui.git#c1654b588267ba4aaa329e310f17dc74a21fe5b6",
+    "@moritzbrantner/workflow-editor": "git+https://github.com/moritzbrantner/workflow-editor.git#31464b073d8d47f8b38e818d6d01f0d7b287f06d",
+    "@moritzbrantner/workflow-runner": "git+https://github.com/moritzbrantner/workflow-runner.git#3f4575fbe7e0096dd08200b678afbaaf09c6cf6a",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -37,5 +42,14 @@
     "recast-navigation": "0.44.0",
     "storybook": "10.6.10",
     "typescript": "7.0.2"
+  },
+  "trustedDependencies": [
+    "@moenarch/editor-core",
+    "@moritzbrantner/graph-editor",
+    "@moritzbrantner/ui",
+    "@moritzbrantner/workflow-editor"
+  ],
+  "overrides": {
+    "@moritzbrantner/ui": "git+https://github.com/moritzbrantner/ui.git#c1654b588267ba4aaa329e310f17dc74a21fe5b6"
   }
 }
