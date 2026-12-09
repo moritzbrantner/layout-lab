@@ -42,6 +42,7 @@ const portColors: Record<string, string> = {
   facade: "#ffa38f",
   shell: "#dbabf7",
   geometry: "#76e4c4",
+  terrain: "#acca80",
 };
 const catalogKinds = Object.keys(proceduralNodeCatalog).filter(isNodeKind);
 
@@ -387,6 +388,14 @@ export function ProceduralCanvas({
             document={document}
             onConnect={connect}
             onDisconnect={disconnect}
+            onRename={(label) =>
+              onDocumentChange({
+                ...document,
+                nodes: document.nodes.map((node) =>
+                  node.id === selectedNode.id ? { ...node, label } : node,
+                ),
+              })
+            }
             onParameterChange={(id, value) =>
               onDocumentChange({
                 ...document,
@@ -476,12 +485,14 @@ function NodePalette({
 function NodeInspector({
   node,
   document,
+  onRename,
   onParameterChange,
   onConnect,
   onDisconnect,
 }: {
   node: ProceduralGraphNode;
   document: ProceduralGraph;
+  onRename: (label: string) => void;
   onParameterChange: (id: string, value: string | number) => void;
   onConnect: (connection: GraphCanvasConnection, edgeId?: string) => void;
   onDisconnect: (edgeId: string) => void;
@@ -495,7 +506,35 @@ function NodeInspector({
   );
   return (
     <>
-      <h2>{node.label}</h2>
+      <label className={`${styles.field} ${styles.nameField}`}>
+        <span>Node name</span>
+        <input
+          key={node.label}
+          type="text"
+          defaultValue={node.label}
+          maxLength={80}
+          onBlur={(event) => {
+            const label = event.currentTarget.value.trim();
+            if (!label) {
+              event.currentTarget.value = node.label;
+            } else if (label !== node.label) {
+              onRename(label);
+            }
+          }}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) {
+              return;
+            }
+            if (event.key === "Escape") {
+              event.currentTarget.value = node.label;
+            }
+            if (event.key === "Enter") {
+              event.preventDefault();
+              event.currentTarget.blur();
+            }
+          }}
+        />
+      </label>
       <div className={styles.inspectorContent}>
         {fields.length > 0 && (
           <fieldset>
