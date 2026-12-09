@@ -24,6 +24,10 @@
   font: inherit;
 }
 
+.editor button {
+  touch-action: manipulation;
+}
+
 .editor :is(button, input, select, [tabindex]):focus-visible {
   outline: 2px solid var(--graph-accent);
   outline-offset: 3px;
@@ -172,6 +176,7 @@
 .canvas :global([data-slot="workflow-node-minimize"]) svg {
   width: 15px;
   height: 15px;
+  pointer-events: none;
 }
 
 .canvas :global([data-slot="workflow-builder-toolbar"]) span {
@@ -313,6 +318,12 @@
   line-height: 1.15;
   font-weight: 650;
   cursor: grab;
+}
+
+.canvas :global([data-slot="workflow-node-select"]) > div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .canvas :global([data-slot="workflow-node-minimize"]) {
@@ -471,10 +482,9 @@
   border-top: 1px solid var(--graph-border);
 }
 
-.inspector h2 {
-  margin: 0 0 12px;
-  font-size: 1rem;
-  font-weight: 650;
+.nameField {
+  max-width: 20rem;
+  margin-bottom: 14px;
 }
 
 .hint {
