@@ -48,7 +48,7 @@ bun install
 bun run build:building-workbench
 ```
 
-Open `web/out/building-workbench.html` in a browser. Choose a room program, open **Edit room program**, and apply room dimensions, target positions, required doors and a west entrance. Each plan cell is 2 m. The floor plan, elevation and orbitable shell use the same solved rooms. Select a material layer to inspect its bounds. **Show roof** and **Roof pitch** expose the envelope and the interior.
+Open `web/out/building-workbench.html` in a browser. Choose a room program, open **Edit room program**, and apply room dimensions, target positions, required doors and a west entrance. Each plan cell is 2 m. Choose a clear doorway width in metres for the linked building. Existing designs and replay links keep their original 0.50 m opening. The floor plan, elevation and orbitable shell use the same solved rooms. Select a material layer to inspect its bounds. **Show roof** and **Roof pitch** expose the envelope and the interior.
 
 **Save design** preserves the applied program, solver settings, opening lock, repair choice and roof pitch. **Download program JSON** saves the room editor draft for reuse on a parcel. **Export GLB** and **Export OBJ** include the full model in metres, including the roof when hidden for inspection. Run the offline browser check with the same Playwright installation as the browser conformance suite.
 
