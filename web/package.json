@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "postinstall": "tsc --project node_modules/@moritzbrantner/workflow-runner/tsconfig.json",
     "dev": "next dev",
     "test": "bun test",
     "build": "next build",
@@ -24,10 +23,10 @@
   },
   "dependencies": {
     "@moenarch/editor-core": "git+https://github.com/moritzbrantner/editor-core.git#e5caeb72dce9ef74960f63602f94ee81781c64fe",
-    "@moritzbrantner/graph-editor": "git+https://github.com/moritzbrantner/graph-editor.git#cd7d4f25ec1ed8e3572d65cfd379a07511452c15",
+    "@moritzbrantner/graph-editor": "git+https://github.com/moritzbrantner/graph-editor.git#d138ccc81866db1c858d4632cdac905e4cb74244",
     "@moritzbrantner/ui": "git+https://github.com/moritzbrantner/ui.git#c1654b588267ba4aaa329e310f17dc74a21fe5b6",
-    "@moritzbrantner/workflow-editor": "git+https://github.com/moritzbrantner/workflow-editor.git#31464b073d8d47f8b38e818d6d01f0d7b287f06d",
-    "@moritzbrantner/workflow-runner": "git+https://github.com/moritzbrantner/workflow-runner.git#3f4575fbe7e0096dd08200b678afbaaf09c6cf6a",
+    "@moritzbrantner/workflow-editor": "git+https://github.com/moritzbrantner/workflow-editor.git#e96eb99c77fdf789bac8bb4a7f999b1322f1d064",
+    "@moritzbrantner/workflow-runner": "git+https://github.com/moritzbrantner/workflow-runner.git#8d6e6ff28b9b3af76828956e6e1f7cabf4326270",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -48,9 +47,11 @@
     "@moenarch/editor-core",
     "@moritzbrantner/graph-editor",
     "@moritzbrantner/ui",
-    "@moritzbrantner/workflow-editor"
+    "@moritzbrantner/workflow-editor",
+    "@moritzbrantner/workflow-runner"
   ],
   "overrides": {
-    "@moritzbrantner/ui": "git+https://github.com/moritzbrantner/ui.git#c1654b588267ba4aaa329e310f17dc74a21fe5b6"
+    "@moritzbrantner/ui": "git+https://github.com/moritzbrantner/ui.git#c1654b588267ba4aaa329e310f17dc74a21fe5b6",
+    "@moritzbrantner/graph-editor": "git+https://github.com/moritzbrantner/graph-editor.git#d138ccc81866db1c858d4632cdac905e4cb74244"
   }
 }
