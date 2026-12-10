@@ -1,11 +1,12 @@
 "use client";
-
-import {BuildingLayoutLab} from "@/components/BuildingLayoutLab";
+import {ProceduralWorkspace} from "@/components/ProceduralWorkspace";
 
 function createSolverWorker() {
-  return new Worker(new URL("../../workers/building-solver.ts", import.meta.url));
+  return new Worker(new URL("../../workers/building-solver.ts",import.meta.url));
 }
-
+function createGraphWorker() {
+  return new Worker(new URL("../../workers/procedural-graph.ts",import.meta.url));
+}
 export function BuildingWorkbench() {
-  return <BuildingLayoutLab createSolverWorker={createSolverWorker}/>;
+  return <ProceduralWorkspace createSolverWorker={createSolverWorker} createGraphWorker={createGraphWorker}/>;
 }

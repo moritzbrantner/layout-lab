@@ -1,16 +1,18 @@
 import {BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial} from "three";
-import type {BuildingMaterial, BuildingMesh, BuildingModel} from "./building-model";
+import type {GeometryMaterial, GeometryMesh, MeshGeometry} from "./mesh-geometry";
 
-const palette: Record<BuildingMaterial, string> = {
+const palette: Record<GeometryMaterial, string> = {
   floor: "#b78b61", "exterior-wall": "#d2c4ad", "interior-wall": "#ede3ca",
-  post: "#825b41", sill: "#b88c69", lintel: "#96694d", roof: "#688581",
+  post: "#825b41", sill: "#b88c69", lintel: "#96694d", roof: "#688581", terrain: "#829369",
 };
 
-export function buildingMesh(layer: BuildingMesh, metresPerUnit: number) {
+export function buildingMesh(layer: GeometryMesh, metresPerUnit: number) {
   const geometry = new BufferGeometry();
   const positions = layer.vertices.flatMap(v => v.map(n => n * metresPerUnit));
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(layer.quads.flatMap(([a,b,c,d]) => [a,b,c,a,c,d]));
+  const indices = layer.quads.flatMap(([a,b,c,d]) => [a,b,c,a,c,d]);
+  if (layer.triangles) for (const [a,b,c] of layer.triangles) indices.push(a,b,c);
+  geometry.setIndex(indices);
   const flat = geometry.toNonIndexed();
   geometry.dispose();
   flat.computeVertexNormals();
@@ -22,13 +24,13 @@ export function buildingMesh(layer: BuildingMesh, metresPerUnit: number) {
   return mesh;
 }
 
-export function buildingGroup(model: BuildingModel) {
+export function buildingGroup(model: MeshGeometry) {
   const group = new Group();
   for (const layer of model.meshes) group.add(buildingMesh(layer, model.metresPerUnit));
   return group;
 }
 
-export async function buildingGlb(model: BuildingModel) {
+export async function buildingGlb(model: MeshGeometry) {
   const {GLTFExporter} = await import("three/addons/exporters/GLTFExporter.js");
   const group = buildingGroup(model);
   try {

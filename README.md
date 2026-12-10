@@ -40,7 +40,7 @@ The **Building layout** experiment compares greedy, backtracking and AC-3 branch
 
 ## Building workbench
 
-Open **Building layout** in the lab, or build the same editor as a single offline HTML file.
+Open **Procedural composer** in the lab, or build the same editor as a single offline HTML file.
 
 ```bash
 cd web
@@ -48,11 +48,18 @@ bun install
 bun run build:building-workbench
 ```
 
-Open `web/out/building-workbench.html` in a browser. Choose a room program, open **Edit room program**, and apply room dimensions, target positions, required doors and a west entrance. Each plan cell is 2 m. Choose a clear doorway width in metres for the linked building. Existing designs and replay links keep their original 0.50 m opening. The floor plan, elevation and orbitable shell use the same solved rooms. Select a material layer to inspect its bounds. **Show roof** and **Roof pitch** expose the envelope and the interior.
+Open `web/out/building-workbench.html` in a browser. The **Node composer** opens with a timber arcade. Select **Frame span** and change **Value** from 3 to 5. The same number drives the spacing between posts and the arithmetic that sets beam length. Add **Rotate Geometry** to orient a mesh about its origin or **Scale Geometry** to resize or mirror it. Select **Assemble frame** and **Selected node** to inspect one frame before repetition.
 
-**Save design** preserves the applied program, solver settings, opening lock, repair choice and roof pitch. **Download program JSON** saves the room editor draft for reuse on a parcel. **Export GLB** and **Export OBJ** include the full model in metres, including the roof when hidden for inspection. Run the offline browser check with the same Playwright installation as the browser conformance suite.
+Use **Add node** to search the catalog, then drag from an output port to a matching input. The input source menu in the inspector also connects and disconnects wires. Connected inputs take their value from the wire. Select a node to change its name, parameters, or algorithm. **Two-room studio** builds its program from individual rooms, adds a required passage, solves the plan and derives its west elevation. **Terrain survey** turns a measured Worldgen patch into triangles, samples the ground at the two coordinates and moves a stake to that height.
+
+**Save graph** captures the typed graph, parameters, node positions and canvas view. **Save selected branch** includes the selected node and all its dependencies. **Insert graph** inserts an editable copy with fresh IDs. **Open graph** replaces the current graph and Undo restores it. The composer also restores its browser draft when storage is available. The lab uses the shared graph canvas, Workflow Editor compiler and Workflow Runner. The browser worker reuses unchanged values between runs. See the [headless replay command](web/scripts/procedural-graph.md) to generate OBJ from the same workflow.
+
+In **Building solver**, choose a room program, open **Edit room program**, and apply room dimensions, target positions, required doors and a west entrance. Each plan cell is 2 m. Choose a clear doorway width in metres for the linked building. Existing designs and replay links keep their original 0.50 m opening. The floor plan, elevation and orbitable shell use the same solved rooms. Select a material layer to inspect its bounds. **Show roof** and **Roof pitch** expose the envelope and the interior.
+
+**Compose this design** opens the applied building as an executable graph. **Save design** preserves the applied program, solver settings, opening lock, repair choice and roof pitch. **Download program JSON** saves the room editor draft for reuse on a parcel. **Export GLB** and **Export OBJ** include the full model in metres, including the roof when hidden for inspection. Run the offline browser check with the same Playwright installation as the browser conformance suite.
 
 ```bash
+node scripts/verify-procedural-composer.mjs out/building-workbench.html
 node scripts/verify-building-workbench.mjs out/building-workbench.html
 ```
 
