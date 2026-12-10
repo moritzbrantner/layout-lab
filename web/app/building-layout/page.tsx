@@ -1,3 +1,3 @@
-import {BuildingLayoutLab} from "@/components/BuildingLayoutLab";
+import {BuildingWorkbench} from "./BuildingWorkbench";
 import "./building.css";
-export default function Page() { return <BuildingLayoutLab/>; }
+export default function Page() { return <BuildingWorkbench/>; }
