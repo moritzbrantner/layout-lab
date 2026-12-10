@@ -465,10 +465,9 @@ export class CassowarySolver {
       const coefficient = row.coefficientFor(entering);
       if (coefficient >= -EPSILON) return;
       const candidate = -row.constant / coefficient;
-      if (
-        candidate < ratio - EPSILON
-        || (nearZero(candidate - ratio) && symbol.id < found.id)
-      ) {
+      // Even a tiny excess in the step can give a large primal residual
+      // when the leaving rows have different coefficient scales.
+      if (candidate < ratio || (candidate === ratio && symbol.id < found.id)) {
         ratio = candidate;
         found = symbol;
       }
@@ -503,13 +502,13 @@ export class CassowarySolver {
         if (third.type === "invalid" || symbol.id < third.id) third = symbol;
       } else if (coefficient < 0) {
         const ratio = -row.constant / coefficient;
-        if (ratio < firstRatio - EPSILON || (nearZero(ratio - firstRatio) && symbol.id < first.id)) {
+        if (ratio < firstRatio || (ratio === firstRatio && symbol.id < first.id)) {
           firstRatio = ratio;
           first = symbol;
         }
       } else {
         const ratio = row.constant / coefficient;
-        if (ratio < secondRatio - EPSILON || (nearZero(ratio - secondRatio) && symbol.id < second.id)) {
+        if (ratio < secondRatio || (ratio === secondRatio && symbol.id < second.id)) {
           secondRatio = ratio;
           second = symbol;
         }
