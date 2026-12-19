@@ -1,0 +1,27 @@
+{
+  "revision": "0b9cea5ab6040dbfda546cf665e00d0df4cd984f",
+  "instance": "rpp05_true",
+  "backend": "MiniZinc 2.11.0 / Gecode",
+  "cases": [
+    {
+      "width": 8,
+      "height": 7,
+      "feasible": false
+    },
+    {
+      "width": 10,
+      "height": 6,
+      "feasible": false
+    },
+    {
+      "width": 11,
+      "height": 5,
+      "feasible": false
+    },
+    {
+      "width": 12,
+      "height": 5,
+      "feasible": true
+    }
+  ]
+}

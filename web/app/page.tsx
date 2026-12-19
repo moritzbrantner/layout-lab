@@ -17,6 +17,10 @@ export default function Home() {
           <strong>Object workbench</strong>
           <span>Build one object tree, edit properties directly inside its elements, and switch between 2D and 3D views.</span>
         </Link>
+        <Link href="/building-layout">
+          <strong>Building layout</strong>
+          <span>Compare room and window assignments, inspect doors and structural bays, and replay a bounded search.</span>
+        </Link>
         <Link href="/grid-3d">
           <strong>3D Grid</strong>
           <span>Codify boxes with CSS Grid-like columns, rows, layers, gaps, and spans, then inspect the resolved spatial layout.</span>
