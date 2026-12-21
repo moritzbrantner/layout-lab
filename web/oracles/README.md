@@ -72,3 +72,20 @@ For paired downloads from the building workbench, Trimesh checks the exported la
 ```bash
 uv run oracles/building-export.py greyhaven-workshop.glb greyhaven-workshop.obj
 ```
+
+## Worldgen terrain survey
+
+The terrain survey oracle checks the saved Delving Heights workflow and the actual OBJ export. It reads all 144 embedded elevations directly from the Worldgen `eroded.bin` height band at source column 113 and row 211. GEOS checks every projected OBJ triangle for upward winding and checks both halves of every 4 m cell for coverage and the prescribed diagonal. A vertical query at local X = 33 m and Z = 15 m hits the OBJ triangle. The oracle solves that triangle’s plane for Y and checks all eight stake corners against the intersection and the specified stake dimensions.
+
+From `web/`, use the Python environment above and the saved survey files from the same Worldgen replay.
+
+```sh
+results=../../.work/procgen-results
+bun scripts/run-procedural-graph.ts \
+  "$results/composer/terrain-survey.workflow.json" /tmp/terrain-survey-cli.obj
+/tmp/layout-oracles/bin/python oracles/terrain-survey.py \
+  "$results/replay/erosion" "$results/composer/terrain-survey.workflow.json" \
+  /tmp/terrain-survey-cli.obj --browser-obj "$results/composer/terrain-survey.obj"
+```
+
+Omit `--browser-obj` if you only have the CLI export. With both files the oracle requires byte equality. It also checks that removing a triangle, reversing its winding, changing a cell diagonal, changing an elevation, and placing the stake at the bilinear height each fail verification. The JSON report records the source binary and OBJ hashes, mesh counts, and independent intersection height.
