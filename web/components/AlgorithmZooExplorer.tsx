@@ -6,6 +6,7 @@ import {AlgorithmTraceStepper} from "@/components/AlgorithmTraceStepper";
 import {LayoutComplexityLab} from "@/components/LayoutComplexityLab";
 import {LayoutInvalidationExplorer} from "@/components/LayoutInvalidationExplorer";
 import {LayoutMutationWorkloadExplorer} from "@/components/LayoutMutationWorkloadExplorer";
+import {IncrementalRelayoutLesson} from "@/components/IncrementalRelayoutLesson";
 import {
   algorithmRegistryDefinitions,
   getAlgorithmRegistryDefinition,
@@ -120,6 +121,7 @@ export function AlgorithmZooExplorer() {
 
       <LayoutInvalidationExplorer />
       <LayoutMutationWorkloadExplorer />
+      <IncrementalRelayoutLesson />
       <LayoutComplexityLab />
     </section>
   );

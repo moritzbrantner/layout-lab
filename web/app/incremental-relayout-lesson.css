@@ -1,0 +1,135 @@
+.relayout-lesson {
+  margin-top: 38px;
+  padding-top: 30px;
+  border-top: 1px solid var(--line);
+}
+
+.relayout-lesson-explainer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  margin-bottom: 20px;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+
+.relayout-lesson-explainer > div {
+  min-width: 0;
+  padding: 13px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.relayout-lesson-explainer strong,
+.relayout-lesson-step > strong {
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.relayout-lesson-explainer p,
+.relayout-lesson-explainer ul,
+.relayout-lesson-step p,
+.relayout-lesson-step dl {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.relayout-lesson-explainer ul {
+  padding-left: 18px;
+}
+
+.relayout-lesson-provenance {
+  margin: 20px 0 0;
+}
+
+.relayout-lesson-controls input[type="range"] {
+  width: 100%;
+}
+
+.relayout-lesson-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.relayout-lesson-steps button {
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.relayout-lesson-steps button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.relayout-lesson-step {
+  margin-top: 20px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--series-a);
+}
+
+.relayout-lesson-step[data-verdict="gain-erased"] {
+  border-left-color: var(--series-e);
+}
+
+.relayout-lesson-step dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+}
+
+.relayout-lesson-step dt {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.relayout-lesson-step dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.relayout-lesson-operations table {
+  min-width: 0;
+}
+
+.relayout-lesson-geometry {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.relayout-lesson-geometry table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.relayout-lesson-geometry caption {
+  padding-bottom: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-align: left;
+}
+
+.relayout-lesson-geometry th,
+.relayout-lesson-geometry td {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+}
+
+.relayout-lesson-geometry tr[data-recomputed="true"] {
+  background: var(--accent-soft);
+}
+
+.relayout-lesson-geometry tfoot td {
+  color: var(--muted);
+}
