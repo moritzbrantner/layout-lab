@@ -1,5 +1,7 @@
 @import "@moritzbrantner/ui/studio/styles.css";
 @import "@moritzbrantner/ui/component-sources.css";
+@import "@moritzbrantner/charts/plain.css" layer(components);
+@import "@moritzbrantner/tables/table.css" layer(components);
 
 /* One color per laid out box. The label on top uses the page background color. */
 :root {

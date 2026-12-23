@@ -71,7 +71,7 @@ async function setControl(page: Page, control: string, value: string | boolean) 
 }
 
 async function act(page: Page, event: Event, state: State) {
-  const { experiment, costs } = addresses[addressOf(state)]!;
+  const { experiment, benchmark } = addresses[addressOf(state)]!;
   switch (event.type) {
     case "OPEN": {
       const menu = page.getByRole("button", { name: "Menu" });
@@ -88,7 +88,7 @@ async function act(page: Page, event: Event, state: State) {
       return button(page, event.button).click();
     case "TRY":
       if (experiment) return setControl(page, experiment.control, experiment.value[1]);
-      if (costs) return button(page, "Run in this browser").click();
+      if (benchmark) return button(page, "Run in this browser").click();
       return tools[pageOf(state)]!.use(page);
     case "UNDO":
       return setControl(page, experiment!.control, experiment!.value[0]);
@@ -111,7 +111,7 @@ async function awake(page: Page) {
 }
 
 async function expectState(page: Page, state: State) {
-  const { heading, experiment, costs } = addresses[addressOf(state)]!;
+  const { heading, experiment, benchmark } = addresses[addressOf(state)]!;
   const changed = isChanged(state);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading, { timeout: 20_000 });
   await awake(page);
@@ -127,8 +127,8 @@ async function expectState(page: Page, state: State) {
     );
     await expect(rules).toContainText(changed ? after : before);
     await expect(rules).not.toContainText(changed ? before : after);
-  } else if (costs) {
-    const [pressed, ...cells] = costs;
+  } else if (benchmark) {
+    const [pressed, ...cells] = benchmark;
     await expect(main(page).locator('[aria-pressed="true"]')).toHaveText(pressed);
     if (changed)
       await expect(main(page).getByRole("status")).toHaveText("Every count matches.", {
@@ -164,7 +164,7 @@ for (const [index, journey] of journeys.entries()) {
 }
 
 test("a broken link shows the default instead of failing", async ({ page }) => {
-  await page.goto("costs/?workload=nope");
+  await page.goto("benchmarks/?workload=nope");
   await expect(main(page).locator('[aria-pressed="true"]')).toHaveText("Editing a page");
   await page.goto("editors/flex/?flex.direction=sideways&flex.gap=-4&from=mail");
   await expect(main(page).getByLabel("Active CSS rules")).toContainText("flex-direction: row;");

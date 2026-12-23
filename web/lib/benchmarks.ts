@@ -2,8 +2,8 @@ import committed from "../../.performance/results.json";
 import { countedWorkloads, type CountedWorkload, type Counts } from "./workloads";
 
 export type Row = { size: number; counts: Counts };
-export type Column = { counter: string; label: string; stroke?: string };
-export type CostView = {
+export type Column = { counter: string; label: string; charted?: true };
+export type Benchmark = {
   id: string;
   label: string;
   description: string;
@@ -13,7 +13,6 @@ export type CostView = {
   unit: string;
   /** Spreads counts that differ by orders of magnitude. */
   log?: boolean;
-  /** A stroke puts the column into the chart. */
   columns: Column[];
   /** The committed counts that CI reproduces exactly. */
   rows: Row[];
@@ -27,10 +26,7 @@ function rows({ id, dimension }: CountedWorkload): Row[] {
   }));
 }
 
-const other = "var(--chart-4)";
-const main = "var(--chart-2)";
-
-export const costViews: CostView[] = [
+export const benchmarks: Benchmark[] = [
   {
     id: "contained",
     label: "Editing a page",
@@ -42,8 +38,8 @@ export const costViews: CostView[] = [
     log: true,
     columns: [
       { counter: "contained-boxes-changed", label: "Boxes that changed" },
-      { counter: "clean-work", label: "Clean layout", stroke: other },
-      { counter: "contained-work", label: "Incremental layout", stroke: main },
+      { counter: "clean-work", label: "Clean layout", charted: true },
+      { counter: "contained-work", label: "Incremental layout", charted: true },
     ],
     rows: rows(countedWorkloads.edits),
   },
@@ -58,8 +54,8 @@ export const costViews: CostView[] = [
     log: true,
     columns: [
       { counter: "flowing-boxes-changed", label: "Boxes that changed" },
-      { counter: "clean-work", label: "Clean layout", stroke: other },
-      { counter: "flowing-work", label: "Incremental layout", stroke: main },
+      { counter: "clean-work", label: "Clean layout", charted: true },
+      { counter: "flowing-work", label: "Incremental layout", charted: true },
     ],
     rows: rows(countedWorkloads.edits),
   },
@@ -72,8 +68,8 @@ export const costViews: CostView[] = [
     size: "Items in a row",
     unit: "Items",
     columns: [
-      { counter: "items", label: "Items", stroke: other },
-      { counter: "items-computed", label: "Items computed", stroke: main },
+      { counter: "items", label: "Items", charted: true },
+      { counter: "items-computed", label: "Items computed", charted: true },
       { counter: "passes", label: "Passes" },
       { counter: "items-stopped", label: "Items at a limit" },
     ],
@@ -91,8 +87,8 @@ export const costViews: CostView[] = [
     columns: [
       { counter: "greedy-lines", label: "Lines, greedy" },
       { counter: "optimal-lines", label: "Lines, Knuth and Plass" },
-      { counter: "greedy-candidates", label: "Greedy", stroke: other },
-      { counter: "optimal-candidates", label: "Knuth and Plass", stroke: main },
+      { counter: "greedy-candidates", label: "Greedy", charted: true },
+      { counter: "optimal-candidates", label: "Knuth and Plass", charted: true },
     ],
     rows: rows(countedWorkloads.paragraph),
   },
@@ -106,8 +102,8 @@ export const costViews: CostView[] = [
     unit: "Crossings",
     columns: [
       { counter: "edges", label: "Edges" },
-      { counter: "crossings-before", label: "Crossings before", stroke: other },
-      { counter: "crossings-after", label: "Crossings after", stroke: main },
+      { counter: "crossings-before", label: "Crossings before", charted: true },
+      { counter: "crossings-after", label: "Crossings after", charted: true },
       { counter: "comparisons", label: "Pairs of edges compared" },
     ],
     rows: rows(countedWorkloads.layers),
@@ -124,8 +120,8 @@ export const costViews: CostView[] = [
     columns: [
       { counter: "shortest-height", label: "Height, shortest column" },
       { counter: "first-fit-height", label: "Height, first fit" },
-      { counter: "shortest-candidates", label: "Shortest column", stroke: main },
-      { counter: "first-fit-candidates", label: "First fit", stroke: other },
+      { counter: "shortest-candidates", label: "Shortest column", charted: true },
+      { counter: "first-fit-candidates", label: "First fit", charted: true },
     ],
     rows: rows(countedWorkloads.packing),
   },
@@ -134,7 +130,7 @@ export const costViews: CostView[] = [
 export type Live = { milliseconds: Counts; matches: boolean };
 
 /** Runs a workload in this browser, size by size, and compares every count with the committed one. */
-export async function runHere({ workload, rows }: CostView, onRow: (row: Live) => void) {
+export async function runHere({ workload, rows }: Benchmark, onRow: (row: Live) => void) {
   for (const { size, counts } of rows) {
     // Lets the page show the previous row before the next one blocks it.
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -149,6 +145,7 @@ export async function runHere({ workload, rows }: CostView, onRow: (row: Live) =
     onRow({ milliseconds, matches: [...names].every((name) => counted[name] === counts[name]) });
   }
 }
+
 /** Browser and system, as a caption for measured times. */
 export function browserName(agent: string): string {
   const [, name, version] = /(Firefox|Edg|OPR|Chrome|Version)\/(\d+)/.exec(

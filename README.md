@@ -4,7 +4,7 @@ Interactive experiments with CSS layout, and a small layout engine whose steps c
 
 - **Experiments** show one layout rule each: flexbox, grid, sizing, positioning, 3D transforms, stacking and the layout algorithms. Most put the numbers of a small model next to the ones the browser measures. The address keeps the settings of the first experiments, so a link shows the same.
 - **Workbench**, **3D grid**, **Building** and **Website** are editors for trees of boxes, boxes in three dimensions, floor plans and imported pages.
-- **Costs** charts the counted work of the algorithms and counts it again in the visitor's browser.
+- **Benchmarks** charts the counted work of the algorithms and counts it again in the visitor's browser.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) describes which part decides what. [ROADMAP.md](ROADMAP.md) lists what is done.
 
