@@ -5,6 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "test": "bun test",
+    "test:browser": "playwright test --project=engine --project=desktop --project=phone",
+    "test:journeys": "playwright test --project=journeys --project=journeys-phone",
+    "verify:building-workbench": "bun run build:building-workbench && node scripts/verify-building-workbench.mjs",
     "build": "next build",
     "build:building-workbench": "bun run scripts/build-building-workbench.ts",
     "typecheck": "next typegen && tsc --noEmit",
