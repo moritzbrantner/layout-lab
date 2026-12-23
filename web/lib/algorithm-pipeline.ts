@@ -94,7 +94,7 @@ function px(value: number) {
 }
 
 function joinValues(values: readonly string[]) {
-  return values.length > 0 ? values.join(" · ") : "none";
+  return values.length > 0 ? values.join(", ") : "none";
 }
 
 export function buildFlexAlgorithmPipeline({

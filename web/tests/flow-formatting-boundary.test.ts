@@ -9,9 +9,8 @@ describe("flow formatting explanatory boundary", () => {
       "utf8",
     );
 
-    expect(component).toContain("two positive vertical sibling margins only");
+    expect(component).toContain("covers two positive margins");
     expect(component).toContain("getClientRects()");
-    expect(component).toContain("line-box construction stay browser-owned");
     expect(component).not.toContain("measureText(");
   });
 });

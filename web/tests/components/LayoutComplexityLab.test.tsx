@@ -1,14 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LayoutComplexityLab } from "../../components/LayoutComplexityLab";
+import { renderedText } from "../rendered-text";
 
 describe("LayoutComplexityLab", () => {
-  test("renders methodology and raw scale samples without timing claims", () => {
+  test("shows the counted work of every size without timings", () => {
     const markup = renderToStaticMarkup(<LayoutComplexityLab />);
 
-    expect(markup).toContain("Deterministic algorithmic work");
-    expect(markup).toContain("layout-complexity-v1");
-    expect(markup).toContain("no DOM measurement, rendering, timers, or wall-clock claims");
+    expect(markup).toContain("Browser measurement, drawing and time are not part of it.");
     expect(markup).toContain("Flex resolution scaling");
     expect(markup).toContain("Grid track scaling");
     expect(markup).toContain("Cassowary constraint scaling");
@@ -34,24 +33,12 @@ describe("LayoutComplexityLab", () => {
     expect(markup).toContain("full-layout visited nodes");
   });
 
-  test("publishes the deliberate one-freeze-per-pass pathologies as raw evidence", () => {
-    const markup = renderToStaticMarkup(<LayoutComplexityLab />);
+  test("shows the cases that freeze one item per pass", () => {
+    const text = renderedText(<LayoutComplexityLab />);
 
-    expect(markup).toContain("Deliberate near-worst-case fixtures");
-    expect(markup).toContain("flex-freeze-ladder");
-    expect(markup).toContain("grid-freeze-ladder");
-    expect(markup).toContain("eight passes and 36 active-element evaluations");
-    expect(markup).toContain("item-1 → item-2");
-    expect(markup).toContain("track-1 → track-2");
-  });
-
-  test("states the boundary for any future wall-clock benchmark", () => {
-    const markup = renderToStaticMarkup(<LayoutComplexityLab />);
-
-    expect(markup).toContain("H10 deliberately stops short of wall-clock claims");
-    expect(markup).toContain(
-      "runtime, warmup, host variance, DOM measurement, and rendering costs",
-    );
-    expect(markup).toContain("algorithmic counters here remain the stable reference evidence");
+    expect(text).toContain("flex-freeze-ladder");
+    expect(text).toContain("grid-freeze-ladder");
+    expect(text).toContain("item-1 → item-2");
+    expect(text).toContain("track-1 → track-2");
   });
 });

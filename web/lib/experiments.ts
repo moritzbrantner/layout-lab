@@ -35,8 +35,7 @@ export const experiments: readonly Experiment[] = [
     id: "flex",
     title: "Flexbox",
     area: "2D",
-    summary:
-      "Resolve a one-dimensional layout across main and cross axes, then inspect how free space is distributed.",
+    summary: "See how a row or column shares its free space between the items.",
     properties: [
       "display",
       "flex-basis",
@@ -51,30 +50,28 @@ export const experiments: readonly Experiment[] = [
     id: "grid",
     title: "Grid",
     area: "2D",
-    summary:
-      "Place items into explicit fractional tracks and expose the track-size arithmetic behind the final boxes.",
+    summary: "Place items into equal tracks and see how the track size is computed.",
     properties: ["display", "grid-template-columns", "grid-auto-flow", "grid-column", "gap", "fr"],
   },
   {
     id: "intrinsic-sizing",
     title: "Intrinsic sizing",
     area: "2D",
-    summary:
-      "Compare min-content, max-content, and fit-content while the available inline size changes.",
+    summary: "Compare min-content, max-content and fit-content while the available width changes.",
     properties: ["width", "min-content", "max-content", "fit-content", "overflow-wrap"],
   },
   {
     id: "positioning",
     title: "2D positioning",
     area: "2D",
-    summary: "Move an absolutely positioned box inside its containing block, then transform it.",
+    summary: "Move a box inside its containing block, then rotate and scale it.",
     properties: ["position", "left", "top", "rotate", "scale"],
   },
   {
     id: "transforms-3d",
     title: "3D transforms",
     area: "3D",
-    summary: "Inspect perspective and Z separation inside a preserved 3D transform context.",
+    summary: "Turn three stacked planes and change how strong the perspective is.",
     properties: ["perspective", "transform-style", "rotateX", "rotateY", "translateZ"],
   },
   {
@@ -82,15 +79,14 @@ export const experiments: readonly Experiment[] = [
     title: "Flex freezing",
     area: "2D",
     summary:
-      "Step through repeated min/max clamping, freezing, and free-space redistribution on a single flex line.",
+      "Follow the passes that freeze items at their min or max width and share the space again.",
     properties: ["flex-basis", "flex-grow", "flex-shrink", "min-width", "max-width"],
   },
   {
     id: "flex-auto-minimum",
     title: "Flex automatic minimum",
     area: "2D",
-    summary:
-      "Compare the content-based automatic minimum with min-width: 0 and watch that floor change flex shrinking.",
+    summary: "A flex item does not shrink below its content. Compare that with min-width: 0.",
     properties: ["min-width", "auto", "min-content", "flex-basis", "flex-shrink", "overflow-wrap"],
   },
   {
@@ -98,7 +94,7 @@ export const experiments: readonly Experiment[] = [
     title: "Block and inline flow",
     area: "2D",
     summary:
-      "Observe adjacent block-margin collapse and how one inline-level box fragments across browser line boxes.",
+      "See margins between blocks collapse, and one inline element break into several boxes.",
     properties: [
       "display",
       "margin-block",
@@ -112,24 +108,21 @@ export const experiments: readonly Experiment[] = [
     id: "positioning-boundaries",
     title: "Positioning boundaries",
     area: "2D",
-    summary:
-      "Compare the reference boundaries used by absolute, fixed, and sticky positioning and verify them against browser geometry.",
+    summary: "Find out what absolute, fixed and sticky boxes are placed relative to.",
     properties: ["position", "absolute", "fixed", "sticky", "transform", "overflow", "top", "left"],
   },
   {
     id: "aspect-overflow",
     title: "Aspect ratio and overflow",
     area: "2D",
-    summary:
-      "Compare explicit aspect-ratio arithmetic, replaced-element intrinsic sizing, and browser-owned overflow geometry and scrolling.",
+    summary: "Size a box and an image by their ratio, then scroll content that is too large.",
     properties: ["aspect-ratio", "width", "height", "img", "overflow", "scrollWidth", "scrollLeft"],
   },
   {
     id: "logical-writing-modes",
     title: "Logical properties and writing modes",
     area: "2D",
-    summary:
-      "Map logical inline/block axes, sizes, and start insets onto physical browser geometry across horizontal and vertical writing modes.",
+    summary: "Switch the writing mode and see which physical side each logical property lands on.",
     properties: [
       "writing-mode",
       "direction",
@@ -144,7 +137,7 @@ export const experiments: readonly Experiment[] = [
     title: "Container queries and containment",
     area: "2D",
     summary:
-      "Observe named inline-size query activation and how inline-size containment changes intrinsic sizing while browser layout remains authoritative.",
+      "Change a layout by the width of its container, and cut the link between content and size.",
     properties: [
       "container-type",
       "container-name",
@@ -157,24 +150,21 @@ export const experiments: readonly Experiment[] = [
     id: "grid-track-sizing",
     title: "Grid track sizing",
     area: "2D",
-    summary:
-      "Follow minmax track bases through a spanning minimum contribution and into flexible track resolution.",
+    summary: "Follow tracks from their minimum through a spanning item to the shared rest.",
     properties: ["minmax", "fr", "grid-column", "min-width", "gap"],
   },
   {
     id: "grid-intrinsic",
     title: "Intrinsic Grid tracks",
     area: "2D",
-    summary:
-      "Use a browser-measured min-content contribution as the base for an intrinsic minmax track, then explain the flexible phase.",
+    summary: "Let the text of one item set the minimum of its track.",
     properties: ["min-content", "minmax", "fr", "overflow-wrap", "grid-template-columns"],
   },
   {
     id: "grid-auto-repeat",
     title: "Grid auto-repeat",
     area: "2D",
-    summary:
-      "Compare auto-fit and auto-fill by making explicit capacity, empty tracks, collapse, and redistributed free space visible.",
+    summary: "Compare auto-fit and auto-fill when there are fewer items than tracks.",
     properties: ["repeat", "auto-fit", "auto-fill", "minmax", "fr", "gap"],
   },
   {
@@ -182,7 +172,7 @@ export const experiments: readonly Experiment[] = [
     title: "Layout algorithm pipeline",
     area: "2D",
     summary:
-      "Trace real Flexbox and Grid resolver inputs through constraints, iterative feedback, and final geometry as an explicit dependency graph.",
+      "Lay out the same boxes with the engine and the browser, step through the phases, and compare other algorithms.",
     properties: ["dependency graph", "free space", "freezing", "minmax", "fr", "resolved geometry"],
   },
   {
@@ -190,39 +180,35 @@ export const experiments: readonly Experiment[] = [
     title: "Paint-order visualization",
     area: "2D",
     summary:
-      "Visualize a scoped CSS paint-phase sequence and compare the model with the browser's ordered hit-test stack at a shared overlap point.",
+      "See in which order the browser paints overlapping boxes, checked at the marked point.",
     properties: ["paint order", "z-index", "position", "inline", "isolation", "elementsFromPoint"],
   },
   {
     id: "origins-3d",
     title: "3D transform origins",
     area: "3D",
-    summary:
-      "Move the perspective origin and transform origin independently, then inspect the browser-resolved transform matrix.",
+    summary: "Move the vanishing point and the pivot of a turned plane separately.",
     properties: ["perspective", "perspective-origin", "transform-origin", "rotateX", "rotateY"],
   },
   {
     id: "context-3d",
     title: "Nested 3D contexts",
     area: "3D",
-    summary:
-      "Compare preserve-3d with flattening and observe how backface visibility changes face painting.",
+    summary: "Compare nested layers in real depth with the same layers flattened.",
     properties: ["transform-style", "preserve-3d", "flat", "translateZ", "backface-visibility"],
   },
   {
     id: "stacking-contexts",
     title: "Stacking contexts",
     area: "3D",
-    summary:
-      "Make nested paint-order boundaries visible and verify the top element at an overlap point with browser hit-testing.",
+    summary: "A high z-index only counts inside its own parent. Move the parents to see it.",
     properties: ["z-index", "position", "transform", "stacking context", "paint order"],
   },
   {
     id: "hit-testing",
     title: "Transformed hit-testing",
     area: "3D",
-    summary:
-      "Compare the transformed painted shape with its axis-aligned bounding rectangle and inspect browser hit targets.",
+    summary: "Point at a rotated box and compare it with its bounding rectangle.",
     properties: ["transform", "getBoundingClientRect", "elementFromPoint", "pointer events"],
   },
   {
@@ -230,7 +216,7 @@ export const experiments: readonly Experiment[] = [
     title: "Compositing observations",
     area: "3D",
     summary:
-      "Inspect portable rendering signals and paint-containment consequences while keeping the browser's internal compositor-layer tree explicitly out of scope.",
+      "Change properties that can affect compositing and see what the browser lets a page observe.",
     properties: [
       "transform",
       "opacity",

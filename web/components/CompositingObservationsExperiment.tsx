@@ -20,7 +20,6 @@ import {
   includesPaintContainment,
   STANDARD_COMPOSITOR_LAYER_EVIDENCE,
 } from "@/lib/compositing-observations";
-import { experiments } from "@/lib/experiments";
 
 type AnimationMode = "none" | "transform" | "opacity" | "left";
 type WillChangeMode = "auto" | "transform" | "opacity";
@@ -166,8 +165,7 @@ export function CompositingObservationsExperiment() {
 
         <Trace>
           <TraceHeading
-            title="Portable compositing evidence"
-            note="standard APIs expose rendering signals and consequences, not the internal layer tree"
+            title="What the browser reports"
             code={STANDARD_COMPOSITOR_LAYER_EVIDENCE}
           />
           <Metrics>
@@ -182,39 +180,21 @@ export function CompositingObservationsExperiment() {
               value={evidence.overflowProbeHit ? "hittable" : "clipped"}
             />
           </Metrics>
-          <div className="compositing-observation-grid">
-            <div>
-              <span>computed transform</span>
-              <code>{evidence.transform}</code>
-            </div>
-            <div>
-              <span>computed opacity</span>
-              <code>{evidence.opacity}</code>
-            </div>
-            <div>
-              <span>computed filter</span>
-              <code>{evidence.filter}</code>
-            </div>
-            <div>
-              <span>computed will-change</span>
-              <code>{evidence.willChange}</code>
-            </div>
-            <div>
-              <span>computed contain</span>
-              <code>{evidence.contain}</code>
-            </div>
-            <div>
-              <span>paint containment</span>
-              <code>{computedPaintContainment ? "yes" : "no"}</code>
-            </div>
-          </div>
+          <Metrics className="sm:grid-cols-1">
+            <Metric label="computed transform" value={<>{evidence.transform}</>} />
+            <Metric label="computed opacity" value={<>{evidence.opacity}</>} />
+            <Metric label="computed filter" value={<>{evidence.filter}</>} />
+            <Metric label="computed will-change" value={<>{evidence.willChange}</>} />
+            <Metric label="computed contain" value={<>{evidence.contain}</>} />
+            <Metric
+              label="paint containment"
+              value={<>{computedPaintContainment ? "yes" : "no"}</>}
+            />
+          </Metrics>
           <TraceNote>
-            A transform, opacity, filter, `will-change`, or active transform/opacity animation can
-            be relevant to a browser&apos;s compositing strategy, but none proves that this element
-            owns a compositor layer or that an animation executes on the compositor thread. Standard
-            web APIs do not expose those internal decisions. The paint-containment probe is
-            different: `elementFromPoint()` gives a portable observable consequence when the
-            overflowing child is clipped outside the contained box.
+            These properties can make a browser use a separate compositor layer, but no standard API
+            says whether it did. Paint containment can be observed: the overflowing child is
+            clipped, and <code>{"elementFromPoint()"}</code> no longer finds it.
           </TraceNote>
         </Trace>
       </Result>

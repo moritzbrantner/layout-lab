@@ -91,7 +91,7 @@ function validateInput(input: LineBreakInput) {
 }
 
 function buildWidthPrefix(input: LineBreakInput) {
-  const widths = new Array<number>(input.words.length + 1);
+  const widths = Array.from<number>({ length: input.words.length + 1 });
   widths[0] = 0;
   for (let index = 0; index < input.words.length; index += 1) {
     widths[index + 1] = widths[index]! + input.words[index]!.width;

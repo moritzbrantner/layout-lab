@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AlgorithmZooExplorer } from "../../components/AlgorithmZooExplorer";
+import { renderedText } from "../rendered-text";
 
 describe("AlgorithmZooExplorer", () => {
-  test("renders the common contract and registered algorithm selector", () => {
-    const markup = renderToStaticMarkup(<AlgorithmZooExplorer />);
+  const text = renderedText(<AlgorithmZooExplorer />);
+  const markup = renderToStaticMarkup(<AlgorithmZooExplorer />);
 
-    expect(markup).toContain("Algorithm zoo");
-    expect(markup).toContain("typed input, geometry output, inspectable trace steps");
+  test("offers every registered algorithm", () => {
     expect(markup).toContain('<option value="block-flow" selected="">Block flow</option>');
     expect(markup).toContain('<option value="flex-row">Flex row</option>');
     expect(markup).toContain('<option value="grid-row">Grid row</option>');
@@ -25,41 +25,21 @@ describe("AlgorithmZooExplorer", () => {
     expect(markup).toContain('<option value="graph-force">Seeded force-directed graph</option>');
   });
 
-  test("renders default block execution through geometry and shared step-through surfaces", () => {
-    const markup = renderToStaticMarkup(<AlgorithmZooExplorer />);
-
-    expect(markup).toContain("Common geometry output");
-    expect(markup).toContain("Shared step-through");
-    expect(markup).toContain("Step 1 of 2");
-    expect(markup).toContain("block-baseline");
-    expect(markup).toContain("content");
-    expect(markup).toContain("header → content");
-    expect(markup).toContain("resolves to 20px");
-    expect(markup).toContain("Previous step");
-    expect(markup).toContain("Next step");
+  test("shows the boxes and the steps of block flow", () => {
+    expect(text).toContain("|input|layout-tree, block-baseline|");
+    expect(text).toContain("|visited nodes|4|margin collapses|2|");
+    expect(text).toContain("|content|0|76|360|132|");
+    expect(text).toContain("|Step 1 of 2|");
+    expect(text).toContain("20px vs 12px resolves to 20px");
+    expect(text).toContain("|Previous step|Next step|");
   });
 
-  test("renders same-fixture side-by-side comparison as the final H7 surface", () => {
-    const markup = renderToStaticMarkup(<AlgorithmZooExplorer />);
-
-    expect(markup).toContain("Side-by-side algorithms");
-    expect(markup).toContain("exact input match");
-    expect(markup).toContain("paragraph height");
-    expect(markup).toContain("Greedy line breaking");
-    expect(markup).toContain("Knuth–Plass line breaking");
-    expect(markup).toContain(
-      "H7 now has one execution contract, one shared step-through surface, and explicit same-fixture comparisons",
-    );
-  });
-
-  test("renders H8 incremental and deterministic workload evidence on the same Pages surface", () => {
-    const markup = renderToStaticMarkup(<AlgorithmZooExplorer />);
-
-    expect(markup).toContain("Invalidation, reuse, and partial execution");
-    expect(markup).toContain("Mutation traces and relayout work");
-    expect(markup).toContain("Block structural trace");
-    expect(markup).toContain("Visited / clean");
-    expect(markup).toContain("Solver work / clean");
-    expect(markup).toContain("all identical");
+  test("shows the comparison, the invalidation and the change sequences on the same page", () => {
+    expect(text).toContain("|Two algorithms on the same input|");
+    expect(text).toContain("exact input match");
+    expect(text).toContain("|What a change makes dirty|");
+    expect(text).toContain("|Sequences of changes|");
+    expect(text).toContain("|Visited / clean|Solver work / clean|");
+    expect(text).toContain("|all identical|");
   });
 });

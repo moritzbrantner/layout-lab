@@ -1,8 +1,7 @@
 "use client";
 
-import { Surface } from "@moritzbrantner/ui/shell";
 import { Textarea } from "@moritzbrantner/ui/components/stable/textarea";
-import { Controls, Metric, Metrics, Pick, Result, ToolButton } from "./lab";
+import { Board, Controls, Metric, Metrics, Pick, Result, ToolButton } from "./lab";
 import { PrecisionRange } from "./PrecisionRange";
 import { useMemo, useState } from "react";
 import { Grid3DThreeViewer } from "@/components/Grid3DThreeViewer";
@@ -396,10 +395,7 @@ export function Grid3DEditor() {
   const liveControlsDisabled = sourceDirty;
 
   return (
-    <Surface
-      aria-label="3D grid layout editor"
-      className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]"
-    >
+    <Board aria-label="3D grid layout editor" className="lg:grid-cols-[minmax(0,1fr)_21rem]">
       <Result>
         <div
           className="h-[45dvh] overflow-hidden rounded-md border border-border bg-muted/40 sm:h-[min(58dvh,34rem)]"
@@ -620,6 +616,6 @@ export function Grid3DEditor() {
           </div>
         </details>
       </Controls>
-    </Surface>
+    </Board>
   );
 }

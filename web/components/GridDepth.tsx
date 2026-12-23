@@ -26,7 +26,6 @@ import { PrecisionRange as RangeField } from "./PrecisionRange";
 import { CSSProperties, RefObject, useEffect, useRef, useState } from "react";
 import { resolveAutoRepeat, type AutoRepeatMode } from "@/lib/grid-auto-repeat";
 import { resolveMinMaxFractionTracks } from "@/lib/layout-analysis";
-import { experiments } from "@/lib/experiments";
 
 type GridMeasurement = {
   innerWidth: number;
@@ -143,16 +142,6 @@ export function GridIntrinsicExperiment() {
   return (
     <Experiment id="grid-intrinsic">
       <Result>
-        <div className="intrinsic-probe-strip">
-          <span>browser min-content probe</span>
-          <div
-            ref={probeRef}
-            className="intrinsic-grid-content probe"
-            style={{ ...contentStyle, width: "min-content" }}
-          >
-            {text}
-          </div>
-        </div>
         <div
           ref={gridRef}
           className="demo-stage intrinsic-grid-stage"
@@ -165,12 +154,18 @@ export function GridIntrinsicExperiment() {
             flexible peer track
           </div>
         </div>
+        <div className="intrinsic-probe-strip">
+          <span>The text alone at min-content</span>
+          <div
+            ref={probeRef}
+            className="intrinsic-grid-content probe"
+            style={{ ...contentStyle, width: "min-content" }}
+          >
+            {text}
+          </div>
+        </div>
         <Trace>
-          <TraceHeading
-            title="Intrinsic contribution → flexible tracks"
-            note="browser supplies min-content; deterministic model resolves the next phase"
-            code="min-content → 1fr"
-          />
+          <TraceHeading title="Tracks" code="min-content → 1fr" />
           <Metrics>
             <Metric label="browser min-content" value={formatPx(minContent)} />
             <Metric label="track space" value={formatPx(resolution.availableForTracks)} />
@@ -211,9 +206,7 @@ export function GridIntrinsicExperiment() {
           </Table>
 
           <TraceNote>
-            Text measurement stays with the browser. The deterministic layer begins only after that
-            intrinsic contribution is known, which keeps ownership honest while still making the
-            track-sizing consequence visible.
+            The browser measures the text. The model starts from that minimum and shares the rest.
           </TraceNote>
         </Trace>
       </Result>
@@ -286,11 +279,7 @@ export function GridAutoRepeatExperiment() {
           ))}
         </div>
         <Trace>
-          <TraceHeading
-            title="Auto-repeat capacity trace"
-            note="how many minimum tracks fit, then what happens to empty tracks"
-            code={mode}
-          />
+          <TraceHeading title="Repeated tracks" code={mode} />
           <Metrics>
             <Metric label="explicit capacity" value={String(resolution.explicitTrackCount)} />
             <Metric label="occupied" value={String(resolution.occupiedTrackCount)} />
@@ -325,10 +314,8 @@ export function GridAutoRepeatExperiment() {
             browser template: <strong>{measurement.template || "none"}</strong>
           </TraceNote>
           <TraceNote>
-            Browser observation: {measurement.trackSizes.length || 0} explicit computed track
-            entries, {visibleBrowserTracks.length} non-zero, {collapsedBrowserTracks} collapsed. The
-            deterministic model intentionally stops at the auto-repeat sizing arithmetic and leaves
-            placement edge cases to the browser.
+            The browser reports {measurement.trackSizes.length || 0} tracks:{" "}
+            {visibleBrowserTracks.length} with a size, {collapsedBrowserTracks} collapsed.
           </TraceNote>
         </Trace>
       </Result>

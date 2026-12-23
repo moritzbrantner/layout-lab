@@ -19,7 +19,6 @@ import {
   resolveFixedReference,
   resolveStickyTop,
 } from "@/lib/positioning-boundaries";
-import { experiments } from "@/lib/experiments";
 
 type OffsetMeasurement = {
   outerX: number | null;
@@ -171,155 +170,135 @@ export function PositioningBoundariesExperiment() {
   };
 
   return (
-    <div className="sizing-depth-shell positioning-boundaries-shell">
-      <Experiment id="positioning-boundaries">
-        <Result>
-          <div className="positioning-boundaries-demos">
-            <Trace>
-              <TraceHeading
-                title="Absolute containing block"
-                note="the nearest positioned ancestor supplies the inset reference"
-                code={absoluteReference}
-              />
-              <Metrics>
-                <Metric label="reference" value={absoluteInnerPositioned ? "inner" : "outer"} />
-                <Metric
-                  label="browser x"
-                  value={`${formatPx(absoluteOffset.x)}${absoluteMatches ? " ✓" : ""}`}
-                />
-                <Metric label="browser y" value={formatPx(absoluteOffset.y)} />
-                <Metric label="declared inset" value="24px / 18px" />
-              </Metrics>
-              <div
-                ref={absoluteRef}
-                className="position-reference-stage absolute-reference-outer"
-                data-position-outer
-              >
-                <span className="position-reference-label">outer, position: relative</span>
-                <div
-                  className="position-reference-inner absolute-reference-inner"
-                  data-position-inner
-                  style={absoluteInnerStyle}
-                >
-                  <span className="position-reference-label">
-                    inner, position: {absoluteInnerPositioned ? "relative" : "static"}
-                  </span>
-                  <div className="position-target position-target-absolute" data-position-target>
-                    absolute
-                  </div>
-                </div>
+    <Experiment id="positioning-boundaries">
+      <Result>
+        <Trace>
+          <TraceHeading title="Absolute" code={absoluteReference} />
+          <div
+            ref={absoluteRef}
+            className="position-reference-stage absolute-reference-outer"
+            data-position-outer
+          >
+            <span className="position-reference-label">outer, position: relative</span>
+            <div
+              className="position-reference-inner absolute-reference-inner"
+              data-position-inner
+              style={absoluteInnerStyle}
+            >
+              <span className="position-reference-label">
+                inner, position: {absoluteInnerPositioned ? "relative" : "static"}
+              </span>
+              <div className="position-target position-target-absolute" data-position-target>
+                absolute
               </div>
-              <TraceNote>
-                Scope: physical `top`/`left` insets and positioned ancestors only. The browser
-                remains authoritative for padding-box geometry, percentage insets, writing modes,
-                and other containing-block creators.
-              </TraceNote>
-            </Trace>
-
-            <Trace>
-              <TraceHeading
-                title="Fixed containing block"
-                note="a transformed ancestor captures a fixed descendant instead of letting it escape to the viewport"
-                code={fixedReference}
-              />
-              <Metrics>
-                <Metric
-                  label="reference"
-                  value={fixedInnerTransformed ? "inner transform" : "outer transform"}
-                />
-                <Metric
-                  label="browser x"
-                  value={`${formatPx(fixedOffset.x)}${fixedMatches ? " ✓" : ""}`}
-                />
-                <Metric label="browser y" value={formatPx(fixedOffset.y)} />
-                <Metric label="declared inset" value="24px / 18px" />
-              </Metrics>
-              <div
-                ref={fixedRef}
-                className="position-reference-stage fixed-reference-outer"
-                data-position-outer
-              >
-                <span className="position-reference-label">outer, transform: translateZ(0)</span>
-                <div
-                  className="position-reference-inner fixed-reference-inner"
-                  data-position-inner
-                  style={fixedInnerStyle}
-                >
-                  <span className="position-reference-label">
-                    inner, transform: {fixedInnerTransformed ? "translateZ(0)" : "none"}
-                  </span>
-                  <div className="position-target position-target-fixed" data-position-target>
-                    fixed
-                  </div>
-                </div>
-              </div>
-              <TraceNote>
-                The outer transform intentionally keeps this demo local. The scoped model only
-                chooses between two transform-created fixed containing blocks; the ordinary viewport
-                case and other fixed containing-block creators remain browser-owned.
-              </TraceNote>
-            </Trace>
-
-            <Trace>
-              <TraceHeading
-                title="Sticky scrollport boundary"
-                note="sticky positioning is constrained by the nearest scrolling ancestor rather than behaving like absolute positioning"
-                code={<>top: {stickyInsetTop}px</>}
-              />
-              <Metrics>
-                <Metric label="scrollTop" value={formatPx(stickyScrollTop)} />
-                <Metric label="model top" value={formatPx(stickyModelTop)} />
-                <Metric
-                  label="browser top"
-                  value={`${formatPx(stickyBrowserTop)}${stickyMatches ? " ✓" : ""}`}
-                />
-                <Metric label="scroll reference" value="nearest scroll container" />
-              </Metrics>
-              <div ref={stickyRef} className="position-sticky-scroller">
-                <div className="position-sticky-spacer" aria-hidden="true" />
-                <div className="position-target position-target-sticky" data-sticky-target>
-                  sticky
-                </div>
-                <div className="position-sticky-tail" aria-hidden="true" />
-              </div>
-              <TraceNote>
-                Scope: one vertical `overflow: auto` scroll container, a positive `top` inset, and a
-                scroll range that does not reach the sticky element&apos;s containing-block end
-                constraint. The browser owns the full sticky-positioning algorithm.
-              </TraceNote>
-            </Trace>
+            </div>
           </div>
-        </Result>
-        <Controls>
-          <ToggleField
-            label="position the inner absolute ancestor"
-            checked={absoluteInnerPositioned}
-            onChange={setAbsoluteInnerPositioned}
-          />
-          <ToggleField
-            label="transform the inner fixed ancestor"
-            checked={fixedInnerTransformed}
-            onChange={setFixedInnerTransformed}
-          />
-          <RangeField
-            label="sticky scroll position"
-            value={stickyScrollTop}
-            min={0}
-            max={160}
-            unit="px"
-            onChange={setStickyScrollTop}
-          />
-          <RuleList
-            rules={[
-              `.absolute-inner { position: ${absoluteInnerPositioned ? "relative" : "static"}; }`,
-              ".absolute-target { position: absolute; left: 24px; top: 18px; }",
-              `.fixed-inner { transform: ${fixedInnerTransformed ? "translateZ(0)" : "none"}; }`,
-              ".fixed-target { position: fixed; left: 24px; top: 18px; }",
-              `.sticky-target { position: sticky; top: ${stickyInsetTop}px; }`,
-            ]}
-          />
-        </Controls>
-      </Experiment>
-    </div>
+          <Metrics>
+            <Metric label="reference" value={absoluteInnerPositioned ? "inner" : "outer"} />
+            <Metric
+              label="browser x"
+              value={`${formatPx(absoluteOffset.x)}${absoluteMatches ? " ✓" : ""}`}
+            />
+            <Metric label="browser y" value={formatPx(absoluteOffset.y)} />
+            <Metric label="declared inset" value="24px / 18px" />
+          </Metrics>
+          <TraceNote>
+            An absolutely positioned box measures its offset from the nearest positioned ancestor.
+          </TraceNote>
+        </Trace>
+
+        <Trace>
+          <TraceHeading title="Fixed" code={fixedReference} />
+          <div
+            ref={fixedRef}
+            className="position-reference-stage fixed-reference-outer"
+            data-position-outer
+          >
+            <span className="position-reference-label">outer, transform: translateZ(0)</span>
+            <div
+              className="position-reference-inner fixed-reference-inner"
+              data-position-inner
+              style={fixedInnerStyle}
+            >
+              <span className="position-reference-label">
+                inner, transform: {fixedInnerTransformed ? "translateZ(0)" : "none"}
+              </span>
+              <div className="position-target position-target-fixed" data-position-target>
+                fixed
+              </div>
+            </div>
+          </div>
+          <Metrics>
+            <Metric
+              label="reference"
+              value={fixedInnerTransformed ? "inner transform" : "outer transform"}
+            />
+            <Metric
+              label="browser x"
+              value={`${formatPx(fixedOffset.x)}${fixedMatches ? " ✓" : ""}`}
+            />
+            <Metric label="browser y" value={formatPx(fixedOffset.y)} />
+            <Metric label="declared inset" value="24px / 18px" />
+          </Metrics>
+          <TraceNote>
+            Without a transformed ancestor a fixed box is placed relative to the window. The outer
+            box here is always transformed, so the demo stays in place.
+          </TraceNote>
+        </Trace>
+
+        <Trace>
+          <TraceHeading title="Sticky" code={<>top: {stickyInsetTop}px</>} />
+          <div ref={stickyRef} className="position-sticky-scroller">
+            <div className="position-sticky-spacer" aria-hidden="true" />
+            <div className="position-target position-target-sticky" data-sticky-target>
+              sticky
+            </div>
+            <div className="position-sticky-tail" aria-hidden="true" />
+          </div>
+          <Metrics>
+            <Metric label="scrollTop" value={formatPx(stickyScrollTop)} />
+            <Metric label="model top" value={formatPx(stickyModelTop)} />
+            <Metric
+              label="browser top"
+              value={`${formatPx(stickyBrowserTop)}${stickyMatches ? " ✓" : ""}`}
+            />
+            <Metric label="scroll reference" value="nearest scroll container" />
+          </Metrics>
+          <TraceNote>
+            The box moves with its content until it reaches the <code>{"top"}</code> offset of the
+            scroll container.
+          </TraceNote>
+        </Trace>
+      </Result>
+      <Controls>
+        <ToggleField
+          label="position the inner absolute ancestor"
+          checked={absoluteInnerPositioned}
+          onChange={setAbsoluteInnerPositioned}
+        />
+        <ToggleField
+          label="transform the inner fixed ancestor"
+          checked={fixedInnerTransformed}
+          onChange={setFixedInnerTransformed}
+        />
+        <RangeField
+          label="sticky scroll position"
+          value={stickyScrollTop}
+          min={0}
+          max={160}
+          unit="px"
+          onChange={setStickyScrollTop}
+        />
+        <RuleList
+          rules={[
+            `.absolute-inner { position: ${absoluteInnerPositioned ? "relative" : "static"}; }`,
+            ".absolute-target { position: absolute; left: 24px; top: 18px; }",
+            `.fixed-inner { transform: ${fixedInnerTransformed ? "translateZ(0)" : "none"}; }`,
+            ".fixed-target { position: fixed; left: 24px; top: 18px; }",
+            `.sticky-target { position: sticky; top: ${stickyInsetTop}px; }`,
+          ]}
+        />
+      </Controls>
+    </Experiment>
   );
 }

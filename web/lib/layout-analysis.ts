@@ -329,7 +329,7 @@ export function resolveMinMaxFractionTracks({
       const internalGap = Math.max(0, span - 1) * safeGap;
       const requestedSize = Math.max(0, contribution.minSize);
       const requiredTrackSize = Math.max(0, requestedSize - internalGap);
-      const before = new Array<number>(span);
+      const before = Array.from<number>({ length: span });
       let current = 0;
       for (let offset = 0; offset < span; offset += 1) {
         const size = baseSizes[start + offset]!;
@@ -338,7 +338,7 @@ export function resolveMinMaxFractionTracks({
       }
       const deficit = Math.max(0, requiredTrackSize - current);
       const share = deficit / span;
-      const after = new Array<number>(span);
+      const after = Array.from<number>({ length: span });
       for (let offset = 0; offset < span; offset += 1) {
         const index = start + offset;
         const next = baseSizes[index]! + share;

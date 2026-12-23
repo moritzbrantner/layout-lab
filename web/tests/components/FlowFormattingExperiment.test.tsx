@@ -1,25 +1,25 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FlowFormattingExperiment } from "../../components/FlowFormattingExperiment";
+import { renderedText } from "../rendered-text";
 
 describe("FlowFormattingExperiment", () => {
-  test("exposes block margin collapse and inline fragmentation as one scoped experiment", () => {
-    const markup = renderToStaticMarkup(<FlowFormattingExperiment />);
+  const text = renderedText(<FlowFormattingExperiment />);
+  const markup = renderToStaticMarkup(<FlowFormattingExperiment />);
 
+  test("shows collapsing margins and inline fragments", () => {
     expect(markup).toContain('id="flow-formatting"');
-    expect(markup).toContain("Adjacent block margins");
-    expect(markup).toContain("Inline formatting fragments");
-    expect(markup).toContain("vertical layout");
-    expect(markup).toContain("inline display");
+    expect(text).toContain("|Block margins|max(36, 20)|");
+    expect(text).toContain("|model gap|36px|");
+    expect(text).toContain("|Inline boxes|display: inline|");
+    expect(text).toContain("vertical layout");
+    expect(text).toContain("inline display");
   });
 
-  test("states the browser-owned inline formatting boundary and scoped margin model", () => {
-    const markup = renderToStaticMarkup(<FlowFormattingExperiment />);
-
-    expect(markup).toContain("two positive vertical sibling margins only");
-    expect(markup).toContain("getClientRects()");
-    expect(markup).toContain(
-      "Inline line breaking, glyph measurement, and line-box construction stay browser-owned",
+  test("names the scope of the margin model", () => {
+    expect(text).toContain(
+      "The model covers two positive margins, not negative ones or parent and child.",
     );
+    expect(text).toContain("getClientRects()");
   });
 });

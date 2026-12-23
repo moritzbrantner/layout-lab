@@ -1,7 +1,6 @@
 "use client";
 
-import { Surface } from "@moritzbrantner/ui/shell";
-import { Metric, Metrics, SelectField, ToggleField, ToolButton } from "./lab";
+import { Board, Metric, Metrics, SelectField, ToggleField, ToolButton } from "./lab";
 import { PrecisionRange } from "./PrecisionRange";
 import {
   Fragment,
@@ -578,7 +577,7 @@ export function LayoutWorkbench() {
   };
 
   return (
-    <Surface id="workbench" aria-label="Workbench" className="grid grid-cols-1 gap-4">
+    <Board id="workbench" aria-label="Workbench" className="gap-4">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div role="group" aria-label="View" className="flex gap-1.5">
           {(["2d", "3d"] as const).map((view) => (
@@ -709,6 +708,6 @@ export function LayoutWorkbench() {
           )}
         </aside>
       </div>
-    </Surface>
+    </Board>
   );
 }

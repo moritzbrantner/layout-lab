@@ -1,23 +1,25 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FlexAutomaticMinimumExperiment } from "../../components/FlexAutomaticMinimumExperiment";
+import { renderedText } from "../rendered-text";
 
 describe("FlexAutomaticMinimumExperiment", () => {
-  test("exposes the automatic-minimum comparison as a dedicated experiment", () => {
-    const markup = renderToStaticMarkup(<FlexAutomaticMinimumExperiment />);
+  const text = renderedText(<FlexAutomaticMinimumExperiment />);
+  const markup = renderToStaticMarkup(<FlexAutomaticMinimumExperiment />);
 
+  test("compares the model with the min-content width of the browser", () => {
     expect(markup).toContain('id="flex-auto-minimum"');
-    expect(markup).toContain("Flex automatic minimum");
-    expect(markup).toContain("browser min-content probe");
-    expect(markup).toContain("B min-width");
-    expect(markup).toContain("overflow-wrap");
+    expect(text).toContain("|B alone at min-content|");
+    expect(text).toContain("|browser min-content|0px|");
+    expect(text).toContain("|initial free space|-504px|");
+    expect(text).toContain("B min-width");
+    expect(text).toContain("overflow-wrap");
+    expect(text).toContain(".B { flex: 0 1 280px; min-width: auto; overflow-wrap: normal; }");
   });
 
-  test("states the browser-owned intrinsic measurement boundary", () => {
-    const markup = renderToStaticMarkup(<FlexAutomaticMinimumExperiment />);
-
-    expect(markup).toContain("Intrinsic text measurement stays browser-owned");
-    expect(markup).toContain("non-scroll B item");
-    expect(markup).toContain("no aspect-ratio transfer");
+  test("says where the floor comes from", () => {
+    expect(text).toContain(
+      "It takes the min-content width from the browser and applies it as a floor.",
+    );
   });
 });

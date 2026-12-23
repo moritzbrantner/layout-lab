@@ -1,10 +1,9 @@
 "use client";
 
-import { Surface } from "@moritzbrantner/ui/shell";
 import { Button } from "@moritzbrantner/ui/components/stable/button";
 import { Label } from "@moritzbrantner/ui/components/stable/label";
 import { Textarea } from "@moritzbrantner/ui/components/stable/textarea";
-import { Controls, InputField, ToolButton } from "./lab";
+import { Board, Controls, InputField, ToolButton } from "./lab";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import {
@@ -271,10 +270,7 @@ export function WebsiteRearranger() {
   }
 
   return (
-    <Surface
-      aria-label="Website"
-      className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
-    >
+    <Board aria-label="Website" className="lg:grid-cols-[minmax(0,1fr)_20rem]">
       <section aria-label="Rearrange imported website" className="grid min-w-0 content-start gap-3">
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <span className="font-medium">{loadedFrom}</span>
@@ -345,6 +341,6 @@ export function WebsiteRearranger() {
           here. Scripts, forms and links in the snapshot stay off.
         </p>
       </Controls>
-    </Surface>
+    </Board>
   );
 }

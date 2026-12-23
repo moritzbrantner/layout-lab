@@ -30,7 +30,6 @@ import {
   resolveFlexLine,
   type FlexItemInput,
 } from "@/lib/layout-analysis";
-import { experiments } from "@/lib/experiments";
 
 type Geometry = {
   label: string;
@@ -157,11 +156,7 @@ function FlexTrace({
 
   return (
     <Trace>
-      <TraceHeading
-        title="Flex sizing trace"
-        note="single-line free-space model"
-        code={resolution.mode}
-      />
+      <TraceHeading title="Free space" code={resolution.mode} />
       <Metrics>
         <Metric label="inner main size" value={formatPx(resolution.innerSize)} />
         <Metric label="basis total" value={formatPx(resolution.totalBasis)} />
@@ -205,8 +200,7 @@ function FlexTrace({
       </Table>
 
       <TraceNote>
-        This intentionally models one flex line before min/max freezing and intrinsic clamping.
-        Browser geometry remains the source of truth when those constraints become relevant.
+        The model covers one line without min or max sizes. See Flex freezing for those.
       </TraceNote>
     </Trace>
   );
@@ -328,11 +322,7 @@ function GridTrace({
 
   return (
     <Trace>
-      <TraceHeading
-        title="Grid track trace"
-        note="repeat(n, minmax(0, 1fr))"
-        code={<>{columns} × 1fr</>}
-      />
+      <TraceHeading title="Tracks" note="repeat(n, minmax(0, 1fr))" code={<>{columns} × 1fr</>} />
       <Metrics>
         <Metric label="inner inline size" value={formatPx(resolution.innerSize)} />
         <Metric label="gap total" value={formatPx(resolution.totalGap)} />
@@ -353,8 +343,7 @@ function GridTrace({
         )}
       </TraceNote>
       <TraceNote>
-        `minmax(0, 1fr)` removes intrinsic minimums from this baseline. Content-based tracks, minmax
-        constraints, and spanning contributions are the next Grid sizing layer.
+        <code>{"minmax(0, 1fr)"}</code> ignores the content, so all tracks get the same size.
       </TraceNote>
     </Trace>
   );
@@ -438,11 +427,7 @@ function IntrinsicTrace({
 
   return (
     <Trace>
-      <TraceHeading
-        title="Intrinsic clamp"
-        note="fit-content uses intrinsic bounds"
-        code="min(max(min, available), max)"
-      />
+      <TraceHeading title="fit-content" code="min(max(min, available), max)" />
       <Metrics>
         <Metric label="available" value={formatPx(metrics.innerWidth)} />
         <Metric label="min-content" value={minimum === undefined ? "none" : formatPx(minimum)} />
@@ -453,8 +438,7 @@ function IntrinsicTrace({
         />
       </Metrics>
       <TraceNote>
-        The intrinsic bounds above are measured from the browser itself; the clamp model then
-        predicts the fit-content result. Toggle wrapping to see the minimum contribution change.
+        The browser measures both bounds, the model predicts the third size from them.
       </TraceNote>
     </Trace>
   );

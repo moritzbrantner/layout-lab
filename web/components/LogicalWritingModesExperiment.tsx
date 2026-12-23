@@ -29,7 +29,6 @@ import {
   type Direction,
   type WritingMode,
 } from "@/lib/logical-writing-mode";
-import { experiments } from "@/lib/experiments";
 
 type BoxMeasurement = {
   width: number;
@@ -168,172 +167,164 @@ export function LogicalWritingModesExperiment() {
   };
 
   return (
-    <div className="sizing-depth-shell logical-writing-shell">
-      <Experiment id="logical-writing-modes">
-        <Result>
-          <div className="logical-writing-demos">
-            <Trace>
-              <TraceHeading
-                title="Logical axes → physical sides"
-                note="writing mode establishes the axes; direction chooses inline progression"
-                code={
-                  <>
-                    {writingMode}, {direction}
-                  </>
-                }
-              />
-              <Metrics>
-                <Metric label="inline axis" value={axes.inlineAxis} />
-                <Metric label="block axis" value={axes.blockAxis} />
-                <Metric label="inline start" value={axes.inlineStart} />
-                <Metric label="block start" value={axes.blockStart} />
-              </Metrics>
+    <Experiment id="logical-writing-modes">
+      <Result>
+        <Trace>
+          <TraceHeading
+            title="Sides"
+            code={
+              <>
+                {writingMode}, {direction}
+              </>
+            }
+          />
+          <Metrics>
+            <Metric label="inline axis" value={axes.inlineAxis} />
+            <Metric label="block axis" value={axes.blockAxis} />
+            <Metric label="inline start" value={axes.inlineStart} />
+            <Metric label="block start" value={axes.blockStart} />
+          </Metrics>
 
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>logical side</TableHead>
-                    <TableHead>physical side</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow>
-                    <TableCell>inline-start</TableCell>
-                    <TableCell>{axes.inlineStart}</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>inline-end</TableCell>
-                    <TableCell>{axes.inlineEnd}</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>block-start</TableCell>
-                    <TableCell>{axes.blockStart}</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>block-end</TableCell>
-                    <TableCell>{axes.blockEnd}</TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </Trace>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>logical side</TableHead>
+                <TableHead>physical side</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow>
+                <TableCell>inline-start</TableCell>
+                <TableCell>{axes.inlineStart}</TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell>inline-end</TableCell>
+                <TableCell>{axes.inlineEnd}</TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell>block-start</TableCell>
+                <TableCell>{axes.blockStart}</TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell>block-end</TableCell>
+                <TableCell>{axes.blockEnd}</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </Trace>
 
-            <Trace>
-              <TraceHeading
-                title="Logical sizing"
-                note="`inline-size` and `block-size` rotate onto physical width and height with the writing mode"
-                code={
-                  <>
-                    {inlineSize}px × {blockSize}px logical
-                  </>
-                }
-              />
-              <Metrics>
-                <Metric label="model width" value={formatPx(sizeModel.width)} />
-                <Metric label="model height" value={formatPx(sizeModel.height)} />
-                <Metric label="browser width" value={formatPx(sizeBrowser?.width ?? null)} />
-                <Metric
-                  label="browser height"
-                  value={`${formatPx(sizeBrowser?.height ?? null)}${sizeMatches ? " ✓" : ""}`}
-                />
-              </Metrics>
-              <div className="logical-size-stage">
-                <div ref={sizeRef} className="logical-size-box" style={sizeStyle}>
-                  <span className="logical-readable-label">inline / block</span>
-                </div>
-              </div>
-            </Trace>
-
-            <Trace>
-              <TraceHeading
-                title="Logical inset positioning"
-                note="the same logical start insets move to different physical edges without rewriting the declaration"
-                code={
-                  <>
-                    inline {inlineStart}px, block {blockStart}px
-                  </>
-                }
-              />
-              <Metrics>
-                <Metric label="model left" value={formatPx(positionModel.left)} />
-                <Metric label="model top" value={formatPx(positionModel.top)} />
-                <Metric label="browser left" value={formatPx(positionBrowser?.left ?? null)} />
-                <Metric
-                  label="browser top"
-                  value={`${formatPx(positionBrowser?.top ?? null)}${positionMatches ? " ✓" : ""}`}
-                />
-              </Metrics>
-              <div className="logical-position-scroll">
-                <div ref={positionRef} className="logical-position-stage" style={stageStyle}>
-                  <div className="logical-position-target" data-logical-target style={targetStyle}>
-                    <span className="logical-readable-label">logical box</span>
-                  </div>
-                </div>
-              </div>
-              <TraceNote>
-                Scope: `horizontal-tb`, `vertical-rl`, and `vertical-lr` with physical geometry for
-                logical sizes and start insets. Glyph orientation, bidi reordering, orthogonal-flow
-                intrinsic sizing, fragmentation, and `sideways-*` modes remain browser-owned.
-              </TraceNote>
-            </Trace>
+        <Trace>
+          <TraceHeading
+            title="Size"
+            code={
+              <>
+                {inlineSize}px × {blockSize}px logical
+              </>
+            }
+          />
+          <div className="logical-size-stage">
+            <div ref={sizeRef} className="logical-size-box" style={sizeStyle}>
+              <span className="logical-readable-label">inline / block</span>
+            </div>
           </div>
-        </Result>
-        <Controls>
-          <SelectField
-            label="writing-mode"
-            value={writingMode}
-            options={["horizontal-tb", "vertical-rl", "vertical-lr"]}
-            onChange={(value) => setWritingMode(value as WritingMode)}
+          <Metrics>
+            <Metric label="model width" value={formatPx(sizeModel.width)} />
+            <Metric label="model height" value={formatPx(sizeModel.height)} />
+            <Metric label="browser width" value={formatPx(sizeBrowser?.width ?? null)} />
+            <Metric
+              label="browser height"
+              value={`${formatPx(sizeBrowser?.height ?? null)}${sizeMatches ? " ✓" : ""}`}
+            />
+          </Metrics>
+        </Trace>
+
+        <Trace>
+          <TraceHeading
+            title="Position"
+            code={
+              <>
+                inline {inlineStart}px, block {blockStart}px
+              </>
+            }
           />
-          <SelectField
-            label="direction"
-            value={direction}
-            options={["ltr", "rtl"]}
-            onChange={(value) => setDirection(value as Direction)}
-          />
-          <RangeField
-            label="inline-size"
-            value={inlineSize}
-            min={120}
-            max={280}
-            unit="px"
-            onChange={setInlineSize}
-          />
-          <RangeField
-            label="block-size"
-            value={blockSize}
-            min={80}
-            max={200}
-            unit="px"
-            onChange={setBlockSize}
-          />
-          <RangeField
-            label="inset-inline-start"
-            value={inlineStart}
-            min={0}
-            max={60}
-            unit="px"
-            onChange={setInlineStart}
-          />
-          <RangeField
-            label="inset-block-start"
-            value={blockStart}
-            min={0}
-            max={60}
-            unit="px"
-            onChange={setBlockStart}
-          />
-          <RuleList
-            rules={[
-              `writing-mode: ${writingMode};`,
-              `direction: ${direction};`,
-              `inline-size: ${inlineSize}px;`,
-              `block-size: ${blockSize}px;`,
-              `inset-inline-start: ${inlineStart}px;`,
-              `inset-block-start: ${blockStart}px;`,
-            ]}
-          />
-        </Controls>
-      </Experiment>
-    </div>
+          <div className="logical-position-scroll">
+            <div ref={positionRef} className="logical-position-stage" style={stageStyle}>
+              <div className="logical-position-target" data-logical-target style={targetStyle}>
+                <span className="logical-readable-label">logical box</span>
+              </div>
+            </div>
+          </div>
+          <Metrics>
+            <Metric label="model left" value={formatPx(positionModel.left)} />
+            <Metric label="model top" value={formatPx(positionModel.top)} />
+            <Metric label="browser left" value={formatPx(positionBrowser?.left ?? null)} />
+            <Metric
+              label="browser top"
+              value={`${formatPx(positionBrowser?.top ?? null)}${positionMatches ? " ✓" : ""}`}
+            />
+          </Metrics>
+          <TraceNote>
+            Covers <code>{"horizontal-tb"}</code>, <code>{"vertical-rl"}</code> and{" "}
+            <code>{"vertical-lr"}</code>.
+          </TraceNote>
+        </Trace>
+      </Result>
+      <Controls>
+        <SelectField
+          label="writing-mode"
+          value={writingMode}
+          options={["horizontal-tb", "vertical-rl", "vertical-lr"]}
+          onChange={(value) => setWritingMode(value as WritingMode)}
+        />
+        <SelectField
+          label="direction"
+          value={direction}
+          options={["ltr", "rtl"]}
+          onChange={(value) => setDirection(value as Direction)}
+        />
+        <RangeField
+          label="inline-size"
+          value={inlineSize}
+          min={120}
+          max={280}
+          unit="px"
+          onChange={setInlineSize}
+        />
+        <RangeField
+          label="block-size"
+          value={blockSize}
+          min={80}
+          max={200}
+          unit="px"
+          onChange={setBlockSize}
+        />
+        <RangeField
+          label="inset-inline-start"
+          value={inlineStart}
+          min={0}
+          max={60}
+          unit="px"
+          onChange={setInlineStart}
+        />
+        <RangeField
+          label="inset-block-start"
+          value={blockStart}
+          min={0}
+          max={60}
+          unit="px"
+          onChange={setBlockStart}
+        />
+        <RuleList
+          rules={[
+            `writing-mode: ${writingMode};`,
+            `direction: ${direction};`,
+            `inline-size: ${inlineSize}px;`,
+            `block-size: ${blockSize}px;`,
+            `inset-inline-start: ${inlineStart}px;`,
+            `inset-block-start: ${blockStart}px;`,
+          ]}
+        />
+      </Controls>
+    </Experiment>
   );
 }

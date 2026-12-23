@@ -13,8 +13,7 @@ import {
   TraceNote,
 } from "./lab";
 import { PrecisionRange as RangeField } from "./PrecisionRange";
-import { CSSProperties, RefObject, useEffect, useRef, useState } from "react";
-import { experiments } from "@/lib/experiments";
+import { RefObject, useEffect, useRef, useState } from "react";
 
 type StyleSnapshot = {
   transform: string;
@@ -62,10 +61,9 @@ function useStyleSnapshot<T extends HTMLElement>(
 
 function MatrixReadout({ label, value }: { label: string; value: string }) {
   return (
-    <div className="matrix-readout">
-      <span>{label}</span>
-      <code>{value}</code>
-    </div>
+    <Metrics className="sm:grid-cols-1">
+      <Metric label={<>{label}</>} value={<>{value}</>} />
+    </Metrics>
   );
 }
 
@@ -116,11 +114,7 @@ export function ThreeDOriginsExperiment() {
           </div>
         </div>
         <Trace>
-          <TraceHeading
-            title="Browser-resolved origins"
-            note="move the camera origin separately from the object pivot"
-            code="matrix3d"
-          />
+          <TraceHeading title="Origins" code="matrix3d" />
           <Metrics>
             <Metric label="perspective" value={sceneStyle.perspective} />
             <Metric label="perspective origin" value={sceneStyle.perspectiveOrigin} />
@@ -129,9 +123,8 @@ export function ThreeDOriginsExperiment() {
           </Metrics>
           <MatrixReadout label="resolved transform" value={objectStyle.transform} />
           <TraceNote>
-            `perspective-origin` moves the viewer’s vanishing point on the scene; `transform-origin`
-            moves the object’s pivot before the transform matrix is applied. The markers make those
-            two coordinate choices independently visible.
+            <code>{"perspective-origin"}</code> moves the vanishing point.{" "}
+            <code>{"transform-origin"}</code> moves the pivot of the object.
           </TraceNote>
         </Trace>
       </Result>
@@ -265,11 +258,7 @@ export function ThreeDContextExperiment() {
           </div>
         </div>
         <Trace>
-          <TraceHeading
-            title="Nested context evidence"
-            note="flattening changes descendant depth; backface visibility changes face painting"
-            code={preserve ? "preserve-3d" : "flat"}
-          />
+          <TraceHeading title="Computed styles" code={preserve ? "preserve-3d" : "flat"} />
           <Metrics>
             <Metric label="root transform-style" value={rootStyle.transformStyle} />
             <Metric label="front backface" value={frontStyle.backfaceVisibility} />
@@ -279,9 +268,8 @@ export function ThreeDContextExperiment() {
           <MatrixReadout label="parent transform" value={rootStyle.transform} />
           <MatrixReadout label="nested card transform" value={cardStyle.transform} />
           <TraceNote>
-            Switch the parent to `flat` to see descendant Z positions projected into the parent
-            plane. Rotate the card past 90° with hidden backfaces to see the browser stop painting
-            the face that points away from the viewer.
+            Switch off nesting to press the inner layers into the plane of the parent. Turn the card
+            past 90° to hide its front.
           </TraceNote>
         </Trace>
       </Result>

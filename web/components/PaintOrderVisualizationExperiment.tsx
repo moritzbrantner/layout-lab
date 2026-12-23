@@ -15,7 +15,6 @@ import {
 import { PrecisionRange as RangeField } from "./PrecisionRange";
 import { CSSProperties, RefObject, useEffect, useRef, useState } from "react";
 import { createPaintOrderFixture, resolvePaintOrder, topToBottomPaintIds } from "@/lib/paint-order";
-import { experiments } from "@/lib/experiments";
 
 type PaintEvidence = {
   browserTopToBottom: string[];
@@ -87,9 +86,9 @@ export function PaintOrderVisualizationExperiment() {
   const positionedStyle: CSSProperties = { zIndex: positionedZero ? 0 : "auto" };
 
   return (
-    <div className="rendering-depth-shell">
-      <Experiment id="paint-order-visualization">
-        <Result>
+    <Experiment id="paint-order-visualization">
+      <Result>
+        <div className="overflow-x-auto">
           <div ref={stageRef} className="paint-order-stage" data-paint-id="root">
             <div
               className="paint-order-layer paint-order-negative-a"
@@ -139,114 +138,107 @@ export function PaintOrderVisualizationExperiment() {
               <span>sample</span>
             </div>
           </div>
+        </div>
 
-          <Trace>
-            <TraceHeading
-              title="Scoped paint sequence"
-              note="model paints bottom → top; browser hit stack reports top → bottom at the shared overlap point"
-              code={browserMatches ? "match" : "difference"}
+        <Trace>
+          <TraceHeading title="Paint order" code={browserMatches ? "match" : "difference"} />
+          <Metrics>
+            <Metric
+              label="supported phases"
+              value={String(new Set(fixture.map((item) => item.phase)).size)}
             />
-            <Metrics>
-              <Metric
-                label="supported phases"
-                value={String(new Set(fixture.map((item) => item.phase)).size)}
-              />
-              <Metric label="model entries" value={String(modelBottomToTop.length)} />
-              <Metric label="browser entries" value={String(evidence.browserTopToBottom.length)} />
-              <Metric label="browser/model" value={browserMatches ? "match ✓" : "difference"} />
-            </Metrics>
-            <div className="paint-order-columns">
-              <div>
-                <strong>Model, bottom → top</strong>
-                <ol className="paint-order-list">
-                  {modelBottomToTop.map((item) => (
-                    <li key={item.id}>
-                      <code>{item.id}</code>
-                      <span>
-                        {item.phase}
-                        {item.zIndex === undefined ? "" : `, z ${item.zIndex}`}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <div>
-                <strong>Browser, top → bottom</strong>
-                <ol className="paint-order-list">
-                  {evidence.browserTopToBottom.map((id) => {
-                    const item = fixture.find((candidate) => candidate.id === id);
-                    return (
-                      <li key={id}>
-                        <code>{id}</code>
-                        <span>{item?.phase ?? "browser element"}</span>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
+            <Metric label="model entries" value={String(modelBottomToTop.length)} />
+            <Metric label="browser entries" value={String(evidence.browserTopToBottom.length)} />
+            <Metric label="browser/model" value={browserMatches ? "match ✓" : "difference"} />
+          </Metrics>
+          <div className="paint-order-columns">
+            <div>
+              <strong>Model, bottom → top</strong>
+              <ol className="paint-order-list">
+                {modelBottomToTop.map((item) => (
+                  <li key={item.id}>
+                    <code>{item.id}</code>
+                    <span>
+                      {item.phase}
+                      {item.zIndex === undefined ? "" : `, z ${item.zIndex}`}
+                    </span>
+                  </li>
+                ))}
+              </ol>
             </div>
-            <TraceNote>
-              Scope: one isolated stacking context with its background, negative positioned
-              contexts, one in-flow block, one atomic inline-level box, positioned `auto`/`0`, and
-              positive positioned contexts. Floats, pseudo-elements, outlines, the top layer,
-              blending, SVG painting, 3D depth sorting, and arbitrary nested stacking-context trees
-              remain browser-owned. This is a paint-phase visualization, not a claim that CSS
-              painting is one global `z-index` sort.
-            </TraceNote>
-          </Trace>
-        </Result>
-        <Controls>
-          <RangeField
-            integer
-            label="negative A z-index"
-            value={negativeA}
-            min={-5}
-            max={-1}
-            onChange={setNegativeA}
-          />
-          <RangeField
-            integer
-            label="negative B z-index"
-            value={negativeB}
-            min={-5}
-            max={-1}
-            onChange={setNegativeB}
-          />
-          <RangeField
-            integer
-            label="positive A z-index"
-            value={positiveA}
-            min={1}
-            max={5}
-            onChange={setPositiveA}
-          />
-          <RangeField
-            integer
-            label="positive B z-index"
-            value={positiveB}
-            min={1}
-            max={5}
-            onChange={setPositiveB}
-          />
-          <ToggleField
-            label="positioned phase uses z-index: 0"
-            checked={positionedZero}
-            onChange={setPositionedZero}
-          />
-          <RuleList
-            rules={[
-              ".root { isolation: isolate; position: relative; }",
-              `.negative-a { position: absolute; z-index: ${negativeA}; }`,
-              `.negative-b { position: absolute; z-index: ${negativeB}; }`,
-              ".block { display: block; }",
-              ".inline { display: inline-grid; }",
-              `.positioned { position: absolute; z-index: ${positionedZero ? "0" : "auto"}; }`,
-              `.positive-a { position: absolute; z-index: ${positiveA}; }`,
-              `.positive-b { position: absolute; z-index: ${positiveB}; }`,
-            ]}
-          />
-        </Controls>
-      </Experiment>
-    </div>
+            <div>
+              <strong>Browser, top → bottom</strong>
+              <ol className="paint-order-list">
+                {evidence.browserTopToBottom.map((id) => {
+                  const item = fixture.find((candidate) => candidate.id === id);
+                  return (
+                    <li key={id}>
+                      <code>{id}</code>
+                      <span>{item?.phase ?? "browser element"}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          </div>
+          <TraceNote>
+            Covers one stacking context: its background, negative levels, one block, one inline box,
+            level zero and positive levels. Floats, outlines and the top layer are not part of the
+            model.
+          </TraceNote>
+        </Trace>
+      </Result>
+      <Controls>
+        <RangeField
+          integer
+          label="negative A z-index"
+          value={negativeA}
+          min={-5}
+          max={-1}
+          onChange={setNegativeA}
+        />
+        <RangeField
+          integer
+          label="negative B z-index"
+          value={negativeB}
+          min={-5}
+          max={-1}
+          onChange={setNegativeB}
+        />
+        <RangeField
+          integer
+          label="positive A z-index"
+          value={positiveA}
+          min={1}
+          max={5}
+          onChange={setPositiveA}
+        />
+        <RangeField
+          integer
+          label="positive B z-index"
+          value={positiveB}
+          min={1}
+          max={5}
+          onChange={setPositiveB}
+        />
+        <ToggleField
+          label="positioned phase uses z-index: 0"
+          checked={positionedZero}
+          onChange={setPositionedZero}
+        />
+        <RuleList
+          rules={[
+            ".root { isolation: isolate; position: relative; }",
+            `.negative-a { position: absolute; z-index: ${negativeA}; }`,
+            `.negative-b { position: absolute; z-index: ${negativeB}; }`,
+            ".block { display: block; }",
+            ".inline { display: inline-grid; }",
+            `.positioned { position: absolute; z-index: ${positionedZero ? "0" : "auto"}; }`,
+            `.positive-a { position: absolute; z-index: ${positiveA}; }`,
+            `.positive-b { position: absolute; z-index: ${positiveB}; }`,
+          ]}
+        />
+      </Controls>
+    </Experiment>
   );
 }

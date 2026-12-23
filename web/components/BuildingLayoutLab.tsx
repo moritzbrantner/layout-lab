@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Surface } from "@moritzbrantner/ui/shell";
 import {
   Table,
   TableBody,
@@ -11,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@moritzbrantner/ui/components/stable/table";
-import { InputField, Pick, ToolButton } from "./lab";
+import { Board, InputField, Pick, ToolButton } from "./lab";
 import { PrecisionRange } from "./PrecisionRange";
 import { BuildingProgramEditor } from "./BuildingProgramEditor";
 import { BuildingViewport } from "./BuildingViewport";
@@ -399,10 +398,7 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
 
   return (
     <>
-      <Surface
-        aria-label="Building workbench"
-        className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]"
-      >
+      <Board aria-label="Building workbench" className="lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="building-model-panel grid min-w-0 content-start gap-4">
           {model ? (
             <>
@@ -572,9 +568,9 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
             )}
           </div>
         </aside>
-      </Surface>
+      </Board>
 
-      <Surface className="building-views grid grid-cols-1 gap-8 md:grid-cols-2">
+      <Board className="building-views gap-8 md:grid-cols-2">
         <section className="grid min-w-0 content-start gap-3">
           <h2 className="text-base font-semibold">Floor plan</h2>
           <FloorDrawing p={p} rooms={shownRooms} doors={shownDoors} />
@@ -622,10 +618,10 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
             floor && <p className="text-sm">The west wall needs a floor plan first.</p>
           )}
         </section>
-      </Surface>
+      </Board>
 
       {linked && floor?.rooms && wall?.status === "infeasible" && (
-        <Surface className="grid justify-items-start gap-3 text-sm">
+        <Board className="justify-items-start gap-3 text-sm">
           <ToolButton variant="default" onClick={() => edit({ repair: true })}>
             Try alternate floor plans
           </ToolButton>
@@ -659,10 +655,10 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
               </div>
             </details>
           )}
-        </Surface>
+        </Board>
       )}
 
-      <Surface>
+      <Board>
         <details>
           <summary className="cursor-pointer font-semibold">Edit room program</summary>
           <div className="pt-5">
@@ -672,9 +668,9 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
             />
           </div>
         </details>
-      </Surface>
+      </Board>
 
-      <Surface className="grid grid-cols-1 gap-4">
+      <Board className="gap-4">
         <h2 className="text-base font-semibold">
           {repaired ? "Search before the repair" : "Search"}
         </h2>
@@ -818,7 +814,7 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
             </section>
           </>
         )}
-      </Surface>
+      </Board>
     </>
   );
 }

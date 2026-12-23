@@ -9,7 +9,6 @@ import {
   formatNumericValue,
   nudgeNumericValue,
   numericDraftNudgeValue,
-  parseNumericValue,
   quantizeCoarseValue,
   rebaseNumericDraft,
   type NumericDraft,

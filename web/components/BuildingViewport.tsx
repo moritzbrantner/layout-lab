@@ -71,7 +71,7 @@ function viewport(target: HTMLDivElement, inspect: (selection: Selection) => voi
     const w = Math.max(1, target.clientWidth),
       h = Math.max(1, target.clientHeight);
     const aspect = w / h,
-      half = (radius * 0.85) / Math.min(aspect, 1);
+      half = (radius * 0.92) / Math.min(aspect, 1);
     Object.assign(camera, { left: -half * aspect, right: half * aspect, top: half, bottom: -half });
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);

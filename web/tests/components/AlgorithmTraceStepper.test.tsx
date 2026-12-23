@@ -14,11 +14,10 @@ describe("AlgorithmTraceStepper", () => {
       <AlgorithmTraceStepper trace={trace} activeStep={1} onStepChange={() => {}} />,
     );
 
-    expect(markup).toContain("Shared step-through");
     expect(markup).toContain("Step 2 of 3");
     expect(markup).toContain("Second decision");
     expect(markup).toContain("Inspect the second intermediate state.");
-    expect(markup).toContain('aria-pressed="true"><span>2</span>Second decision');
+    expect(markup).toMatch(/aria-pressed="true"[^>]*>2\. Second decision/);
     expect(markup).toContain("Previous step");
     expect(markup).toContain("Next step");
   });
@@ -30,7 +29,7 @@ describe("AlgorithmTraceStepper", () => {
 
     expect(markup).toContain("Step 3 of 3");
     expect(markup).toContain("Third decision");
-    expect(markup).toContain('<button type="button" disabled="">Next step</button>');
+    expect(markup).toMatch(/<button[^>]* disabled=""[^>]*>Next step</);
   });
 
   test("disables previous navigation on the first step", () => {
@@ -38,7 +37,7 @@ describe("AlgorithmTraceStepper", () => {
       <AlgorithmTraceStepper trace={trace} activeStep={0} onStepChange={() => {}} />,
     );
 
-    expect(markup).toContain('<button type="button" disabled="">Previous step</button>');
+    expect(markup).toMatch(/<button[^>]* disabled=""[^>]*>Previous step</);
     expect(markup).toContain("Step 1 of 3");
   });
 
@@ -47,7 +46,6 @@ describe("AlgorithmTraceStepper", () => {
       <AlgorithmTraceStepper trace={[]} activeStep={0} onStepChange={() => {}} />,
     );
 
-    expect(markup).toContain("Shared step-through");
     expect(markup).toContain("No intermediate trace steps for this fixture.");
   });
 });

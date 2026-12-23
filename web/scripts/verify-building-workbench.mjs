@@ -84,13 +84,11 @@ await fs.mkdir(dir, { recursive: true });
     await page.getByText("Edit room program", { exact: true }).click();
     await page.getByLabel("Project name", { exact: true }).fill("Millwright shop");
     assert.equal(await heading.innerText(), "Greyhaven workshop");
-    await page
-      .getByLabel("Import program JSON")
-      .setInputFiles({
-        name: "invalid.json",
-        mimeType: "application/json",
-        buffer: Buffer.from("{}"),
-      });
+    await page.getByLabel("Import program JSON").setInputFiles({
+      name: "invalid.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{}"),
+    });
     await page.getByRole("alert").waitFor();
     assert.equal(
       await page.getByLabel("Project name", { exact: true }).inputValue(),

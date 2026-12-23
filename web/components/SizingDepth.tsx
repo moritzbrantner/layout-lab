@@ -30,7 +30,6 @@ import {
   type FlexItemInput,
   type GridTrackInput,
 } from "@/lib/layout-analysis";
-import { experiments } from "@/lib/experiments";
 
 type MeasuredBox = {
   label: string;
@@ -142,8 +141,7 @@ export function FlexFreezingExperiment() {
 
         <Trace>
           <TraceHeading
-            title="Freeze / redistribute trace"
-            note="definite bases + explicit min/max bounds"
+            title="Passes"
             code={
               <>
                 {resolution.mode}, {resolution.iterations.length} pass
@@ -210,10 +208,8 @@ export function FlexFreezingExperiment() {
           </Table>
 
           <TraceNote>
-            This is a deliberately bounded subset of Flexbox: one line, definite flex bases, and
-            explicit numeric min/max constraints. It now models repeated freezing and
-            redistribution, while `auto` minimums and intrinsic flex bases remain browser-owned
-            evidence.
+            The model covers one line with fixed flex bases and explicit limits. Every pass freezes
+            the items that hit a limit and shares the space again.
           </TraceNote>
         </Trace>
       </Result>
@@ -302,11 +298,7 @@ export function GridTrackSizingExperiment() {
         </div>
 
         <Trace>
-          <TraceHeading
-            title="Grid track phases"
-            note="minimum bases → span contribution → flex fraction"
-            code="minmax(min, 1fr)"
-          />
+          <TraceHeading title="Tracks" code="minmax(min, 1fr)" />
           <Metrics>
             <Metric label="for tracks" value={formatPx(resolution.availableForTracks)} />
             <Metric label="base total" value={formatPx(resolution.baseTotal)} />
@@ -368,10 +360,8 @@ export function GridTrackSizingExperiment() {
           </Table>
 
           <TraceNote>
-            The spanning minimum is an explicit teaching input, not a claim to reproduce every
-            intrinsic Grid contribution rule. The model captures the ordering that matters:
-            establish bases, grow them for a span, then find an `fr` size while freezing tracks
-            whose bases are already larger.
+            Tracks start at their minimum, grow for the spanning item, and then share the rest. A
+            track that is already larger than its share stays as it is.
           </TraceNote>
         </Trace>
       </Result>

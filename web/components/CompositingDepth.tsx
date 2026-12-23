@@ -21,7 +21,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { experiments } from "@/lib/experiments";
 
 type PaintSnapshot = {
   topElement: string;
@@ -137,31 +136,20 @@ export function StackingContextExperiment() {
           </div>
         </div>
         <Trace>
-          <TraceHeading
-            title="Paint-order sample"
-            note="browser hit-test at the marked overlap point"
-            code={snapshot.topElement}
-          />
+          <TraceHeading title="Paint order" note="at the marked point" code={snapshot.topElement} />
           <Metrics>
             <Metric label="top at overlap" value={snapshot.topElement} />
             <Metric label="A computed z-index" value={snapshot.aZ} />
             <Metric label="B computed z-index" value={snapshot.bZ} />
             <Metric label="A child z-index" value={String(childZ)} />
           </Metrics>
-          <div className="paint-evidence">
-            <div>
-              <span>A transform</span>
-              <code>{snapshot.aTransform}</code>
-            </div>
-            <div>
-              <span>B transform</span>
-              <code>{snapshot.bTransform}</code>
-            </div>
-          </div>
+          <Metrics className="sm:grid-cols-1">
+            <Metric label="A transform" value={<>{snapshot.aTransform}</>} />
+            <Metric label="B transform" value={<>{snapshot.bTransform}</>} />
+          </Metrics>
           <TraceNote>
-            The high-z child cannot escape the stacking level of its parent context. Change the two
-            parent z-indices and watch the browser-reported top element at the overlap point; the
-            child’s `z-index: {childZ}` only orders content inside A.
+            The child of A cannot leave the level of its parent. Its <code>z-index: {childZ}</code>{" "}
+            only counts inside A, so change the two parent values to bring B or A to the front.
           </TraceNote>
         </Trace>
       </Result>
@@ -302,11 +290,7 @@ export function HitTestingExperiment() {
           ) : null}
         </div>
         <Trace>
-          <TraceHeading
-            title="Hit-test evidence"
-            note="visual transform vs axis-aligned bounding rectangle"
-            code={hit.target}
-          />
+          <TraceHeading title="Hit test" code={hit.target} />
           <Metrics>
             <Metric label="sample X" value={`${hit.x}px`} />
             <Metric label="sample Y" value={`${hit.y}px`} />
@@ -314,10 +298,8 @@ export function HitTestingExperiment() {
             <Metric label="bounding rect" value={`${rect.width} × ${rect.height}px`} />
           </Metrics>
           <TraceNote>
-            The dashed rectangle is the transformed element’s axis-aligned
-            `getBoundingClientRect()`. Browser hit-testing follows the transformed painted shape, so
-            points inside that rectangle can still hit the stage when they fall outside the rotated
-            box itself.
+            The dashed rectangle is the result of <code>{"getBoundingClientRect()"}</code>. A point
+            can lie inside it and still miss the rotated box.
           </TraceNote>
         </Trace>
       </Result>

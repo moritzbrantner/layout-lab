@@ -3,22 +3,19 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { BrowserEngineComparison } from "../../components/BrowserEngineComparison";
 
 describe("BrowserEngineComparison", () => {
-  test("renders the reusable differential corpus and explicit conformance policy", () => {
+  test("renders the shared cases with their tolerance", () => {
     const markup = renderToStaticMarkup(
       <BrowserEngineComparison scenario="flex" innerSize={520} gapSize={16} />,
     );
 
-    expect(markup).toContain("Engine ↔ browser geometry");
-    expect(markup).toContain("one reusable differential corpus");
-    expect(markup).toContain("versioned per-field tolerance");
     expect(markup).toContain("layout-geometry-v1");
     expect(markup).toContain(
-      "x 0.5px · y 0.5px · width 0.5px · height 0.5px · 4 decimal normalization",
+      "x 0.5px, y 0.5px, width 0.5px, height 0.5px, 4 decimal normalization",
     );
     expect(markup).toContain('data-differential-fixture="block-baseline"');
     expect(markup).toContain('data-differential-fixture="flex-engine"');
     expect(markup).toContain('data-browser-comparison-status="pending"');
-    expect(markup).toContain("browser measurement pending");
+    expect(markup).toContain("Not measured yet");
   });
 
   test("uses the selected bounded Grid conformance fixture without rendering the Flex fixture", () => {

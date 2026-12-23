@@ -1,35 +1,23 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AlgorithmComparisonExplorer } from "../../components/AlgorithmComparisonExplorer";
+import { renderedText } from "../rendered-text";
 
 describe("AlgorithmComparisonExplorer", () => {
-  test("renders only registered same-fixture comparison groups", () => {
-    const markup = renderToStaticMarkup(<AlgorithmComparisonExplorer />);
+  const text = renderedText(<AlgorithmComparisonExplorer />);
+  const markup = renderToStaticMarkup(<AlgorithmComparisonExplorer />);
 
-    expect(markup).toContain("Side-by-side algorithms");
+  test("offers the registered comparison groups", () => {
     expect(markup).toContain('<option value="line-breaking" selected="">Line breaking</option>');
     expect(markup).toContain('<option value="packing">Packing</option>');
-    expect(markup).toContain("exact input match");
+    expect(text).toContain("|shared fixture|line-break, premeasured-paragraph, exact input match|");
   });
 
-  test("shows the default line-breaking result on identical pre-measured input", () => {
-    const markup = renderToStaticMarkup(<AlgorithmComparisonExplorer />);
-
-    expect(markup).toContain("premeasured-paragraph");
-    expect(markup).toContain("Greedy line breaking");
-    expect(markup).toContain("Knuth–Plass line breaking");
-    expect(markup).toContain("paragraph height");
-    expect(markup).toContain(">96px<");
-    expect(markup).toContain(">64px<");
-    expect(markup).toContain("Geometry from the same fixture");
-    expect(markup).toContain("x 0 · y 0 · 260×96");
-    expect(markup).toContain("x 0 · y 0 · 260×64");
-  });
-
-  test("states that the comparison isolates algorithm choice rather than fixture drift", () => {
-    const markup = renderToStaticMarkup(<AlgorithmComparisonExplorer />);
-
-    expect(markup).toContain("byte-for-byte equivalent serialized fixture input");
-    expect(markup).toContain("Differences below therefore come from the algorithms");
+  test("compares both line breakers on the same words", () => {
+    expect(text).toContain(
+      "|Measure|Greedy line breaking|Knuth–Plass line breaking|paragraph height|96px|64px|trace steps|3|2|",
+    );
+    expect(text).toContain("|paragraph|x 0, y 0, 260×96|x 0, y 0, 260×64|");
+    expect(text).toContain("every difference comes from the algorithm");
   });
 });

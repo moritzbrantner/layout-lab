@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@moritzbrantner/ui/components/stable/table";
-import { Panel, Pick, Selector, TraceNote } from "./lab";
+import { Panel, Pick, Selector } from "./lab";
 import { useState } from "react";
 import {
   mutationWorkloadDefinitions,

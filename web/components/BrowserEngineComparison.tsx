@@ -109,7 +109,7 @@ function BrowserFixtureComparison({
       </p>
 
       <div className="overflow-x-auto rounded-md border border-border p-4">
-        <div className="w-max">
+        <div className="w-max [&_[data-layout-engine-node]_[data-layout-engine-node]]:outline [&_[data-layout-engine-node]_[data-layout-engine-node]]:-outline-offset-1 [&_[data-layout-engine-node]_[data-layout-engine-node]]:outline-foreground/40">
           <BrowserFixtureTree node={fixture.browserTree} rootRef={ref} isRoot />
         </div>
       </div>

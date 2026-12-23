@@ -93,7 +93,7 @@ export const incrementalRelayoutLessonModel = {
     "web/lib/layout-tree.ts (immutable LayoutNode snapshots, updateLayoutNode structural sharing)",
   ],
   reference:
-    "web/lib/layout-engine.ts layoutBlockTree — the clean executor is the semantic oracle; every state is compared box by box.",
+    "web/lib/layout-engine.ts layoutBlockTree: the clean executor is the semantic oracle; every state is compared box by box.",
   assumptions: [
     "Block-only subset: fixed-height leaves, numeric widths with min/max clamps, sibling margin collapsing, auto-height containers.",
     "The archive section holds unrelated 20 px entries before the edited column; no lesson mutation changes their geometry, so their count only scales the tree.",

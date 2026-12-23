@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  PageActions,
   PageContent,
   PageDescription,
   PageHeader,
@@ -39,35 +40,54 @@ export function LabPage(props: {
           <PageTitle>{props.title}</PageTitle>
           <PageDescription>{props.description}</PageDescription>
         </div>
-        {props.action}
+        {props.action ? <PageActions>{props.action}</PageActions> : null}
       </PageHeader>
       {props.children}
     </PageContent>
   );
 }
 
-/** One experiment. The page header already shows its title. Holds a Result and its Controls. */
-export function Experiment({ id, children }: { id: ExperimentInfo["id"]; children: ReactNode }) {
+/** A framed area whose children bring no padding of their own. */
+export function Board({ className, ...props }: ComponentProps<typeof Surface>) {
   return (
     <Surface
-      id={id}
-      aria-label={experimentById(id).title}
-      className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
-    >
-      {children}
-    </Surface>
+      className={cn("grid grid-cols-1 gap-6 px-[var(--ui-surface-padding-md)]", className)}
+      {...props}
+    />
   );
 }
 
+/** One experiment. The page header already shows its title. Holds a Result and its Controls. */
+export function Experiment({ id, children }: { id: ExperimentInfo["id"]; children: ReactNode }) {
+  return (
+    <Board
+      id={id}
+      aria-label={experimentById(id).title}
+      className="lg:grid-cols-[minmax(0,1fr)_20rem]"
+    >
+      {children}
+    </Board>
+  );
+}
+
+/** On a phone the controls come right after the first child, which is the stage. */
 export function Result({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("grid min-w-0 content-start gap-5", className)} {...props} />;
+  return (
+    <div
+      className={cn(
+        "contents min-w-0 content-start gap-5 lg:grid max-lg:[&>*]:min-w-0 max-lg:[&>:not(:first-child)]:order-2",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 export function Controls({ className, ...props }: ComponentProps<"aside">) {
   return (
     <aside
       aria-label="Controls"
-      className={cn("grid min-w-0 content-start gap-4", className)}
+      className={cn("order-1 grid min-w-0 content-start gap-4 lg:order-none", className)}
       {...props}
     />
   );
@@ -89,7 +109,10 @@ export function RuleList({ rules }: { rules: readonly string[] }) {
 export function Trace({ className, ...props }: ComponentProps<"section">) {
   return (
     <section
-      className={cn("grid min-w-0 gap-3 border-t border-border pt-4", className)}
+      className={cn(
+        "grid min-w-0 gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0",
+        className,
+      )}
       {...props}
     />
   );
@@ -234,7 +257,7 @@ export function Panel({
   description?: ReactNode;
 } & Omit<ComponentProps<typeof Surface>, "id" | "title">) {
   return (
-    <Surface aria-labelledby={id} {...props}>
+    <Surface aria-labelledby={id} className="grid content-start gap-4" {...props}>
       <SurfaceHeader>
         <SurfaceTitle id={id}>{title}</SurfaceTitle>
         {description ? <SurfaceDescription>{description}</SurfaceDescription> : null}

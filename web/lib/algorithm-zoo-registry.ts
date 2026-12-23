@@ -1,7 +1,6 @@
 import {
   algorithmDefinitions as baseDefinitions,
   type AlgorithmDefinition,
-  type AlgorithmExecution,
   type AlgorithmExperimentInput,
   type AlgorithmGeometry,
   type AlgorithmTraceStep,
@@ -91,7 +90,7 @@ const sugiyamaDefinition: AlgorithmRegistryDefinition = {
     const rankingSummary = [...rankGroups.entries()]
       .sort(([left], [right]) => left - right)
       .map(([rank, nodes]) => `rank ${rank}: ${nodes.join(", ")}`)
-      .join(" · ");
+      .join(", ");
 
     return {
       algorithmId: "dag-sugiyama",
@@ -106,7 +105,7 @@ const sugiyamaDefinition: AlgorithmRegistryDefinition = {
         },
         ...result.sweeps.map((sweep, index) => ({
           id: `cross-${index + 1}`,
-          label: `3. Crossing reduction · ${sweep.direction} ${sweep.iteration}`,
+          label: `3. Crossing reduction, ${sweep.direction} ${sweep.iteration}`,
           summary: `${sweep.crossingsBefore} → ${sweep.crossingsAfter} crossings; ${sweep.changedLayers} layers reordered`,
         })),
         {

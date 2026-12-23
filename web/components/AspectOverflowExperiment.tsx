@@ -22,7 +22,6 @@ import {
   resolveOverflowExtent,
   type AspectRatio,
 } from "@/lib/aspect-overflow";
-import { experiments } from "@/lib/experiments";
 
 type OverflowMode = "auto" | "hidden" | "clip" | "visible";
 type BoxMeasurement = { width: number; height: number };
@@ -185,182 +184,154 @@ export function AspectOverflowExperiment() {
   const overflowStyle: CSSProperties = { overflow: overflowMode };
 
   return (
-    <div className="sizing-depth-shell aspect-overflow-shell">
-      <Experiment id="aspect-overflow">
-        <Result>
-          <div className="aspect-overflow-demos">
-            <Trace>
-              <TraceHeading
-                title="Non-replaced aspect ratio"
-                note="one definite axis plus an explicit ratio determines the other axis"
-                code={ratioLabel}
-              />
-              <Metrics>
-                <Metric label="declared width" value={formatPx(aspectWidth)} />
-                <Metric label="model height" value={formatPx(aspectModelHeight)} />
-                <Metric
-                  label="browser height"
-                  value={`${formatPx(aspectBrowser?.height ?? null)}${aspectMatches ? " ✓" : ""}`}
-                />
-                <Metric label="browser width" value={formatPx(aspectBrowser?.width ?? null)} />
-              </Metrics>
-              <div className="aspect-stage">
-                <div
-                  ref={aspectRef}
-                  className="aspect-demo-box"
-                  style={{ width: aspectWidth, aspectRatio: ratioLabel }}
-                >
-                  aspect-ratio
-                </div>
-              </div>
-              <TraceNote>
-                The deterministic helper covers only the direct width-to-height ratio arithmetic.
-                Min/max constraints, transferred sizes, flex/grid participation, and
-                replaced-element rules remain separate concerns.
-              </TraceNote>
-            </Trace>
-
-            <Trace>
-              <TraceHeading
-                title="Replaced-element intrinsic ratio"
-                note={
-                  <>
-                    the browser decodes the embedded image&apos;s intrinsic dimensions and uses them
-                    with `height: auto`
-                  </>
-                }
-                code="browser intrinsic size"
-              />
-              <Metrics>
-                <Metric
-                  label="natural size"
-                  value={
-                    intrinsicRatio ? `${intrinsicRatio.width} × ${intrinsicRatio.height}` : "none"
-                  }
-                />
-                <Metric label="rendered width" value={formatPx(imageBrowser?.width ?? null)} />
-                <Metric label="model height" value={formatPx(imageModelHeight)} />
-                <Metric
-                  label="browser height"
-                  value={`${formatPx(imageBrowser?.height ?? null)}${imageMatches ? " ✓" : ""}`}
-                />
-              </Metrics>
-              <div className="aspect-stage replaced-stage">
-                <img
-                  ref={imageRef}
-                  className="replaced-demo-image"
-                  src={REPLACED_IMAGE_SRC}
-                  alt="Intrinsic 16 by 9 replaced-element fixture"
-                  style={{ width: imageWidth, height: "auto" }}
-                />
-              </div>
-              <TraceNote>
-                Intrinsic decoding stays browser-owned. The model begins only after the browser
-                exposes `naturalWidth` and `naturalHeight`; it does not reproduce replaced-element
-                sizing or object fitting.
-              </TraceNote>
-            </Trace>
-
-            <Trace>
-              <TraceHeading
-                title="Overflow and scroll container"
-                note="compare the scrollable extent with the scroll position the browser actually accepts for each overflow mode"
-                code={<>overflow: {overflowMode}</>}
-              />
-              <Metrics>
-                <Metric label="horizontal overflow" value={formatPx(horizontalExtent)} />
-                <Metric label="vertical overflow" value={formatPx(verticalExtent)} />
-                <Metric label="clamped request" value={formatPx(clampedRequest)} />
-                <Metric
-                  label="browser scrollLeft"
-                  value={formatPx(scrollBrowser?.scrollLeft ?? null)}
-                />
-              </Metrics>
-              <div
-                ref={scrollRef}
-                className="overflow-demo-box"
-                style={overflowStyle}
-                data-scroll-container
-              >
-                <div className="overflow-demo-content">
-                  <span>560 × 260 overflow content</span>
-                </div>
-              </div>
-              <PhaseList aria-label="Overflow geometry evidence">
-                <PhaseRow>
-                  <strong>client box</strong>
-                  <span>
-                    {scrollBrowser
-                      ? `${scrollBrowser.clientWidth} × ${scrollBrowser.clientHeight}px`
-                      : "none"}
-                  </span>
-                  <span>browser-owned viewport for the element&apos;s scrolling area</span>
-                </PhaseRow>
-                <PhaseRow>
-                  <strong>scroll area</strong>
-                  <span>
-                    {scrollBrowser
-                      ? `${scrollBrowser.scrollWidth} × ${scrollBrowser.scrollHeight}px`
-                      : "none"}
-                  </span>
-                  <span>browser-owned overflow geometry</span>
-                </PhaseRow>
-              </PhaseList>
-              <TraceNote>
-                The deterministic layer computes only overflow extent and clamps a requested offset
-                to that extent. Whether a given `overflow` value clips, exposes scrolling UI, or
-                accepts programmatic scrolling remains browser-owned evidence.
-              </TraceNote>
-            </Trace>
+    <Experiment id="aspect-overflow">
+      <Result>
+        <Trace>
+          <TraceHeading title="Aspect ratio" code={ratioLabel} />
+          <div className="aspect-stage">
+            <div
+              ref={aspectRef}
+              className="aspect-demo-box"
+              style={{ width: aspectWidth, aspectRatio: ratioLabel }}
+            >
+              aspect-ratio
+            </div>
           </div>
-        </Result>
-        <Controls>
-          <RangeField
-            label="aspect box width"
-            value={aspectWidth}
-            min={180}
-            max={520}
-            unit="px"
-            onChange={setAspectWidth}
-          />
-          <SelectField
-            label="aspect ratio"
-            value={ratioLabel}
-            options={Object.keys(ratios)}
-            onChange={setRatioLabel}
-          />
-          <RangeField
-            label="image width"
-            value={imageWidth}
-            min={160}
-            max={520}
-            unit="px"
-            onChange={setImageWidth}
-          />
-          <SelectField
-            label="overflow"
-            value={overflowMode}
-            options={["auto", "hidden", "clip", "visible"]}
-            onChange={(value) => setOverflowMode(value as OverflowMode)}
-          />
-          <RangeField
-            label="requested scrollLeft"
-            value={requestedScrollLeft}
-            min={0}
-            max={260}
-            unit="px"
-            onChange={setRequestedScrollLeft}
-          />
-          <RuleList
-            rules={[
-              `.ratio-box { width: ${aspectWidth}px; aspect-ratio: ${ratioLabel}; }`,
-              `.replaced-image { width: ${imageWidth}px; height: auto; }`,
-              `.overflow-box { width: 320px; height: 160px; overflow: ${overflowMode}; }`,
-              ".overflow-content { width: 560px; height: 260px; }",
-            ]}
-          />
-        </Controls>
-      </Experiment>
-    </div>
+          <Metrics>
+            <Metric label="declared width" value={formatPx(aspectWidth)} />
+            <Metric label="model height" value={formatPx(aspectModelHeight)} />
+            <Metric
+              label="browser height"
+              value={`${formatPx(aspectBrowser?.height ?? null)}${aspectMatches ? " ✓" : ""}`}
+            />
+            <Metric label="browser width" value={formatPx(aspectBrowser?.width ?? null)} />
+          </Metrics>
+          <TraceNote>
+            The model multiplies the width by the ratio. Min and max limits are left to the browser.
+          </TraceNote>
+        </Trace>
+
+        <Trace>
+          <TraceHeading title="Image" code="browser intrinsic size" />
+          <div className="aspect-stage replaced-stage">
+            <img
+              ref={imageRef}
+              className="replaced-demo-image"
+              src={REPLACED_IMAGE_SRC}
+              alt="Intrinsic 16 by 9 replaced-element fixture"
+              style={{ width: imageWidth, height: "auto" }}
+            />
+          </div>
+          <Metrics>
+            <Metric
+              label="natural size"
+              value={intrinsicRatio ? `${intrinsicRatio.width} × ${intrinsicRatio.height}` : "none"}
+            />
+            <Metric label="rendered width" value={formatPx(imageBrowser?.width ?? null)} />
+            <Metric label="model height" value={formatPx(imageModelHeight)} />
+            <Metric
+              label="browser height"
+              value={`${formatPx(imageBrowser?.height ?? null)}${imageMatches ? " ✓" : ""}`}
+            />
+          </Metrics>
+          <TraceNote>
+            The model uses the natural size that the browser reports for the decoded image.
+          </TraceNote>
+        </Trace>
+
+        <Trace>
+          <TraceHeading title="Overflow" code={<>overflow: {overflowMode}</>} />
+          <div
+            ref={scrollRef}
+            className="overflow-demo-box"
+            style={overflowStyle}
+            data-scroll-container
+          >
+            <div className="overflow-demo-content">
+              <span>560 × 260 overflow content</span>
+            </div>
+          </div>
+          <Metrics>
+            <Metric label="horizontal overflow" value={formatPx(horizontalExtent)} />
+            <Metric label="vertical overflow" value={formatPx(verticalExtent)} />
+            <Metric label="clamped request" value={formatPx(clampedRequest)} />
+            <Metric
+              label="browser scrollLeft"
+              value={formatPx(scrollBrowser?.scrollLeft ?? null)}
+            />
+          </Metrics>
+          <PhaseList aria-label="Overflow geometry evidence">
+            <PhaseRow>
+              <strong>client box</strong>
+              <span>
+                {scrollBrowser
+                  ? `${scrollBrowser.clientWidth} × ${scrollBrowser.clientHeight}px`
+                  : "none"}
+              </span>
+              <span>browser-owned viewport for the element&apos;s scrolling area</span>
+            </PhaseRow>
+            <PhaseRow>
+              <strong>scroll area</strong>
+              <span>
+                {scrollBrowser
+                  ? `${scrollBrowser.scrollWidth} × ${scrollBrowser.scrollHeight}px`
+                  : "none"}
+              </span>
+              <span>browser-owned overflow geometry</span>
+            </PhaseRow>
+          </PhaseList>
+          <TraceNote>
+            The model computes how far the box can scroll and limits the requested offset to that.
+            The browser decides whether it scrolls at all.
+          </TraceNote>
+        </Trace>
+      </Result>
+      <Controls>
+        <RangeField
+          label="aspect box width"
+          value={aspectWidth}
+          min={180}
+          max={520}
+          unit="px"
+          onChange={setAspectWidth}
+        />
+        <SelectField
+          label="aspect ratio"
+          value={ratioLabel}
+          options={Object.keys(ratios)}
+          onChange={setRatioLabel}
+        />
+        <RangeField
+          label="image width"
+          value={imageWidth}
+          min={160}
+          max={520}
+          unit="px"
+          onChange={setImageWidth}
+        />
+        <SelectField
+          label="overflow"
+          value={overflowMode}
+          options={["auto", "hidden", "clip", "visible"]}
+          onChange={(value) => setOverflowMode(value as OverflowMode)}
+        />
+        <RangeField
+          label="requested scrollLeft"
+          value={requestedScrollLeft}
+          min={0}
+          max={260}
+          unit="px"
+          onChange={setRequestedScrollLeft}
+        />
+        <RuleList
+          rules={[
+            `.ratio-box { width: ${aspectWidth}px; aspect-ratio: ${ratioLabel}; }`,
+            `.replaced-image { width: ${imageWidth}px; height: auto; }`,
+            `.overflow-box { width: 320px; height: 160px; overflow: ${overflowMode}; }`,
+            ".overflow-content { width: 560px; height: 260px; }",
+          ]}
+        />
+      </Controls>
+    </Experiment>
   );
 }

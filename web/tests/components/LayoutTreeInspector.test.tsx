@@ -1,101 +1,64 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { LayoutTreeInspector } from "../../components/LayoutTreeInspector";
+import { EngineBaselines, LayoutTreeInspector } from "../../components/LayoutTreeInspector";
+import { renderedText } from "../rendered-text";
+
+const flex = { scenario: "flex", innerSize: 520, gapSize: 16 } as const;
+const grid = { scenario: "grid", innerSize: 560, gapSize: 16 } as const;
 
 describe("LayoutTreeInspector", () => {
-  test("shows the DOM-independent flex tree and adapter boundary", () => {
-    const markup = renderToStaticMarkup(
-      <LayoutTreeInspector scenario="flex" innerSize={520} gapSize={16} />,
-    );
+  test("shows the typed tree of each layout", () => {
+    const flexText = renderedText(<LayoutTreeInspector {...flex} />);
+    const gridText = renderedText(<LayoutTreeInspector {...grid} />);
 
-    expect(markup).toContain("Typed layout tree");
-    expect(markup).toContain("plain typed data with stable node IDs and no DOM references");
-    expect(markup).toContain("3 flex items · 520px main size · 16px gap");
-    expect(markup).toContain("item-b");
-    expect(markup).toContain("browser-owned inputs");
+    expect(flexText).toContain("|Typed layout tree|Flex container|root|flex, 3 children|");
+    expect(flexText).toContain("|B|item-b|block, 0 children|");
+    expect(flexText).toContain("|3 flex items, 520px main size, 16px gap|");
+    expect(gridText).toContain("|Grid container|");
+    expect(gridText).toContain("span-ab");
+    expect(gridText).toContain("3 grid tracks, 1 spanning contribution, 560px inline size");
   });
 
-  test("shows grid tracks and spanning contributions through the adapter", () => {
-    const markup = renderToStaticMarkup(
-      <LayoutTreeInspector scenario="grid" innerSize={560} gapSize={16} />,
-    );
+  test("draws the engine boxes on a canvas", () => {
+    const flexMarkup = renderToStaticMarkup(<LayoutTreeInspector {...flex} />);
 
-    expect(markup).toContain("3 grid tracks · 1 spanning contribution · 560px inline size");
-    expect(markup).toContain("span-ab");
-    expect(markup).toContain("Grid container");
-  });
-
-  test("renders the selected engine result through the downstream Canvas boundary", () => {
-    const flexMarkup = renderToStaticMarkup(
-      <LayoutTreeInspector scenario="flex" innerSize={520} gapSize={16} />,
-    );
-    const gridMarkup = renderToStaticMarkup(
-      <LayoutTreeInspector scenario="grid" innerSize={560} gapSize={16} />,
-    );
-
-    expect(flexMarkup).toContain("2D Canvas resolved-box view");
-    expect(flexMarkup).toContain("layout authority stays in the engine");
     expect(flexMarkup).toContain('data-layout-canvas-root="root"');
     expect(flexMarkup).toContain(
       'aria-label="Flex engine geometry: Flex engine root with 3 direct children"',
     );
-    expect(gridMarkup).toContain(
+    expect(renderToStaticMarkup(<LayoutTreeInspector {...grid} />)).toContain(
       'aria-label="Grid engine geometry: Grid engine root with 2 direct children"',
     );
-    expect(gridMarkup).toContain("no DOM measurement");
+  });
+});
+
+describe("EngineBaselines", () => {
+  const flexText = renderedText(<EngineBaselines {...flex} />);
+  const gridText = renderedText(<EngineBaselines {...grid} />);
+
+  test("shows the block boxes and the collapsed margins", () => {
+    expect(flexText).toContain("|derived root geometry|420px × 276px|");
+    expect(flexText).toContain("|Content|content|0px|76px|360px|132px|");
+    expect(flexText).toContain("|header → content|20px vs 12px → 20px collapsed gap|");
   });
 
-  test("shows deterministic block geometry and margin collapse evidence", () => {
-    const markup = renderToStaticMarkup(
-      <LayoutTreeInspector scenario="flex" innerSize={520} gapSize={16} />,
-    );
-
-    expect(markup).toContain("Deterministic block layout baseline");
-    expect(markup).toContain("420px × 276px");
-    expect(markup).toContain("Content <code>content</code>");
-    expect(markup).toContain("header → content");
-    expect(markup).toContain("20px vs 12px → 20px collapsed gap");
+  test("shows the flex boxes and the frozen item", () => {
+    expect(flexText).toContain("|Flex engine root|root|0px|0px|520px|120px|");
+    expect(flexText).toContain("|B|item-b|160px|0px|184px|104px|");
+    expect(flexText).toContain("|pass 1|124px free, freeze B|pass 2|");
   });
 
-  test("shows the flex engine geometry and freeze evidence for the flex scenario", () => {
-    const markup = renderToStaticMarkup(
-      <LayoutTreeInspector scenario="flex" innerSize={520} gapSize={16} />,
-    );
-
-    expect(markup).toContain("Deterministic Flexbox subset");
-    expect(markup).toContain("Flex engine root <code>root</code>");
-    expect(markup).toContain("B <code>item-b</code>");
-    expect(markup).toContain("pass 1");
-    expect(markup).toContain("freeze B");
-    expect(markup).toContain("pass 2");
+  test("shows the grid boxes, the span and the frozen track", () => {
+    expect(gridText).toContain("|resolved 1fr|117.33px|");
+    expect(gridText).toContain("|A+B panel|span-ab|0px|0px|309.33px|80px|");
+    expect(gridText).toContain("|A+B panel|span 2, grow bases by 24px|");
+    expect(gridText).toContain("|track B|x 133.33px, width 176px, frozen at minimum|");
   });
 
-  test("shows the grid engine geometry, span contribution, and frozen track", () => {
-    const markup = renderToStaticMarkup(
-      <LayoutTreeInspector scenario="grid" innerSize={560} gapSize={16} />,
-    );
-
-    expect(markup).toContain("Deterministic Grid subset");
-    expect(markup).toContain("Grid engine root <code>root</code>");
-    expect(markup).toContain("A+B panel <code>span-ab</code>");
-    expect(markup).toContain("117.33px");
-    expect(markup).toContain("A+B panel");
-    expect(markup).toContain("grow bases by 24px");
-    expect(markup).toContain("track B");
-    expect(markup).toContain("width 176px · frozen at minimum");
-  });
-
-  test("shows only the engine subset matching the selected flex/grid scenario", () => {
-    const flexMarkup = renderToStaticMarkup(
-      <LayoutTreeInspector scenario="flex" innerSize={520} gapSize={16} />,
-    );
-    const gridMarkup = renderToStaticMarkup(
-      <LayoutTreeInspector scenario="grid" innerSize={560} gapSize={16} />,
-    );
-
-    expect(flexMarkup).toContain("Deterministic Flexbox subset");
-    expect(flexMarkup).not.toContain("Deterministic Grid subset");
-    expect(gridMarkup).toContain("Deterministic Grid subset");
-    expect(gridMarkup).not.toContain("Deterministic Flexbox subset");
+  test("shows only the chosen layout", () => {
+    expect(flexText).toContain("|Flexbox|");
+    expect(flexText).not.toContain("|Grid|");
+    expect(gridText).toContain("|Grid|");
+    expect(gridText).not.toContain("|Flexbox|");
   });
 });
