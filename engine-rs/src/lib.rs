@@ -444,8 +444,12 @@ fn resolve_flex_targets(root: &LayoutNode, inner_size: f64, gap: f64) -> Vec<f64
         .collect();
 
     let total_gap = items.len().saturating_sub(1) as f64 * gap;
-    let total_basis: f64 = items.iter().map(|item| item.basis).sum();
-    let free_space = inner_size - total_basis - total_gap;
+    // The clamped bases decide between growing and shrinking, as in CSS Flexbox 9.7.
+    let clamped_bases: Vec<f64> = items
+        .iter()
+        .map(|item| clamp(item.basis, item.minimum, item.maximum))
+        .collect();
+    let free_space = inner_size - total_gap - clamped_bases.iter().sum::<f64>();
     let grow_sum: f64 = items.iter().map(|item| item.grow).sum();
     let shrink_sum: f64 = items.iter().map(|item| item.shrink * item.basis).sum();
     let mode = if free_space > 0.0 && grow_sum > 0.0 {
@@ -456,23 +460,32 @@ fn resolve_flex_targets(root: &LayoutNode, inner_size: f64, gap: f64) -> Vec<f64
         FlexMode::None
     };
 
+    if matches!(mode, FlexMode::None) {
+        return clamped_bases;
+    }
+
+    // An item already past a limit in the direction of the change stays at that limit.
     let mut targets: Vec<f64> = items.iter().map(|item| item.basis).collect();
     let mut frozen = vec![false; items.len()];
-
-    if matches!(mode, FlexMode::None) {
-        for (index, item) in items.iter().enumerate() {
-            let target = clamp(item.basis, item.minimum, item.maximum);
+    for (index, item) in items.iter().enumerate() {
+        let target = clamped_bases[index];
+        let stays = match mode {
+            FlexMode::Grow => item.grow == 0.0 || item.basis > target,
+            _ => item.shrink * item.basis == 0.0 || item.basis < target,
+        };
+        if stays && target != item.basis {
             targets[index] = target;
-            frozen[index] = target != item.basis;
+            frozen[index] = true;
         }
-        return targets;
     }
+    let initial_free_space = inner_size - total_gap - targets.iter().sum::<f64>();
 
     for _ in 1..=items.len() + 1 {
         let mut active = Vec::new();
         let mut frozen_total = 0.0;
         let mut active_basis = 0.0;
         let mut factor_sum = 0.0;
+        let mut unscaled_factor_sum = 0.0;
 
         for (index, item) in items.iter().enumerate() {
             if frozen[index] {
@@ -486,15 +499,24 @@ fn resolve_flex_targets(root: &LayoutNode, inner_size: f64, gap: f64) -> Vec<f64
                 FlexMode::Shrink => item.shrink * item.basis,
                 FlexMode::None => 0.0,
             };
+            unscaled_factor_sum += match mode {
+                FlexMode::Grow => item.grow,
+                _ => item.shrink,
+            };
         }
 
         if active.is_empty() || factor_sum <= 0.0 {
             break;
         }
 
-        let iteration_free_space = inner_size - total_gap - frozen_total - active_basis;
+        let mut iteration_free_space = inner_size - total_gap - frozen_total - active_basis;
+        // Factors that sum to less than one share only that part of the space.
+        let partial_free_space = initial_free_space * unscaled_factor_sum;
+        if unscaled_factor_sum < 1.0 && partial_free_space.abs() < iteration_free_space.abs() {
+            iteration_free_space = partial_free_space;
+        }
         let mut candidates = Vec::with_capacity(active.len());
-        let mut has_clamp = false;
+        let mut violation = 0.0;
 
         for &index in &active {
             let item = items[index];
@@ -505,20 +527,20 @@ fn resolve_flex_targets(root: &LayoutNode, inner_size: f64, gap: f64) -> Vec<f64
             };
             let raw = item.basis + iteration_free_space * (weight / factor_sum);
             let clamped = clamp(raw, item.minimum, item.maximum);
-            let did_clamp = raw < item.minimum || raw > item.maximum;
-            has_clamp |= did_clamp;
-            candidates.push((index, raw, clamped, did_clamp));
+            violation += clamped - raw;
+            candidates.push((index, raw, clamped));
         }
 
-        if !has_clamp {
-            for (index, raw, _, _) in candidates {
-                targets[index] = raw;
+        // When limits are hit on both sides, only the side that outweighs the other is final.
+        if violation.abs() < 1e-9 {
+            for (index, _, clamped) in candidates {
+                targets[index] = clamped;
             }
             break;
         }
 
-        for (index, _, clamped, did_clamp) in candidates {
-            if did_clamp {
+        for (index, raw, clamped) in candidates {
+            if (clamped - raw) * violation > 0.0 {
                 targets[index] = clamped;
                 frozen[index] = true;
             }
@@ -663,11 +685,8 @@ fn resolve_grid_tracks(
             break;
         }
 
-        let flex_fraction = if factor_sum > 0.0 {
-            ((available - fixed_size) / factor_sum).max(0.0)
-        } else {
-            0.0
-        };
+        // Factors that sum to less than one leave space empty, as in CSS Grid 12.7.1.
+        let flex_fraction = ((available - fixed_size) / factor_sum.max(1.0)).max(0.0);
 
         let undersized: Vec<usize> = active
             .iter()

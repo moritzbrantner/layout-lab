@@ -89,10 +89,14 @@ export function resolveFlexLine({
   const freeSpace = safeInnerSize - totalBasis - totalGap;
   const growFactorSum = normalized.reduce((sum, item) => sum + item.grow, 0);
   const shrinkFactorSum = normalized.reduce((sum, item) => sum + item.shrink * item.basis, 0);
+  // The clamped bases decide between growing and shrinking, as in CSS Flexbox 9.7.
+  const clampedBases = normalized.map((item) => clamp(item.basis, item.minSize, item.maxSize));
+  const clampedFreeSpace =
+    safeInnerSize - totalGap - clampedBases.reduce((sum, size) => sum + size, 0);
   const mode: FlexResolutionMode =
-    freeSpace > 0 && growFactorSum > 0
+    clampedFreeSpace > 0 && growFactorSum > 0
       ? "grow"
-      : freeSpace < 0 && shrinkFactorSum > 0
+      : clampedFreeSpace < 0 && shrinkFactorSum > 0
         ? "shrink"
         : "none";
   const factorSum = mode === "grow" ? growFactorSum : mode === "shrink" ? shrinkFactorSum : 0;
@@ -111,11 +115,25 @@ export function resolveFlexLine({
       frozen[index] = clampReason !== null;
     });
   } else {
+    // An item already past a limit in the direction of the change stays at that limit.
+    normalized.forEach((item, index) => {
+      const target = clampedBases[index]!;
+      const factor = mode === "grow" ? item.grow : item.shrink * item.basis;
+      const stays = factor === 0 || (mode === "grow" ? item.basis > target : item.basis < target);
+      if (target === item.basis || !stays) return;
+      targetSizes[index] = target;
+      clamps[index] = flexClamp(item.basis, item.minSize, item.maxSize);
+      frozen[index] = true;
+    });
+    const initialFreeSpace =
+      safeInnerSize - totalGap - targetSizes.reduce((sum, size) => sum + size, 0);
+
     for (let iteration = 1; iteration <= normalized.length + 1; iteration += 1) {
       const active: number[] = [];
       let frozenTotal = 0;
       let activeBasis = 0;
       let iterationFactorSum = 0;
+      let unscaledFactorSum = 0;
       for (let index = 0; index < normalized.length; index += 1) {
         if (frozen[index]) {
           frozenTotal += targetSizes[index]!;
@@ -125,20 +143,25 @@ export function resolveFlexLine({
         active.push(index);
         activeBasis += item.basis;
         iterationFactorSum += mode === "grow" ? item.grow : item.shrink * item.basis;
+        unscaledFactorSum += mode === "grow" ? item.grow : item.shrink;
       }
       if (active.length === 0) break;
 
-      const iterationFreeSpace = safeInnerSize - totalGap - frozenTotal - activeBasis;
       if (iterationFactorSum <= 0) break;
+      let iterationFreeSpace = safeInnerSize - totalGap - frozenTotal - activeBasis;
+      // Factors that sum to less than one share only that part of the space.
+      const partialFreeSpace = initialFreeSpace * unscaledFactorSum;
+      if (unscaledFactorSum < 1 && Math.abs(partialFreeSpace) < Math.abs(iterationFreeSpace))
+        iterationFreeSpace = partialFreeSpace;
 
-      const newlyFrozen: string[] = [];
+      let violation = 0;
       const iterationItems: FlexIterationItem[] = active.map((index) => {
         const item = normalized[index]!;
         const weight = mode === "grow" ? item.grow : item.shrink * item.basis;
         const rawTarget = item.basis + iterationFreeSpace * (weight / iterationFactorSum);
         const clampedTarget = clamp(rawTarget, item.minSize, item.maxSize);
         const clampReason = flexClamp(rawTarget, item.minSize, item.maxSize);
-        if (clampReason !== null) newlyFrozen.push(item.label);
+        violation += clampedTarget - rawTarget;
         return {
           label: item.label,
           rawTarget,
@@ -148,6 +171,13 @@ export function resolveFlexLine({
         };
       });
 
+      // When limits are hit on both sides, only the side that outweighs the other is final.
+      const settled = Math.abs(violation) < 1e-9;
+      const freezes = (reason: FlexClamp) =>
+        reason !== null && (settled || reason === (violation > 0 ? "min" : "max"));
+      const newlyFrozen = iterationItems.flatMap(({ label, clamp }) =>
+        freezes(clamp) ? [label] : [],
+      );
       iterations.push({
         iteration,
         freeSpace: iterationFreeSpace,
@@ -166,7 +196,7 @@ export function resolveFlexLine({
 
       active.forEach((index, activeIndex) => {
         const step = iterationItems[activeIndex]!;
-        if (step.clamp !== null) {
+        if (freezes(step.clamp)) {
           targetSizes[index] = step.clampedTarget;
           clamps[index] = step.clamp;
           frozen[index] = true;
@@ -379,7 +409,8 @@ export function resolveMinMaxFractionTracks({
     }
     if (active.length === 0) break;
 
-    flexFraction = factorSum > 0 ? Math.max(0, (availableForTracks - fixedSize) / factorSum) : 0;
+    // Factors that sum to less than one leave space empty, as in CSS Grid 12.7.1.
+    flexFraction = Math.max(0, (availableForTracks - fixedSize) / Math.max(1, factorSum));
     const undersized: number[] = [];
     active.forEach((index) => {
       if (flexFraction * normalized[index]!.fr < baseSizes[index]!) undersized.push(index);

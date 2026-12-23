@@ -92,3 +92,22 @@ fn rejects_a_contract_version_it_does_not_implement() {
         "{error}"
     );
 }
+
+#[derive(serde::Deserialize)]
+struct RandomTree {
+    layout: LayoutTreeDocument,
+    geometry: Value,
+}
+
+/// Trees written by `web/scripts/random-fixtures.ts` with the boxes of the TypeScript engine.
+#[test]
+fn random_trees_match_typescript() {
+    let text = fs::read_to_string(fixture_path("random-trees.json")).expect("read random trees");
+    let trees: Vec<RandomTree> = serde_json::from_str(&text).expect("parse random trees");
+    assert_eq!(trees.len(), 120);
+    for (index, RandomTree { layout, geometry }) in trees.iter().enumerate() {
+        let actual = layout_document(layout).expect("layout succeeds");
+        let actual = serde_json::to_value(actual).expect("serialize actual geometry");
+        assert_json_close(&actual, geometry, &format!("tree {index}"));
+    }
+}

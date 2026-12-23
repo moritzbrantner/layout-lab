@@ -5,6 +5,7 @@ import flexGeometryFixture from "../../contracts/fixtures/flex-baseline.geometry
 import flexLayoutFixture from "../../contracts/fixtures/flex-baseline.layout.json";
 import gridGeometryFixture from "../../contracts/fixtures/grid-baseline.geometry.json";
 import gridLayoutFixture from "../../contracts/fixtures/grid-baseline.layout.json";
+import randomFixtures from "../../contracts/fixtures/random-trees.json";
 import { buildFlexEngineTree, buildGridEngineTree } from "./layout-engine-fixtures";
 import { layoutBlockTree, layoutFlexTree, layoutGridTree } from "./layout-engine";
 import {
@@ -43,6 +44,17 @@ describe("portable layout contract", () => {
       exportPortableLayoutGeometry(layoutGridTree(buildGridEngineTree()).root),
       gridGeometryFixture,
     );
+  });
+
+  test("gives the committed boxes for the random trees that Rust replays", () => {
+    const layouts = { block: layoutBlockTree, flex: layoutFlexTree, grid: layoutGridTree };
+    for (const { layout, geometry } of randomFixtures) {
+      const root = layout.root as unknown as LayoutNode;
+      expectPortableFixture(
+        exportPortableLayoutGeometry(layouts[root.style.display](root).root),
+        geometry,
+      );
+    }
   });
 
   test("validates the authoritative TypeScript tree before crossing the wire boundary", () => {
