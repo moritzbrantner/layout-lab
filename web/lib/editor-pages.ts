@@ -1,6 +1,13 @@
-import type {Experiment} from "@/lib/experiments";
+import { experiments, type Experiment } from "./experiments";
 
-export type EditorCollection = "foundation" | "sizing" | "grid" | "algorithms" | "rendering" | "three-d" | "compositing";
+export type EditorCollection =
+  | "foundation"
+  | "sizing"
+  | "grid"
+  | "algorithms"
+  | "rendering"
+  | "three-d"
+  | "compositing";
 
 export const editorCollectionById: Record<Experiment["id"], EditorCollection> = {
   flex: "foundation",
@@ -26,3 +33,18 @@ export const editorCollectionById: Record<Experiment["id"], EditorCollection> = 
   "hit-testing": "compositing",
   "compositing-observations": "compositing",
 };
+
+/** Headings on the overview and in the experiment picker, in reading order. */
+export const editorCollections: readonly { id: EditorCollection; title: string }[] = [
+  { id: "foundation", title: "Basics" },
+  { id: "sizing", title: "Sizing and flow" },
+  { id: "grid", title: "Grid tracks" },
+  { id: "algorithms", title: "Algorithms" },
+  { id: "rendering", title: "Paint order" },
+  { id: "three-d", title: "3D" },
+  { id: "compositing", title: "Stacking and hit testing" },
+];
+
+export function experimentsIn(collection: EditorCollection): Experiment[] {
+  return experiments.filter((experiment) => editorCollectionById[experiment.id] === collection);
+}

@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {AlgorithmPipelineExperiment} from "../../components/AlgorithmPipelineExperiment";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AlgorithmPipelineExperiment } from "../../components/AlgorithmPipelineExperiment";
 
 describe("AlgorithmPipelineExperiment", () => {
   test("renders the deterministic flex pipeline and its feedback dependency", () => {
@@ -36,7 +36,9 @@ describe("AlgorithmPipelineExperiment", () => {
   test("states the browser-owned measurement boundary", () => {
     const markup = renderToStaticMarkup(<AlgorithmPipelineExperiment />);
 
-    expect(markup).toContain("Browser-owned text and intrinsic measurement stay outside this graph");
+    expect(markup).toContain(
+      "Browser-owned text and intrinsic measurement stay outside this graph",
+    );
     expect(markup).toContain("not a replacement for CSSOM computed style");
   });
 });

@@ -1,12 +1,12 @@
-import {layoutTidyTree, type TidyTreeInput, type TidyTreeNode} from "../lib/tidy-tree";
+import { layoutTidyTree, type TidyTreeInput, type TidyTreeNode } from "../lib/tidy-tree";
 
 const DEPTH = 512;
 const RUNS = 12;
 
 function buildChain(depth: number): TidyTreeNode {
-  let node: TidyTreeNode = {id: `node-${depth}`, children: []};
+  let node: TidyTreeNode = { id: `node-${depth}`, children: [] };
   for (let level = depth - 1; level >= 0; level -= 1) {
-    node = {id: `node-${level}`, children: [node]};
+    node = { id: `node-${level}`, children: [node] };
   }
   return node;
 }
@@ -34,16 +34,23 @@ for (let run = 0; run < RUNS; run += 1) {
     result.maxDepth,
   ].join(":");
   expectedSignature ??= signature;
-  if (signature !== expectedSignature) throw new Error("deep tidy-tree benchmark became nondeterministic");
+  if (signature !== expectedSignature)
+    throw new Error("deep tidy-tree benchmark became nondeterministic");
   nodes = result.placements.length;
 }
 
 const elapsedMs = performance.now() - started;
-console.log(JSON.stringify({
-  workload: "tidy-tree-deep-unary",
-  depth: DEPTH,
-  nodes,
-  runs: RUNS,
-  elapsedMs: Number(elapsedMs.toFixed(2)),
-  layoutsPerSecond: Number((RUNS / (elapsedMs / 1_000)).toFixed(2)),
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      workload: "tidy-tree-deep-unary",
+      depth: DEPTH,
+      nodes,
+      runs: RUNS,
+      elapsedMs: Number(elapsedMs.toFixed(2)),
+      layoutsPerSecond: Number((RUNS / (elapsedMs / 1_000)).toFixed(2)),
+    },
+    null,
+    2,
+  ),
+);

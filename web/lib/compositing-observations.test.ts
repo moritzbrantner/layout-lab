@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   collectAnimatedStyleProperties,
   includesPaintContainment,
@@ -7,10 +7,24 @@ import {
 
 describe("compositing observation helpers", () => {
   test("extracts animated style properties without keyframe metadata", () => {
-    expect(collectAnimatedStyleProperties([
-      {offset: 0, computedOffset: 0, easing: "linear", transform: "translateX(0px)", opacity: "1"},
-      {offset: 1, computedOffset: 1, easing: "linear", transform: "translateX(20px)", opacity: "0.5"},
-    ])).toEqual(["opacity", "transform"]);
+    expect(
+      collectAnimatedStyleProperties([
+        {
+          offset: 0,
+          computedOffset: 0,
+          easing: "linear",
+          transform: "translateX(0px)",
+          opacity: "1",
+        },
+        {
+          offset: 1,
+          computedOffset: 1,
+          easing: "linear",
+          transform: "translateX(20px)",
+          opacity: "0.5",
+        },
+      ]),
+    ).toEqual(["opacity", "transform"]);
   });
 
   test("recognizes paint containment shorthands", () => {

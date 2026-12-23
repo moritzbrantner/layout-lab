@@ -7,7 +7,7 @@
     "test": "bun test",
     "build": "next build",
     "build:building-workbench": "bun run scripts/build-building-workbench.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "benchmark:smoke": "bun run scripts/performance-smoke.ts",
     "benchmark:cassowary": "bun run scripts/cassowary-benchmark.ts",
     "benchmark:incremental-layout": "bun run scripts/incremental-layout-benchmark.ts",
@@ -18,24 +18,34 @@
     "benchmark:line-breaking": "bun run scripts/line-breaking-benchmark.ts",
     "benchmark:layout-analysis": "bun run scripts/layout-analysis-benchmark.ts",
     "benchmark:layout-engine": "bun run scripts/layout-engine-benchmark.ts",
-    "storybook": "storybook dev -p 6006",
-    "storybook:build": "storybook build"
+    "preview": "bun scripts/preview.ts",
+    "lint": "oxlint app components lib scripts tests workers",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun run test && bun run build"
   },
   "dependencies": {
+    "@moritzbrantner/ui": "github:moritzbrantner/ui#11c802dad5c0991e3e0e123fabd64b2b58ecdc00",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.187.0"
   },
   "devDependencies": {
-    "@storybook/nextjs-vite": "10.6.11",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/postcss": "4.3.5",
     "@types/bun": "1.5.0",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.187.0",
+    "fast-check": "5.0.1",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "postcss": "8.5.35",
     "recast-navigation": "0.44.0",
-    "storybook": "10.6.11",
-    "typescript": "7.1.2"
+    "tailwindcss": "4.3.5",
+    "typescript": "7.1.2",
+    "xstate": "5.33.5"
   }
 }

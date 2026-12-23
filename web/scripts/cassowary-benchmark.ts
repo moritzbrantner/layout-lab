@@ -12,29 +12,27 @@ const ITERATIONS = 1_000;
 function buildSolver() {
   const solver = new CassowarySolver();
   const variables = Array.from(
-    {length: VARIABLE_COUNT},
+    { length: VARIABLE_COUNT },
     (_, index) => new ConstraintVariable(`x${index}`),
   );
 
-  solver.addConstraint(new LinearConstraint(
-    "x0 = 0",
-    expression(0, [variables[0]!, 1]),
-    "==",
-  ));
+  solver.addConstraint(new LinearConstraint("x0 = 0", expression(0, [variables[0]!, 1]), "=="));
 
   for (let index = 1; index < variables.length; index += 1) {
-    solver.addConstraint(new LinearConstraint(
-      `x${index} = x${index - 1} + 1`,
-      expression(-1, [variables[index]!, 1], [variables[index - 1]!, -1]),
-      "==",
-    ));
+    solver.addConstraint(
+      new LinearConstraint(
+        `x${index} = x${index - 1} + 1`,
+        expression(-1, [variables[index]!, 1], [variables[index - 1]!, -1]),
+        "==",
+      ),
+    );
   }
 
-  return {solver, last: variables.at(-1)!};
+  return { solver, last: variables.at(-1)! };
 }
 
 function runIncrementalMutations() {
-  const {solver, last} = buildSolver();
+  const { solver, last } = buildSolver();
   const started = performance.now();
 
   for (let iteration = 0; iteration < ITERATIONS; iteration += 1) {
@@ -59,9 +57,15 @@ function runIncrementalMutations() {
 }
 
 const result = runIncrementalMutations();
-console.log(JSON.stringify({
-  workload: "cassowary-incremental-add-remove",
-  ...result,
-  elapsedMs: Number(result.elapsedMs.toFixed(2)),
-  mutationsPerSecond: Math.round(result.mutationsPerSecond),
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      workload: "cassowary-incremental-add-remove",
+      ...result,
+      elapsedMs: Number(result.elapsedMs.toFixed(2)),
+      mutationsPerSecond: Math.round(result.mutationsPerSecond),
+    },
+    null,
+    2,
+  ),
+);

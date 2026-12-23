@@ -32,7 +32,7 @@ export type SugiyamaRankEvidence = {
 };
 
 export type SugiyamaResult = {
-  geometry: readonly {id: string; x: number; y: number; width: number; height: number}[];
+  geometry: readonly { id: string; x: number; y: number; width: number; height: number }[];
   ranks: readonly SugiyamaRankEvidence[];
   layerOrders: readonly (readonly string[])[];
   sweeps: readonly SugiyamaSweep[];
@@ -82,8 +82,14 @@ function validateInput(input: SugiyamaInput) {
     ["nodeGap", input.nodeGap],
     ["rankGap", input.rankGap],
   ] as const) {
-    if (!Number.isFinite(value) || value < 0 || ((name === "nodeWidth" || name === "nodeHeight") && value <= 0)) {
-      throw new Error(`${name} must be finite and ${name === "nodeWidth" || name === "nodeHeight" ? "positive" : "non-negative"}`);
+    if (
+      !Number.isFinite(value) ||
+      value < 0 ||
+      ((name === "nodeWidth" || name === "nodeHeight") && value <= 0)
+    ) {
+      throw new Error(
+        `${name} must be finite and ${name === "nodeWidth" || name === "nodeHeight" ? "positive" : "non-negative"}`,
+      );
     }
   }
   if (!Number.isInteger(input.sweeps) || input.sweeps < 1 || input.sweeps > 20) {
@@ -103,10 +109,12 @@ function validateInput(input: SugiyamaInput) {
     if (!edge.id.trim()) throw new Error("DAG edge ids must be non-empty");
     if (edgeIds.has(edge.id)) throw new Error(`duplicate DAG edge id: ${edge.id}`);
     edgeIds.add(edge.id);
-    if (!nodeIds.has(edge.from) || !nodeIds.has(edge.to)) throw new Error(`${edge.id}: edge endpoints must reference known nodes`);
+    if (!nodeIds.has(edge.from) || !nodeIds.has(edge.to))
+      throw new Error(`${edge.id}: edge endpoints must reference known nodes`);
     if (edge.from === edge.to) throw new Error(`${edge.id}: self edges are not supported`);
     const pair = `${edge.from}->${edge.to}`;
-    if (pairs.has(pair)) throw new Error(`${edge.id}: parallel edges are not supported in this bounded fixture`);
+    if (pairs.has(pair))
+      throw new Error(`${edge.id}: parallel edges are not supported in this bounded fixture`);
     pairs.add(pair);
   });
 }
@@ -170,8 +178,9 @@ function topologicalOrder(input: SugiyamaInput) {
     }
   }
 
-  if (order.length !== input.nodes.length) throw new Error("Sugiyama DAG layout requires an acyclic graph");
-  return {order, outgoing};
+  if (order.length !== input.nodes.length)
+    throw new Error("Sugiyama DAG layout requires an acyclic graph");
+  return { order, outgoing };
 }
 
 function assignRanks(
@@ -191,8 +200,10 @@ function assignRanks(
 
 function buildLayeredGraph(input: SugiyamaInput, ranks: ReadonlyMap<string, number>) {
   const maxRank = Math.max(...ranks.values());
-  const layers: LayerNode[][] = Array.from({length: maxRank + 1}, () => []);
-  input.nodes.forEach((node) => layers[ranks.get(node.id)!]!.push({id: node.id, rank: ranks.get(node.id)!, dummy: false}));
+  const layers: LayerNode[][] = Array.from({ length: maxRank + 1 }, () => []);
+  input.nodes.forEach((node) =>
+    layers[ranks.get(node.id)!]!.push({ id: node.id, rank: ranks.get(node.id)!, dummy: false }),
+  );
 
   const segments: Segment[] = [];
   let dummyCount = 0;
@@ -204,18 +215,28 @@ function buildLayeredGraph(input: SugiyamaInput, ranks: ReadonlyMap<string, numb
     for (let rank = sourceRank + 1; rank < targetRank; rank += 1) {
       const id = `__dummy:${edge.id}:${rank}`;
       dummyCount += 1;
-      layers[rank]!.push({id, rank, dummy: true});
-      segments.push({id: `${edge.id}:segment:${rank - sourceRank}`, from: previousId, to: id, rank: rank - 1});
+      layers[rank]!.push({ id, rank, dummy: true });
+      segments.push({
+        id: `${edge.id}:segment:${rank - sourceRank}`,
+        from: previousId,
+        to: id,
+        rank: rank - 1,
+      });
       previousId = id;
     }
-    segments.push({id: `${edge.id}:segment:last`, from: previousId, to: edge.to, rank: targetRank - 1});
+    segments.push({
+      id: `${edge.id}:segment:last`,
+      from: previousId,
+      to: edge.to,
+      rank: targetRank - 1,
+    });
   });
 
-  return {layers, segments, dummyCount};
+  return { layers, segments, dummyCount };
 }
 
 function indexSegments(segments: readonly Segment[], layerCount: number): SegmentIndex {
-  const byRank: Segment[][] = Array.from({length: Math.max(0, layerCount - 1)}, () => []);
+  const byRank: Segment[][] = Array.from({ length: Math.max(0, layerCount - 1) }, () => []);
   const incomingByNodeId = new Map<string, string[]>();
   const outgoingByNodeId = new Map<string, string[]>();
 
@@ -231,14 +252,17 @@ function indexSegments(segments: readonly Segment[], layerCount: number): Segmen
     else outgoingByNodeId.set(segment.from, [segment.to]);
   });
 
-  return {byRank, incomingByNodeId, outgoingByNodeId};
+  return { byRank, incomingByNodeId, outgoingByNodeId };
 }
 
 function positionsForLayer(layer: readonly LayerNode[]) {
   return new Map(layer.map((node, index) => [node.id, index]));
 }
 
-function countCrossings(layers: readonly (readonly LayerNode[])[], segmentIndex: SegmentIndex): CrossingCount {
+function countCrossings(
+  layers: readonly (readonly LayerNode[])[],
+  segmentIndex: SegmentIndex,
+): CrossingCount {
   let crossings = 0;
   let comparisons = 0;
   const positions = layers.map(positionsForLayer);
@@ -260,7 +284,7 @@ function countCrossings(layers: readonly (readonly LayerNode[])[], segmentIndex:
     }
   }
 
-  return {crossings, comparisons};
+  return { crossings, comparisons };
 }
 
 function cloneLayers(layers: readonly (readonly LayerNode[])[]) {
@@ -277,7 +301,8 @@ function reorderLayer(
   const oldIndex = positionsForLayer(layer);
   const neighborLayer = direction === "down" ? layers[rank - 1]! : layers[rank + 1]!;
   const neighborIndex = positionsForLayer(neighborLayer);
-  const neighborIds = direction === "down" ? segmentIndex.incomingByNodeId : segmentIndex.outgoingByNodeId;
+  const neighborIds =
+    direction === "down" ? segmentIndex.incomingByNodeId : segmentIndex.outgoingByNodeId;
 
   const barycenters = new Map<string, number>();
   layer.forEach((node) => {
@@ -324,7 +349,13 @@ function reduceCrossings(layers: LayerNode[][], segments: readonly Segment[], sw
     }
     let after = countCrossings(layers, segmentIndex);
     comparisonTotal += after.comparisons;
-    evidence.push({iteration, direction: "down", crossingsBefore: before.crossings, crossingsAfter: after.crossings, changedLayers});
+    evidence.push({
+      iteration,
+      direction: "down",
+      crossingsBefore: before.crossings,
+      crossingsAfter: after.crossings,
+      changedLayers,
+    });
     if (after.crossings < bestCrossings) {
       bestCrossings = after.crossings;
       bestLayers = cloneLayers(layers);
@@ -337,7 +368,13 @@ function reduceCrossings(layers: LayerNode[][], segments: readonly Segment[], sw
     }
     after = countCrossings(layers, segmentIndex);
     comparisonTotal += after.comparisons;
-    evidence.push({iteration, direction: "up", crossingsBefore: before.crossings, crossingsAfter: after.crossings, changedLayers});
+    evidence.push({
+      iteration,
+      direction: "up",
+      crossingsBefore: before.crossings,
+      crossingsAfter: after.crossings,
+      changedLayers,
+    });
     if (after.crossings < bestCrossings) {
       bestCrossings = after.crossings;
       bestLayers = cloneLayers(layers);
@@ -347,21 +384,26 @@ function reduceCrossings(layers: LayerNode[][], segments: readonly Segment[], sw
   for (let rank = 0; rank < layers.length; rank += 1) layers[rank] = [...bestLayers[rank]!];
   const final = countCrossings(layers, segmentIndex);
   comparisonTotal += final.comparisons;
-  return {initialCrossings: initial.crossings, finalCrossings: final.crossings, evidence, comparisonTotal};
+  return {
+    initialCrossings: initial.crossings,
+    finalCrossings: final.crossings,
+    evidence,
+    comparisonTotal,
+  };
 }
 
 export function layoutSugiyama(input: SugiyamaInput): SugiyamaResult {
   validateInput(input);
   const topology = topologicalOrder(input);
   const ranks = assignRanks(input, topology.order, topology.outgoing);
-  const {layers, segments, dummyCount} = buildLayeredGraph(input, ranks);
+  const { layers, segments, dummyCount } = buildLayeredGraph(input, ranks);
   const crossing = reduceCrossings(layers, segments, input.sweeps);
   const maxLayerSize = Math.max(...layers.map((layer) => layer.length));
   const xStep = input.nodeWidth + input.nodeGap;
   const yStep = input.nodeHeight + input.rankGap;
   const drawingWidth = Math.max(input.nodeWidth, (maxLayerSize - 1) * xStep + input.nodeWidth);
   const drawingHeight = (layers.length - 1) * yStep + input.nodeHeight;
-  const geometry: {id: string; x: number; y: number; width: number; height: number}[] = [];
+  const geometry: { id: string; x: number; y: number; width: number; height: number }[] = [];
 
   layers.forEach((layer, rank) => {
     const layerWidth = Math.max(input.nodeWidth, (layer.length - 1) * xStep + input.nodeWidth);
@@ -384,7 +426,7 @@ export function layoutSugiyama(input: SugiyamaInput): SugiyamaResult {
 
   return {
     geometry,
-    ranks: input.nodes.map((node) => ({nodeId: node.id, rank: ranks.get(node.id)!})),
+    ranks: input.nodes.map((node) => ({ nodeId: node.id, rank: ranks.get(node.id)! })),
     layerOrders: layers.map((layer) => layer.map((node) => node.id)),
     sweeps: crossing.evidence,
     initialCrossings: crossing.initialCrossings,
@@ -405,20 +447,26 @@ export function buildSugiyamaFixture(): SugiyamaInput {
     rankGap: 52,
     sweeps: 4,
     nodes: [
-      {id: "A"}, {id: "B"}, {id: "C"},
-      {id: "D"}, {id: "E"}, {id: "F"},
-      {id: "G"}, {id: "H"}, {id: "I"},
+      { id: "A" },
+      { id: "B" },
+      { id: "C" },
+      { id: "D" },
+      { id: "E" },
+      { id: "F" },
+      { id: "G" },
+      { id: "H" },
+      { id: "I" },
     ],
     edges: [
-      {id: "a-f", from: "A", to: "F"},
-      {id: "b-e", from: "B", to: "E"},
-      {id: "c-d", from: "C", to: "D"},
-      {id: "f-g", from: "F", to: "G"},
-      {id: "e-h", from: "E", to: "H"},
-      {id: "d-h", from: "D", to: "H"},
-      {id: "g-i", from: "G", to: "I"},
-      {id: "h-i", from: "H", to: "I"},
-      {id: "a-i", from: "A", to: "I"},
+      { id: "a-f", from: "A", to: "F" },
+      { id: "b-e", from: "B", to: "E" },
+      { id: "c-d", from: "C", to: "D" },
+      { id: "f-g", from: "F", to: "G" },
+      { id: "e-h", from: "E", to: "H" },
+      { id: "d-h", from: "D", to: "H" },
+      { id: "g-i", from: "G", to: "I" },
+      { id: "h-i", from: "H", to: "I" },
+      { id: "a-i", from: "A", to: "I" },
     ],
   };
 }

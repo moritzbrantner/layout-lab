@@ -1,8 +1,7 @@
-import type {Experiment} from "./experiments";
+import type { Experiment } from "./experiments";
 
 type SelectUrlControl = {
   key: string;
-  label: string;
   kind: "select";
   defaultValue: string;
   options: readonly string[];
@@ -10,17 +9,15 @@ type SelectUrlControl = {
 
 type NumberUrlControl = {
   key: string;
-  label: string;
   kind: "number";
   defaultValue: string;
   min: number;
   max: number;
-  step: number;
+  integer?: boolean;
 };
 
 type BooleanUrlControl = {
   key: string;
-  label: string;
   kind: "boolean";
   defaultValue: "0" | "1";
 };
@@ -29,44 +26,58 @@ export type ExperimentUrlControl = SelectUrlControl | NumberUrlControl | Boolean
 export type ExperimentUrlSchema = readonly ExperimentUrlControl[];
 
 const flexSchema: ExperimentUrlSchema = [
-  {key: "direction", label: "direction", kind: "select", defaultValue: "row", options: ["row", "row-reverse", "column", "column-reverse"]},
-  {key: "justify", label: "justify-content", kind: "select", defaultValue: "space-between", options: ["flex-start", "center", "flex-end", "space-between", "space-around", "space-evenly"]},
-  {key: "align", label: "align-items", kind: "select", defaultValue: "center", options: ["stretch", "flex-start", "center", "flex-end"]},
-  {key: "gap", label: "gap", kind: "number", defaultValue: "16", min: 0, max: 40, step: 1},
-  {key: "grow", label: "enable B/C flex-grow", kind: "boolean", defaultValue: "0"},
+  {
+    key: "direction",
+    kind: "select",
+    defaultValue: "row",
+    options: ["row", "row-reverse", "column", "column-reverse"],
+  },
+  {
+    key: "justify",
+    kind: "select",
+    defaultValue: "space-between",
+    options: ["flex-start", "center", "flex-end", "space-between", "space-around", "space-evenly"],
+  },
+  {
+    key: "align",
+    kind: "select",
+    defaultValue: "center",
+    options: ["stretch", "flex-start", "center", "flex-end"],
+  },
+  { key: "gap", kind: "number", defaultValue: "16", min: 0, max: 40 },
+  { key: "grow", kind: "boolean", defaultValue: "0" },
 ];
 
 const gridSchema: ExperimentUrlSchema = [
-  {key: "columns", label: "columns", kind: "number", defaultValue: "3", min: 2, max: 5, step: 1},
-  {key: "gap", label: "gap", kind: "number", defaultValue: "14", min: 0, max: 32, step: 1},
-  {key: "dense", label: "dense auto-placement", kind: "boolean", defaultValue: "0"},
+  { key: "columns", kind: "number", defaultValue: "3", min: 2, max: 5, integer: true },
+  { key: "gap", kind: "number", defaultValue: "14", min: 0, max: 32 },
+  { key: "dense", kind: "boolean", defaultValue: "0" },
 ];
 
 const intrinsicSizingSchema: ExperimentUrlSchema = [
-  {key: "width", label: "containing block", kind: "number", defaultValue: "460", min: 220, max: 620, step: 10},
-  {key: "wrap", label: "overflow-wrap", kind: "select", defaultValue: "normal", options: ["normal", "anywhere"]},
+  { key: "width", kind: "number", defaultValue: "460", min: 220, max: 620 },
+  { key: "wrap", kind: "select", defaultValue: "normal", options: ["normal", "anywhere"] },
 ];
 
 const positioningSchema: ExperimentUrlSchema = [
-  {key: "x", label: "left", kind: "number", defaultValue: "84", min: 0, max: 220, step: 1},
-  {key: "y", label: "top", kind: "number", defaultValue: "62", min: 0, max: 130, step: 1},
-  {key: "rotate", label: "rotate", kind: "number", defaultValue: "12", min: -45, max: 45, step: 1},
-  {key: "scale", label: "scale", kind: "number", defaultValue: "1", min: 0.5, max: 1.5, step: 0.05},
+  { key: "x", kind: "number", defaultValue: "84", min: 0, max: 220 },
+  { key: "y", kind: "number", defaultValue: "62", min: 0, max: 130 },
+  { key: "rotate", kind: "number", defaultValue: "12", min: -45, max: 45 },
+  { key: "scale", kind: "number", defaultValue: "1", min: 0.5, max: 1.5 },
 ];
 
 const transforms3dSchema: ExperimentUrlSchema = [
-  {key: "perspective", label: "perspective", kind: "number", defaultValue: "700", min: 300, max: 1400, step: 20},
-  {key: "rotateX", label: "rotateX", kind: "number", defaultValue: "-18", min: -60, max: 60, step: 1},
-  {key: "rotateY", label: "rotateY", kind: "number", defaultValue: "28", min: -60, max: 60, step: 1},
-  {key: "depth", label: "Z separation", kind: "number", defaultValue: "70", min: 20, max: 140, step: 1},
+  { key: "perspective", kind: "number", defaultValue: "700", min: 300, max: 1400 },
+  { key: "rotateX", kind: "number", defaultValue: "-18", min: -60, max: 60 },
+  { key: "rotateY", kind: "number", defaultValue: "28", min: -60, max: 60 },
+  { key: "depth", kind: "number", defaultValue: "70", min: 20, max: 140 },
 ];
 
 const algorithmPipelineSchema: ExperimentUrlSchema = [
-  {key: "width", label: "Container size", kind: "number", defaultValue: "520", min: 360, max: 760, step: 10},
-  {key: "gap", label: "Gap", kind: "number", defaultValue: "16", min: 0, max: 40, step: 2},
+  { key: "width", kind: "number", defaultValue: "520", min: 360, max: 760 },
+  { key: "gap", kind: "number", defaultValue: "16", min: 0, max: 40 },
   {
     key: "algorithm",
-    label: "algorithm",
     kind: "select",
     defaultValue: "block-flow",
     options: [
@@ -85,7 +96,6 @@ const algorithmPipelineSchema: ExperimentUrlSchema = [
   },
   {
     key: "comparison",
-    label: "comparison",
     kind: "select",
     defaultValue: "line-breaking",
     options: ["line-breaking", "packing"],
@@ -103,11 +113,6 @@ export const experimentUrlSchemas: Partial<Record<Experiment["id"], ExperimentUr
 
 function parameterName(experimentId: Experiment["id"], control: ExperimentUrlControl): string {
   return `${experimentId}.${control.key}`;
-}
-
-function isStepAligned(value: number, min: number, step: number): boolean {
-  const steps = (value - min) / step;
-  return Math.abs(steps - Math.round(steps)) <= 1e-7;
 }
 
 export function normalizeExperimentUrlValue(
@@ -128,7 +133,7 @@ export function normalizeExperimentUrlValue(
 
   const value = Number(rawValue);
   if (!Number.isFinite(value) || value < control.min || value > control.max) return undefined;
-  if (!isStepAligned(value, control.min, control.step)) return undefined;
+  if (control.integer && !Number.isInteger(value)) return undefined;
   return String(value);
 }
 
@@ -138,10 +143,15 @@ export function readExperimentUrlState(
   schema: ExperimentUrlSchema,
 ): Record<string, string> {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  return Object.fromEntries(schema.map((control) => {
-    const value = normalizeExperimentUrlValue(control, params.get(parameterName(experimentId, control)));
-    return [control.key, value ?? control.defaultValue];
-  }));
+  return Object.fromEntries(
+    schema.map((control) => {
+      const value = normalizeExperimentUrlValue(
+        control,
+        params.get(parameterName(experimentId, control)),
+      );
+      return [control.key, value ?? control.defaultValue];
+    }),
+  );
 }
 
 export function writeExperimentUrlState(

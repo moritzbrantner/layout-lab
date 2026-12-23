@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   algorithmComparisonDefinitions,
   algorithmComparisonTitles,
@@ -8,7 +8,9 @@ import {
 
 describe("same-fixture algorithm comparisons", () => {
   test("registers the two algorithm pairs that currently share exact fixtures", () => {
-    expect(algorithmComparisonDefinitions.map((definition) => [definition.id, definition.algorithmIds])).toEqual([
+    expect(
+      algorithmComparisonDefinitions.map((definition) => [definition.id, definition.algorithmIds]),
+    ).toEqual([
       ["line-breaking", ["line-greedy", "line-knuth-plass"]],
       ["packing", ["packing-shortest-column", "packing-first-fit"]],
     ]);
@@ -26,8 +28,8 @@ describe("same-fixture algorithm comparisons", () => {
       "Knuth–Plass line breaking",
     ]);
     expect(comparison.geometryRows.find((row) => row.id === "paragraph")?.values).toEqual([
-      {x: 0, y: 0, width: 260, height: 96},
-      {x: 0, y: 0, width: 260, height: 64},
+      { x: 0, y: 0, width: 260, height: 96 },
+      { x: 0, y: 0, width: 260, height: 64 },
     ]);
   });
 
@@ -39,12 +41,14 @@ describe("same-fixture algorithm comparisons", () => {
     expect(comparison.inputKind).toBe("packing");
     expect(comparison.primaryValues).toEqual([330, 270]);
     expect(comparison.geometryRows.find((row) => row.id === "filler")?.values).toEqual([
-      {x: 220, y: 230, width: 100, height: 100},
-      {x: 110, y: 70, width: 100, height: 100},
+      { x: 220, y: 230, width: 100, height: 100 },
+      { x: 110, y: 70, width: 100, height: 100 },
     ]);
   });
 
   test("rejects unknown comparison ids", () => {
-    expect(() => getAlgorithmComparisonDefinition("missing" as never)).toThrow("unknown algorithm comparison: missing");
+    expect(() => getAlgorithmComparisonDefinition("missing" as never)).toThrow(
+      "unknown algorithm comparison: missing",
+    );
   });
 });

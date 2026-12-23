@@ -1,7 +1,7 @@
-import type {BuildingVertex} from "../lib/building-model";
-import type {SiteMesh} from "../lib/parcel-site";
+import type { BuildingVertex } from "../lib/building-model";
+import type { SiteMesh } from "../lib/parcel-site";
 
-export type SiteObject = SiteMesh & {name: string};
+export type SiteObject = SiteMesh & { name: string };
 
 export function objWriter() {
   const lines = ["# Worldgen parcels and Layout Lab building shells, metres, Y up"];
@@ -13,7 +13,7 @@ export function objWriter() {
         lines.push(`v ${vertex.join(" ")}`);
       }
       for (const face of faces) {
-        lines.push(`f ${face.map(i => offset + i).join(" ")}`);
+        lines.push(`f ${face.map((i) => offset + i).join(" ")}`);
       }
       offset += vertices.length;
     },
@@ -34,7 +34,7 @@ export function parseSiteObj(text: string) {
     }
     if (record === "o" && fields.length === 1 && !objects.has(fields[0])) {
       offset += object?.vertices.length ?? 0;
-      object = {name: fields[0], vertices: [], faces: []};
+      object = { name: fields[0], vertices: [], faces: [] };
       objects.set(object.name, object);
       continue;
     }
@@ -46,9 +46,9 @@ export function parseSiteObj(text: string) {
       }
     }
     if (object && record === "f" && fields.length >= 3) {
-      const face = fields.map(field => Number(field) - offset);
+      const face = fields.map((field) => Number(field) - offset);
       const vertexCount = object.vertices.length;
-      if (face.every(i => Number.isSafeInteger(i) && i >= 0 && i < vertexCount)) {
+      if (face.every((i) => Number.isSafeInteger(i) && i >= 0 && i < vertexCount)) {
         object.faces.push(face);
         continue;
       }
@@ -58,7 +58,11 @@ export function parseSiteObj(text: string) {
   return objects;
 }
 
-export function replaceSiteObjects(objects: ReadonlyMap<string, SiteObject>, prefix: string, addReplacement: (output: ReturnType<typeof objWriter>) => void) {
+export function replaceSiteObjects(
+  objects: ReadonlyMap<string, SiteObject>,
+  prefix: string,
+  addReplacement: (output: ReturnType<typeof objWriter>) => void,
+) {
   const output = objWriter();
   let replaced = false;
   for (const [name, mesh] of objects) {

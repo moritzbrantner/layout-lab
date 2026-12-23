@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   experimentUrlSchemas,
   normalizeExperimentUrlValue,
@@ -30,7 +30,7 @@ describe("experiment URL state", () => {
       "?utm=docs&flex.gap=20&grid.columns=5&grid.gap=22",
       "grid",
       schema,
-      {columns: "4", gap: "14", dense: "1"},
+      { columns: "4", gap: "14", dense: "1" },
     );
 
     const params = new URLSearchParams(search);
@@ -41,36 +41,46 @@ describe("experiment URL state", () => {
     expect(params.get("grid.dense")).toBe("1");
   });
 
-  test("normalizes boolean aliases and rejects values outside the declared slider step", () => {
+  test("normalizes boolean aliases and rejects values outside the declared range", () => {
     const flex = experimentUrlSchemas.flex!;
     const grow = flex.find((control) => control.key === "grow")!;
     const gap = flex.find((control) => control.key === "gap")!;
 
     expect(normalizeExperimentUrlValue(grow, "true")).toBe("1");
     expect(normalizeExperimentUrlValue(grow, "false")).toBe("0");
-    expect(normalizeExperimentUrlValue(gap, "12.5")).toBeUndefined();
+    expect(normalizeExperimentUrlValue(gap, "12.5")).toBe("12.5");
     expect(normalizeExperimentUrlValue(gap, "41")).toBeUndefined();
   });
 
-  test("accepts fractional controls on their exact declared step", () => {
+  test("accepts every exact value a person can type, whole numbers where the control needs them", () => {
     const schema = experimentUrlSchemas.positioning!;
     const scale = schema.find((control) => control.key === "scale")!;
 
     expect(normalizeExperimentUrlValue(scale, "1.15")).toBe("1.15");
-    expect(normalizeExperimentUrlValue(scale, "1.17")).toBeUndefined();
+    expect(normalizeExperimentUrlValue(scale, "1.17")).toBe("1.17");
+    expect(normalizeExperimentUrlValue(scale, "1.51")).toBeUndefined();
+
+    const columns = experimentUrlSchemas.grid!.find((control) => control.key === "columns")!;
+    expect(normalizeExperimentUrlValue(columns, "4")).toBe("4");
+    expect(normalizeExperimentUrlValue(columns, "4.5")).toBeUndefined();
   });
 
   test("persists algorithm, comparison, and shared explorer dimensions", () => {
     const schema = experimentUrlSchemas["algorithm-pipeline"]!;
-    const search = writeExperimentUrlState(
-      "?utm=lab",
-      "algorithm-pipeline",
-      schema,
-      {width: "640", gap: "20", algorithm: "graph-force", comparison: "packing"},
-    );
+    const search = writeExperimentUrlState("?utm=lab", "algorithm-pipeline", schema, {
+      width: "640",
+      gap: "20",
+      algorithm: "graph-force",
+      comparison: "packing",
+    });
     const state = readExperimentUrlState(search, "algorithm-pipeline", schema);
 
-    expect(state).toEqual({width: "640", gap: "20", algorithm: "graph-force", comparison: "packing"});
+    expect(state).toEqual({
+      width: "640",
+      gap: "20",
+      algorithm: "graph-force",
+      comparison: "packing",
+    });
     expect(new URLSearchParams(search).get("utm")).toBe("lab");
   });
 
@@ -79,10 +89,14 @@ describe("experiment URL state", () => {
     const algorithm = schema.find((control) => control.key === "algorithm")!;
     const comparison = schema.find((control) => control.key === "comparison")!;
 
-    expect(normalizeExperimentUrlValue(algorithm, "constraint-cassowary")).toBe("constraint-cassowary");
+    expect(normalizeExperimentUrlValue(algorithm, "constraint-cassowary")).toBe(
+      "constraint-cassowary",
+    );
     expect(normalizeExperimentUrlValue(algorithm, "line-greedy")).toBe("line-greedy");
     expect(normalizeExperimentUrlValue(algorithm, "line-knuth-plass")).toBe("line-knuth-plass");
-    expect(normalizeExperimentUrlValue(algorithm, "packing-shortest-column")).toBe("packing-shortest-column");
+    expect(normalizeExperimentUrlValue(algorithm, "packing-shortest-column")).toBe(
+      "packing-shortest-column",
+    );
     expect(normalizeExperimentUrlValue(algorithm, "packing-first-fit")).toBe("packing-first-fit");
     expect(normalizeExperimentUrlValue(algorithm, "tree-tidy")).toBe("tree-tidy");
     expect(normalizeExperimentUrlValue(algorithm, "dag-sugiyama")).toBe("dag-sugiyama");

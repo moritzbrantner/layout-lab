@@ -93,14 +93,17 @@ function findLocation(
   parentId: WorkbenchParentId = "layout",
 ): WorkbenchItemLocation | null {
   for (const [index, item] of items.entries()) {
-    if (item.id === id) return {parentId, index, item};
+    if (item.id === id) return { parentId, index, item };
     const nested = findLocation(item.children, id, item.id);
     if (nested) return nested;
   }
   return null;
 }
 
-export function findWorkbenchItem(items: WorkbenchItem[], id: WorkbenchItemId): WorkbenchItem | null {
+export function findWorkbenchItem(
+  items: WorkbenchItem[],
+  id: WorkbenchItemId,
+): WorkbenchItem | null {
   return findLocation(items, id)?.item ?? null;
 }
 
@@ -112,7 +115,7 @@ function updateItems(
   return items.map((item) => {
     if (item.id === id) return update(item);
     const children = updateItems(item.children, id, update);
-    return children === item.children ? item : {...item, children};
+    return children === item.children ? item : { ...item, children };
   });
 }
 
@@ -132,17 +135,17 @@ function insertItem(
     if (item.id === parentId) {
       const children = [...item.children];
       children.splice(Math.max(0, Math.min(index, children.length)), 0, itemToInsert);
-      return {...item, children};
+      return { ...item, children };
     }
     const children = insertItem(item.children, parentId, index, itemToInsert);
-    return children === item.children ? item : {...item, children};
+    return children === item.children ? item : { ...item, children };
   });
 }
 
 function removeItem(
   items: WorkbenchItem[],
   id: WorkbenchItemId,
-): {items: WorkbenchItem[]; removed: WorkbenchItem | null} {
+): { items: WorkbenchItem[]; removed: WorkbenchItem | null } {
   for (const [index, item] of items.entries()) {
     if (item.id === id) {
       return {
@@ -154,12 +157,12 @@ function removeItem(
     const nested = removeItem(item.children, id);
     if (nested.removed) {
       const next = [...items];
-      next[index] = {...item, children: nested.items};
-      return {items: next, removed: nested.removed};
+      next[index] = { ...item, children: nested.items };
+      return { items: next, removed: nested.removed };
     }
   }
 
-  return {items, removed: null};
+  return { items, removed: null };
 }
 
 function containsItem(item: WorkbenchItem, id: WorkbenchItemId): boolean {
@@ -171,10 +174,13 @@ function childCount(state: WorkbenchState, parentId: WorkbenchParentId): number 
   return findWorkbenchItem(state.items, parentId)?.children.length ?? 0;
 }
 
-function mapTree(items: WorkbenchItem[], update: (item: WorkbenchItem) => WorkbenchItem): WorkbenchItem[] {
+function mapTree(
+  items: WorkbenchItem[],
+  update: (item: WorkbenchItem) => WorkbenchItem,
+): WorkbenchItem[] {
   return items.map((item) => {
     const updated = update(item);
-    return {...updated, children: mapTree(updated.children, update)};
+    return { ...updated, children: mapTree(updated.children, update) };
   });
 }
 
@@ -195,18 +201,23 @@ export function createWorkbenchState(): WorkbenchState {
   };
 }
 
-export function applyWorkbenchPreset(preset: WorkbenchPreset, view: WorkbenchViewMode = "2d"): WorkbenchState {
+export function applyWorkbenchPreset(
+  preset: WorkbenchPreset,
+  view: WorkbenchViewMode = "2d",
+): WorkbenchState {
   const state = createWorkbenchState();
   state.view = view;
 
   if (preset === "dominant-b") {
-    state.items = mapTree(state.items, (item) => item.id === "B" ? {...item, grow: 5, basis: 132} : item);
+    state.items = mapTree(state.items, (item) =>
+      item.id === "B" ? { ...item, grow: 5, basis: 132 } : item,
+    );
   }
 
   if (preset === "max-clamp") {
     state.items = mapTree(state.items, (item) => {
-      if (item.id === "B") return {...item, grow: 8, basis: 132, maxWidth: 184};
-      if (item.id === "C") return {...item, grow: 2};
+      if (item.id === "B") return { ...item, grow: 8, basis: 132, maxWidth: 184 };
+      if (item.id === "C") return { ...item, grow: 2 };
       return item;
     });
   }
@@ -214,7 +225,10 @@ export function applyWorkbenchPreset(preset: WorkbenchPreset, view: WorkbenchVie
   return state;
 }
 
-export function addWorkbenchChild(state: WorkbenchState, parentId: WorkbenchParentId): WorkbenchState {
+export function addWorkbenchChild(
+  state: WorkbenchState,
+  parentId: WorkbenchParentId,
+): WorkbenchState {
   if (parentId !== "layout" && !findWorkbenchItem(state.items, parentId)) return state;
 
   const id = itemIdForOrdinal(state.nextItemOrdinal);
@@ -231,7 +245,7 @@ export function addWorkbenchItem(state: WorkbenchState): WorkbenchState {
 
 export function removeWorkbenchItem(state: WorkbenchState, id: WorkbenchItemId): WorkbenchState {
   const result = removeItem(state.items, id);
-  return result.removed ? {...state, items: result.items} : state;
+  return result.removed ? { ...state, items: result.items } : state;
 }
 
 export function moveWorkbenchNode(
@@ -245,7 +259,8 @@ export function moveWorkbenchNode(
   const source = findLocation(state.items, id);
   if (!source) return state;
 
-  const targetParent = targetParentId === "layout" ? null : findWorkbenchItem(state.items, targetParentId);
+  const targetParent =
+    targetParentId === "layout" ? null : findWorkbenchItem(state.items, targetParentId);
   if (targetParentId !== "layout" && !targetParent) return state;
   if (targetParent && containsItem(source.item, targetParent.id)) return state;
 
@@ -255,7 +270,7 @@ export function moveWorkbenchNode(
   const removed = removeItem(state.items, id);
   if (!removed.removed) return state;
 
-  const stateAfterRemoval = {...state, items: removed.items};
+  const stateAfterRemoval = { ...state, items: removed.items };
   const maxIndex = childCount(stateAfterRemoval, targetParentId);
   const boundedIndex = Math.max(0, Math.min(insertionIndex, maxIndex));
 
@@ -287,7 +302,7 @@ export function updateWorkbenchItem(
   if (!findWorkbenchItem(state.items, id)) return state;
   return {
     ...state,
-    items: updateItems(state.items, id, (item) => ({...item, ...patch})),
+    items: updateItems(state.items, id, (item) => ({ ...item, ...patch })),
   };
 }
 

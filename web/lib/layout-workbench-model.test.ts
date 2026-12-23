@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   addWorkbenchChild,
   addWorkbenchItem,
@@ -28,7 +28,9 @@ describe("layout workbench model", () => {
 
     expect(itemB?.grow).toBe(5);
     expect(itemB?.basis).toBe(132);
-    expect(state.items.filter((item) => item.id !== "B").every((item) => item.grow === 1)).toBe(true);
+    expect(state.items.filter((item) => item.id !== "B").every((item) => item.grow === 1)).toBe(
+      true,
+    );
   });
 
   test("max-clamp preset demonstrates flex growth constrained by max-width", () => {
@@ -36,14 +38,18 @@ describe("layout workbench model", () => {
     const itemB = findWorkbenchItem(state.items, "B");
 
     expect(state.view).toBe("3d");
-    expect(itemB).toMatchObject({grow: 8, maxWidth: 184});
+    expect(itemB).toMatchObject({ grow: 8, maxWidth: 184 });
   });
 
   test("item updates preserve nested identity and sibling values", () => {
     const nested = addWorkbenchChild(createWorkbenchState(), "B");
-    const next = updateWorkbenchItem(nested, "E", {grow: 4, depth: 96, visible: false});
+    const next = updateWorkbenchItem(nested, "E", { grow: 4, depth: 96, visible: false });
 
-    expect(findWorkbenchItem(next.items, "E")).toMatchObject({grow: 4, depth: 96, visible: false});
+    expect(findWorkbenchItem(next.items, "E")).toMatchObject({
+      grow: 4,
+      depth: 96,
+      visible: false,
+    });
     expect(findWorkbenchItem(next.items, "B")?.grow).toBe(1);
     expect(findWorkbenchItem(next.items, "C")).toEqual(findWorkbenchItem(nested.items, "C"));
   });
@@ -55,7 +61,7 @@ describe("layout workbench model", () => {
     const next = addWorkbenchChild(withoutAdded, "B");
 
     expect(itemB?.children).toHaveLength(1);
-    expect(itemB?.children[0]).toMatchObject({id: "E", name: "Object E", visible: true});
+    expect(itemB?.children[0]).toMatchObject({ id: "E", name: "Object E", visible: true });
     expect(findWorkbenchItem(withoutAdded.items, "E")).toBeNull();
     expect(findWorkbenchItem(next.items, "F")?.name).toBe("Object F");
   });
@@ -78,7 +84,10 @@ describe("layout workbench model", () => {
     const moved = moveWorkbenchNode(state, "D", "B", 1);
 
     expect(moved.items.map((item) => item.id)).toEqual(["A", "B", "C"]);
-    expect(findWorkbenchItem(moved.items, "B")?.children.map((item) => item.id)).toEqual(["E", "D"]);
+    expect(findWorkbenchItem(moved.items, "B")?.children.map((item) => item.id)).toEqual([
+      "E",
+      "D",
+    ]);
   });
 
   test("drag move cannot move a parent inside its own descendant", () => {
@@ -92,12 +101,15 @@ describe("layout workbench model", () => {
     const state = addWorkbenchChild(addWorkbenchChild(createWorkbenchState(), "B"), "B");
     const moved = moveWorkbenchItem(state, "F", "up");
 
-    expect(findWorkbenchItem(moved.items, "B")?.children.map((item) => item.id)).toEqual(["F", "E"]);
+    expect(findWorkbenchItem(moved.items, "B")?.children.map((item) => item.id)).toEqual([
+      "F",
+      "E",
+    ]);
   });
 
   test("hidden parents hide their subtree from the flattened visible geometry list", () => {
     const nested = addWorkbenchChild(createWorkbenchState(), "B");
-    const hidden = updateWorkbenchItem(nested, "B", {visible: false});
+    const hidden = updateWorkbenchItem(nested, "B", { visible: false });
 
     expect(visibleWorkbenchItems(hidden.items).map((item) => item.id)).toEqual(["A", "C", "D"]);
   });

@@ -1,5 +1,9 @@
-import {buildFlexAlgorithmPipeline, buildGridAlgorithmPipeline, type AlgorithmScenario} from "./algorithm-pipeline";
-import type {FlexItemInput, GridSpanContribution, GridTrackInput} from "./layout-analysis";
+import {
+  buildFlexAlgorithmPipeline,
+  buildGridAlgorithmPipeline,
+  type AlgorithmScenario,
+} from "./algorithm-pipeline";
+import type { FlexItemInput, GridSpanContribution, GridTrackInput } from "./layout-analysis";
 
 export type AlgorithmCorpusCase = {
   id: string;
@@ -12,7 +16,9 @@ export type AlgorithmCorpusCase = {
 };
 
 function geometryMatches(actual: readonly string[], expected: readonly string[]) {
-  return actual.length === expected.length && actual.every((value, index) => value === expected[index]);
+  return (
+    actual.length === expected.length && actual.every((value, index) => value === expected[index])
+  );
 }
 
 function flexCase(
@@ -22,8 +28,8 @@ function flexCase(
     items: readonly FlexItemInput[];
   },
 ): AlgorithmCorpusCase {
-  const {innerSize, gapSize, items, ...metadata} = definition;
-  const actualGeometry = buildFlexAlgorithmPipeline({innerSize, gapSize, items}).finalGeometry;
+  const { innerSize, gapSize, items, ...metadata } = definition;
+  const actualGeometry = buildFlexAlgorithmPipeline({ innerSize, gapSize, items }).finalGeometry;
   return {
     ...metadata,
     actualGeometry,
@@ -39,8 +45,13 @@ function gridCase(
     contributions?: readonly GridSpanContribution[];
   },
 ): AlgorithmCorpusCase {
-  const {innerSize, gapSize, tracks, contributions = [], ...metadata} = definition;
-  const actualGeometry = buildGridAlgorithmPipeline({innerSize, gapSize, tracks, contributions}).finalGeometry;
+  const { innerSize, gapSize, tracks, contributions = [], ...metadata } = definition;
+  const actualGeometry = buildGridAlgorithmPipeline({
+    innerSize,
+    gapSize,
+    tracks,
+    contributions,
+  }).finalGeometry;
   return {
     ...metadata,
     actualGeometry,
@@ -57,8 +68,8 @@ export const algorithmCorpusCases: readonly AlgorithmCorpusCase[] = [
     innerSize: 360,
     gapSize: 10,
     items: [
-      {label: "A", basis: 100, grow: 1, shrink: 1, minSize: 0, maxSize: 300},
-      {label: "B", basis: 100, grow: 1, shrink: 1, minSize: 0, maxSize: 300},
+      { label: "A", basis: 100, grow: 1, shrink: 1, minSize: 0, maxSize: 300 },
+      { label: "B", basis: 100, grow: 1, shrink: 1, minSize: 0, maxSize: 300 },
     ],
     expectedGeometry: ["A: 175px", "B: 175px"],
   }),
@@ -70,8 +81,8 @@ export const algorithmCorpusCases: readonly AlgorithmCorpusCase[] = [
     innerSize: 250,
     gapSize: 10,
     items: [
-      {label: "A", basis: 160, grow: 0, shrink: 1, minSize: 150, maxSize: 300},
-      {label: "B", basis: 160, grow: 0, shrink: 1, minSize: 80, maxSize: 300},
+      { label: "A", basis: 160, grow: 0, shrink: 1, minSize: 150, maxSize: 300 },
+      { label: "B", basis: 160, grow: 0, shrink: 1, minSize: 80, maxSize: 300 },
     ],
     expectedGeometry: ["A: 150px", "B: 90px"],
   }),
@@ -79,12 +90,13 @@ export const algorithmCorpusCases: readonly AlgorithmCorpusCase[] = [
     id: "grid-minimum-freeze",
     scenario: "grid",
     title: "Track minimum beats the common fraction",
-    purpose: "A cannot shrink to the initial 1fr size, so it freezes at its minimum before B is recalculated.",
+    purpose:
+      "A cannot shrink to the initial 1fr size, so it freezes at its minimum before B is recalculated.",
     innerSize: 300,
     gapSize: 10,
     tracks: [
-      {label: "A", minSize: 180, fr: 1},
-      {label: "B", minSize: 50, fr: 1},
+      { label: "A", minSize: 180, fr: 1 },
+      { label: "B", minSize: 50, fr: 1 },
     ],
     expectedGeometry: ["A: 180px", "B: 110px"],
   }),
@@ -92,16 +104,15 @@ export const algorithmCorpusCases: readonly AlgorithmCorpusCase[] = [
     id: "grid-spanning-minimum",
     scenario: "grid",
     title: "Spanning minimum grows both bases",
-    purpose: "A two-track minimum contribution grows both bases before the flexible fraction is resolved.",
+    purpose:
+      "A two-track minimum contribution grows both bases before the flexible fraction is resolved.",
     innerSize: 300,
     gapSize: 10,
     tracks: [
-      {label: "A", minSize: 80, fr: 1},
-      {label: "B", minSize: 80, fr: 1},
+      { label: "A", minSize: 80, fr: 1 },
+      { label: "B", minSize: 80, fr: 1 },
     ],
-    contributions: [
-      {label: "span A+B", start: 0, span: 2, minSize: 300},
-    ],
+    contributions: [{ label: "span A+B", start: 0, span: 2, minSize: 300 }],
     expectedGeometry: ["A: 145px", "B: 145px"],
   }),
 ];

@@ -1,10 +1,13 @@
-import type {BrowserLayoutGeometry, GeometryComparison} from "./browser-layout-adapter";
+import type { BrowserLayoutGeometry, GeometryComparison } from "./browser-layout-adapter";
 import {
   compareLayoutDifferentialFixture,
   engineGeometryForDifferentialFixture,
   type LayoutDifferentialFixture,
 } from "./layout-differential-corpus";
-import type {DifferentialBrowserEngine, GeneratedLayoutCase} from "./layout-differential-generated";
+import type {
+  DifferentialBrowserEngine,
+  GeneratedLayoutCase,
+} from "./layout-differential-generated";
 
 export const BROWSER_CONFORMANCE_EVIDENCE_VERSION = "layout-browser-evidence-v1";
 
@@ -45,12 +48,12 @@ export type BrowserConformanceEvidence = {
 };
 
 export function corpusReplay(fixture: LayoutDifferentialFixture): BrowserConformanceReplay {
-  return {type: "corpus", fixtureId: fixture.id, input: fixture.input};
+  return { type: "corpus", fixtureId: fixture.id, input: fixture.input };
 }
 
 export function generatedReplay(
   layoutCase: GeneratedLayoutCase,
-  options: {originalReplayKey?: string; minimizationAttempts?: number} = {},
+  options: { originalReplayKey?: string; minimizationAttempts?: number } = {},
 ): BrowserConformanceReplay {
   return {
     type: "generated",
@@ -59,7 +62,9 @@ export function generatedReplay(
   };
 }
 
-function collectMismatches(comparisons: readonly GeometryComparison[]): BrowserConformanceMismatch[] {
+function collectMismatches(
+  comparisons: readonly GeometryComparison[],
+): BrowserConformanceMismatch[] {
   const mismatches: BrowserConformanceMismatch[] = [];
   comparisons.forEach((comparison) => {
     if (comparison.matches) return;
@@ -73,15 +78,17 @@ function collectMismatches(comparisons: readonly GeometryComparison[]): BrowserC
       });
       return;
     }
-    comparison.fields.filter((field) => !field.matches).forEach((field) => {
-      mismatches.push({
-        id: comparison.id,
-        field: field.field,
-        engine: field.engine,
-        browser: field.browser,
-        delta: field.delta,
+    comparison.fields
+      .filter((field) => !field.matches)
+      .forEach((field) => {
+        mismatches.push({
+          id: comparison.id,
+          field: field.field,
+          engine: field.engine,
+          browser: field.browser,
+          delta: field.delta,
+        });
       });
-    });
   });
   return mismatches;
 }
@@ -103,15 +110,21 @@ export function createBrowserConformanceEvidence({
 }: {
   fixture: LayoutDifferentialFixture;
   replay: BrowserConformanceReplay;
-  browser: {engine: DifferentialBrowserEngine; version: string};
+  browser: { engine: DifferentialBrowserEngine; version: string };
   browserGeometry: readonly BrowserLayoutGeometry[];
 }): BrowserConformanceEvidence {
-  if (!browser.version.trim()) throw new Error("browser conformance evidence requires a browser version");
-  const sortedBrowserGeometry = [...browserGeometry].sort((left, right) => left.id.localeCompare(right.id));
-  const engineGeometry = [...engineGeometryForDifferentialFixture(fixture)].sort((left, right) => left.id.localeCompare(right.id));
+  if (!browser.version.trim())
+    throw new Error("browser conformance evidence requires a browser version");
+  const sortedBrowserGeometry = [...browserGeometry].sort((left, right) =>
+    left.id.localeCompare(right.id),
+  );
+  const engineGeometry = [...engineGeometryForDifferentialFixture(fixture)].sort((left, right) =>
+    left.id.localeCompare(right.id),
+  );
   const comparisons = compareLayoutDifferentialFixture(fixture, sortedBrowserGeometry);
   const mismatches = collectMismatches(comparisons);
-  if (mismatches.length === 0) throw new Error(`${fixture.id}: cannot create browser evidence without a mismatch`);
+  if (mismatches.length === 0)
+    throw new Error(`${fixture.id}: cannot create browser evidence without a mismatch`);
 
   const withoutFingerprint = {
     schemaVersion: BROWSER_CONFORMANCE_EVIDENCE_VERSION,
@@ -123,5 +136,5 @@ export function createBrowserConformanceEvidence({
     browserGeometry: sortedBrowserGeometry,
     mismatches,
   } as const;
-  return {...withoutFingerprint, fingerprint: fnv1a(JSON.stringify(withoutFingerprint))};
+  return { ...withoutFingerprint, fingerprint: fnv1a(JSON.stringify(withoutFingerprint)) };
 }

@@ -1,44 +1,25 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { showcaseThemeScript } from "@moritzbrantner/ui/server";
+import { SiteFrame } from "@/components/site-frame";
 import "./globals.css";
-import "./workbench.css";
-import "./workbench-inline.css";
-import "./editor-pages.css";
-import "./website.css";
-import "./grid-3d.css";
-import "./grid-3d-controls.css";
-import "./grid-3d-three.css";
-import "./sizing.css";
-import "./sizing-depth.css";
-import "./flow-formatting.css";
-import "./positioning-boundaries.css";
-import "./aspect-overflow.css";
-import "./logical-writing-modes.css";
-import "./container-queries-containment.css";
-import "./algorithm-pipeline.css";
-import "./algorithm-evidence.css";
-import "./layout-tree.css";
-import "./browser-engine-comparison.css";
-import "./algorithm-zoo.css";
-import "./layout-invalidation.css";
-import "./layout-workload.css";
-import "./incremental-relayout-lesson.css";
-import "./layout-complexity.css";
-import "./grid-depth.css";
-import "./three-d-depth.css";
-import "./compositing-depth.css";
-import "./compositing-observations.css";
-import "./paint-order-visualization.css";
-import "./visual-fixtures.css";
+import "./stages.css";
 
 export const metadata: Metadata = {
-  title: "layout-lab",
-  description: "Interactive experiments for CSS layout, geometry, sizing algorithms, and 2D/3D transforms.",
+  title: { default: "Layout Lab", template: "%s | Layout Lab" },
+  description:
+    "Interactive experiments with flexbox, grid, sizing, positioning, 3D transforms and layout algorithms.",
 };
 
-export default function RootLayout({children}: Readonly<{children: React.ReactNode}>) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: showcaseThemeScript }} />
+      </head>
+      <body>
+        <SiteFrame>{children}</SiteFrame>
+      </body>
     </html>
   );
 }

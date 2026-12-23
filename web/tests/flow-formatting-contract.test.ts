@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {readFileSync} from "node:fs";
-import {join} from "node:path";
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 describe("flow formatting presentation contract", () => {
   test("keeps the dedicated stylesheet and route selector in place", () => {

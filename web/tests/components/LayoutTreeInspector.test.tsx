@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {LayoutTreeInspector} from "../../components/LayoutTreeInspector";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LayoutTreeInspector } from "../../components/LayoutTreeInspector";
 
 describe("LayoutTreeInspector", () => {
   test("shows the DOM-independent flex tree and adapter boundary", () => {
@@ -36,8 +36,12 @@ describe("LayoutTreeInspector", () => {
     expect(flexMarkup).toContain("2D Canvas resolved-box view");
     expect(flexMarkup).toContain("layout authority stays in the engine");
     expect(flexMarkup).toContain('data-layout-canvas-root="root"');
-    expect(flexMarkup).toContain('aria-label="Flex engine geometry: Flex engine root with 3 direct children"');
-    expect(gridMarkup).toContain('aria-label="Grid engine geometry: Grid engine root with 2 direct children"');
+    expect(flexMarkup).toContain(
+      'aria-label="Flex engine geometry: Flex engine root with 3 direct children"',
+    );
+    expect(gridMarkup).toContain(
+      'aria-label="Grid engine geometry: Grid engine root with 2 direct children"',
+    );
     expect(gridMarkup).toContain("no DOM measurement");
   });
 

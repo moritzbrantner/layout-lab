@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {FlexAutomaticMinimumExperiment} from "../../components/FlexAutomaticMinimumExperiment";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { FlexAutomaticMinimumExperiment } from "../../components/FlexAutomaticMinimumExperiment";
 
 describe("FlexAutomaticMinimumExperiment", () => {
   test("exposes the automatic-minimum comparison as a dedicated experiment", () => {

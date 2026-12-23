@@ -1,23 +1,15 @@
 "use client";
 
-import {useEffect, useRef} from "react";
-import {createLayoutCanvasScene} from "@/lib/layout-canvas-renderer";
-import type {LayoutBox} from "@/lib/layout-geometry";
+import { useEffect, useRef } from "react";
+import { useShowcaseTheme } from "@moritzbrantner/ui/shell";
+import { createLayoutCanvasScene } from "@/lib/layout-canvas-renderer";
+import type { LayoutBox } from "@/lib/layout-geometry";
 
 const VIEWPORT_HEIGHT = 260;
 const FALLBACK_WIDTH = 720;
 
-function readColor(style: CSSStyleDeclaration, name: string, fallback: string) {
-  return style.getPropertyValue(name).trim() || fallback;
-}
-
-export function LayoutCanvasRenderer({
-  root,
-  title,
-}: {
-  root: LayoutBox;
-  title: string;
-}) {
+export function LayoutCanvasRenderer({ root, title }: { root: LayoutBox; title: string }) {
+  const theme = useShowcaseTheme();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -38,21 +30,12 @@ export function LayoutCanvasRenderer({
       context.clearRect(0, 0, cssWidth, cssHeight);
 
       const style = getComputedStyle(canvas);
-      const background = readColor(style, "--bg", "#0b0d12");
-      const panel = readColor(style, "--panel", "#121722");
-      const line = readColor(style, "--line", "#2a3140");
-      const text = readColor(style, "--text", "#f4f6fb");
-      const muted = readColor(style, "--muted", "#aab3c4");
-      const palette = [
-        readColor(style, "--series-a", "#84d3b0"),
-        readColor(style, "--series-b", "#8eb9ff"),
-        readColor(style, "--series-c", "#e5b47a"),
-        readColor(style, "--series-d", "#c9a0ff"),
-        readColor(style, "--series-e", "#f08eaa"),
-      ];
-
-      context.fillStyle = background;
-      context.fillRect(0, 0, cssWidth, cssHeight);
+      const color = (name: string) => style.getPropertyValue(name).trim();
+      const panel = color("--muted");
+      const line = color("--border");
+      const text = color("--foreground");
+      const muted = color("--muted-foreground");
+      const palette = ["a", "b", "c", "d", "e"].map((series) => color(`--series-${series}`));
 
       const scene = createLayoutCanvasScene(root, {
         width: cssWidth,
@@ -61,14 +44,14 @@ export function LayoutCanvasRenderer({
       });
 
       scene.commands.forEach((command, index) => {
-        const color = command.depth === 0 ? muted : palette[(index - 1) % palette.length]!;
-        const {x, y, width, height} = command.rect;
+        const stroke = command.depth === 0 ? muted : palette[(index - 1) % palette.length]!;
+        const { x, y, width, height } = command.rect;
 
         context.globalAlpha = command.depth === 0 ? 0.25 : 0.16;
-        context.fillStyle = command.depth === 0 ? panel : color;
+        context.fillStyle = command.depth === 0 ? panel : stroke;
         context.fillRect(x, y, width, height);
         context.globalAlpha = 1;
-        context.strokeStyle = command.depth === 0 ? line : color;
+        context.strokeStyle = command.depth === 0 ? line : stroke;
         context.lineWidth = command.depth === 0 ? 1 : 2;
         context.strokeRect(x, y, width, height);
 
@@ -91,33 +74,15 @@ export function LayoutCanvasRenderer({
     const observer = new ResizeObserver(draw);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [root]);
+  }, [root, theme]);
 
   return (
-    <section className="layout-canvas-renderer" aria-labelledby="layout-canvas-title">
-      <div className="layout-canvas-heading">
-        <div>
-          <div className="eyebrow">H6 renderer boundary</div>
-          <h4 id="layout-canvas-title">2D Canvas resolved-box view</h4>
-        </div>
-        <p>
-          Canvas consumes the same resolved <code>LayoutBox</code> tree as the geometry table. It only projects and paints geometry; layout authority stays in the engine.
-        </p>
-      </div>
-
-      <canvas
-        ref={canvasRef}
-        className="layout-canvas"
-        role="img"
-        aria-label={`${title}: ${root.label} with ${root.children.length} direct children`}
-        data-layout-canvas-root={root.id}
-      />
-
-      <div className="layout-canvas-evidence" aria-label="Canvas renderer evidence">
-        <span><strong>{root.id}</strong> authoritative root box</span>
-        <span><strong>responsive projection</strong> fit-to-viewport only</span>
-        <span><strong>no DOM measurement</strong> renderer reads resolved geometry</span>
-      </div>
-    </section>
+    <canvas
+      ref={canvasRef}
+      className="block h-64 w-full rounded-md border border-border"
+      role="img"
+      aria-label={`${title}: ${root.label} with ${root.children.length} direct children`}
+      data-layout-canvas-root={root.id}
+    />
   );
 }

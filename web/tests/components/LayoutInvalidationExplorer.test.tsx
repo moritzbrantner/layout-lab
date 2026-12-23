@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {LayoutInvalidationExplorer} from "../../components/LayoutInvalidationExplorer";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LayoutInvalidationExplorer } from "../../components/LayoutInvalidationExplorer";
 
 describe("LayoutInvalidationExplorer", () => {
   test("renders block invalidation, reuse, and actual traversal evidence", () => {

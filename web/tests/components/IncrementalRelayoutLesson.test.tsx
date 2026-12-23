@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {IncrementalRelayoutLesson} from "../../components/IncrementalRelayoutLesson";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { IncrementalRelayoutLesson } from "../../components/IncrementalRelayoutLesson";
 
 describe("IncrementalRelayoutLesson", () => {
   test("renders the explanation, controls, and the default leaf step", () => {

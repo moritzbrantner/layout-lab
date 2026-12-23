@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {FlowFormattingExperiment} from "../../components/FlowFormattingExperiment";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { FlowFormattingExperiment } from "../../components/FlowFormattingExperiment";
 
 describe("FlowFormattingExperiment", () => {
   test("exposes block margin collapse and inline fragmentation as one scoped experiment", () => {
@@ -18,6 +18,8 @@ describe("FlowFormattingExperiment", () => {
 
     expect(markup).toContain("two positive vertical sibling margins only");
     expect(markup).toContain("getClientRects()");
-    expect(markup).toContain("Inline line breaking, glyph measurement, and line-box construction stay browser-owned");
+    expect(markup).toContain(
+      "Inline line breaking, glyph measurement, and line-box construction stay browser-owned",
+    );
   });
 });

@@ -1,8 +1,27 @@
 "use client";
 
-import {PrecisionRange as RangeField} from "./PrecisionRange";
-import {CSSProperties, PointerEvent as ReactPointerEvent, RefObject, useEffect, useRef, useState} from "react";
-import {experiments} from "@/lib/experiments";
+import {
+  Controls,
+  Experiment,
+  Metric,
+  Metrics,
+  Result,
+  RuleList,
+  ToggleField,
+  Trace,
+  TraceHeading,
+  TraceNote,
+} from "./lab";
+import { PrecisionRange as RangeField } from "./PrecisionRange";
+import {
+  CSSProperties,
+  PointerEvent as ReactPointerEvent,
+  RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { experiments } from "@/lib/experiments";
 
 type PaintSnapshot = {
   topElement: string;
@@ -29,52 +48,19 @@ function round(value: number) {
   return Math.round(value * 10) / 10;
 }
 
-function ExperimentHeader({id}: {id: (typeof experiments)[number]["id"]}) {
-  const experiment = experiments.find((candidate) => candidate.id === id)!;
-  return (
-    <header className="experiment-header">
-      <div>
-        <div className="eyebrow">{experiment.area}</div>
-        <h2>{experiment.title}</h2>
-        <p>{experiment.summary}</p>
-      </div>
-      <div className="property-list" aria-label="CSS properties covered">
-        {experiment.properties.map((property) => <code key={property}>{property}</code>)}
-      </div>
-    </header>
-  );
-}
-
-function ToggleField({label, checked, onChange}: {label: string; checked: boolean; onChange: (value: boolean) => void}) {
-  return (
-    <label className="toggle-control">
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
-      <span>{label}</span>
-    </label>
-  );
-}
-
-function RuleList({rules}: {rules: readonly string[]}) {
-  return <pre className="rule-list" aria-label="Active CSS rules">{rules.join("\n")}</pre>;
-}
-
-function TraceMetric({label, value}: {label: string; value: string}) {
-  return (
-    <div className="trace-metric">
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
-  );
-}
-
 function usePaintSnapshot(
   refreshKey: string,
-): [RefObject<HTMLDivElement | null>, RefObject<HTMLDivElement | null>, RefObject<HTMLDivElement | null>, PaintSnapshot] {
+): [
+  RefObject<HTMLDivElement | null>,
+  RefObject<HTMLDivElement | null>,
+  RefObject<HTMLDivElement | null>,
+  PaintSnapshot,
+] {
   const stageRef = useRef<HTMLDivElement>(null);
   const aRef = useRef<HTMLDivElement>(null);
   const bRef = useRef<HTMLDivElement>(null);
   const [snapshot, setSnapshot] = useState<PaintSnapshot>({
-    topElement: "—",
+    topElement: "none",
     aZ: "auto",
     bZ: "auto",
     aTransform: "none",
@@ -89,7 +75,10 @@ function usePaintSnapshot(
 
     const frame = requestAnimationFrame(() => {
       const rect = stage.getBoundingClientRect();
-      const hit = document.elementFromPoint(rect.left + rect.width * 0.54, rect.top + rect.height * 0.5);
+      const hit = document.elementFromPoint(
+        rect.left + rect.width * 0.54,
+        rect.top + rect.height * 0.5,
+      );
       const paintElement = hit?.closest<HTMLElement>("[data-paint-id]");
       const aStyle = getComputedStyle(a);
       const bStyle = getComputedStyle(b);
@@ -118,77 +107,110 @@ export function StackingContextExperiment() {
   const [stageRef, aRef, bRef, snapshot] = usePaintSnapshot(refreshKey);
 
   return (
-    <section className="experiment" id="stacking-contexts">
-      <ExperimentHeader id="stacking-contexts" />
-      <div className="experiment-grid">
-        <div className="controls-panel">
-          <RangeField integer label="context A z-index" value={aZ} min={-2} max={6} onChange={setAZ} />
-          <RangeField integer label="context B z-index" value={bZ} min={-2} max={6} onChange={setBZ} />
-          <RangeField integer label="A child z-index" value={childZ} min={0} max={999} step={111} onChange={setChildZ} />
-          <ToggleField label="transform context A" checked={transformA} onChange={setTransformA} />
-          <ToggleField label="transform context B" checked={transformB} onChange={setTransformB} />
-          <RuleList rules={[
+    <Experiment id="stacking-contexts">
+      <Result>
+        <div ref={stageRef} className="demo-stage stacking-stage">
+          <div
+            ref={aRef}
+            className="stacking-context stacking-context-a"
+            style={{ zIndex: aZ, transform: transformA ? "translateZ(0)" : undefined }}
+            data-paint-id="context A"
+          >
+            <span>A context, z {aZ}</span>
+            <div className="stacking-child" style={{ zIndex: childZ }} data-paint-id="A child">
+              A child, z {childZ}
+            </div>
+          </div>
+          <div
+            ref={bRef}
+            className="stacking-context stacking-context-b"
+            style={{ zIndex: bZ, transform: transformB ? "translateZ(0)" : undefined }}
+            data-paint-id="context B"
+          >
+            <span>B context, z {bZ}</span>
+            <div className="stacking-badge" data-paint-id="B child">
+              B child
+            </div>
+          </div>
+          <div className="stacking-sample-point" aria-hidden="true">
+            <span>sample point</span>
+          </div>
+        </div>
+        <Trace>
+          <TraceHeading
+            title="Paint-order sample"
+            note="browser hit-test at the marked overlap point"
+            code={snapshot.topElement}
+          />
+          <Metrics>
+            <Metric label="top at overlap" value={snapshot.topElement} />
+            <Metric label="A computed z-index" value={snapshot.aZ} />
+            <Metric label="B computed z-index" value={snapshot.bZ} />
+            <Metric label="A child z-index" value={String(childZ)} />
+          </Metrics>
+          <div className="paint-evidence">
+            <div>
+              <span>A transform</span>
+              <code>{snapshot.aTransform}</code>
+            </div>
+            <div>
+              <span>B transform</span>
+              <code>{snapshot.bTransform}</code>
+            </div>
+          </div>
+          <TraceNote>
+            The high-z child cannot escape the stacking level of its parent context. Change the two
+            parent z-indices and watch the browser-reported top element at the overlap point; the
+            child’s `z-index: {childZ}` only orders content inside A.
+          </TraceNote>
+        </Trace>
+      </Result>
+      <Controls>
+        <RangeField
+          integer
+          label="context A z-index"
+          value={aZ}
+          min={-2}
+          max={6}
+          onChange={setAZ}
+        />
+        <RangeField
+          integer
+          label="context B z-index"
+          value={bZ}
+          min={-2}
+          max={6}
+          onChange={setBZ}
+        />
+        <RangeField
+          integer
+          label="A child z-index"
+          value={childZ}
+          min={0}
+          max={999}
+          step={111}
+          onChange={setChildZ}
+        />
+        <ToggleField label="transform context A" checked={transformA} onChange={setTransformA} />
+        <ToggleField label="transform context B" checked={transformB} onChange={setTransformB} />
+        <RuleList
+          rules={[
             `.A { position: absolute; z-index: ${aZ};${transformA ? " transform: translateZ(0);" : ""} }`,
             `.A-child { z-index: ${childZ}; }`,
             `.B { position: absolute; z-index: ${bZ};${transformB ? " transform: translateZ(0);" : ""} }`,
-          ]} />
-        </div>
-        <div>
-          <div ref={stageRef} className="demo-stage stacking-stage">
-            <div
-              ref={aRef}
-              className="stacking-context stacking-context-a"
-              style={{zIndex: aZ, transform: transformA ? "translateZ(0)" : undefined}}
-              data-paint-id="context A"
-            >
-              <span>A context · z {aZ}</span>
-              <div className="stacking-child" style={{zIndex: childZ}} data-paint-id="A child">
-                A child · z {childZ}
-              </div>
-            </div>
-            <div
-              ref={bRef}
-              className="stacking-context stacking-context-b"
-              style={{zIndex: bZ, transform: transformB ? "translateZ(0)" : undefined}}
-              data-paint-id="context B"
-            >
-              <span>B context · z {bZ}</span>
-              <div className="stacking-badge" data-paint-id="B child">B child</div>
-            </div>
-            <div className="stacking-sample-point" aria-hidden="true"><span>sample point</span></div>
-          </div>
-          <div className="trace-panel">
-            <div className="trace-heading">
-              <div>
-                <strong>Paint-order sample</strong>
-                <span>browser hit-test at the marked overlap point</span>
-              </div>
-              <code>{snapshot.topElement}</code>
-            </div>
-            <div className="trace-metrics">
-              <TraceMetric label="top at overlap" value={snapshot.topElement} />
-              <TraceMetric label="A computed z-index" value={snapshot.aZ} />
-              <TraceMetric label="B computed z-index" value={snapshot.bZ} />
-              <TraceMetric label="A child z-index" value={String(childZ)} />
-            </div>
-            <div className="paint-evidence">
-              <div><span>A transform</span><code>{snapshot.aTransform}</code></div>
-              <div><span>B transform</span><code>{snapshot.bTransform}</code></div>
-            </div>
-            <p className="trace-note">
-              The high-z child cannot escape the stacking level of its parent context. Change the two parent z-indices and watch the browser-reported top element at the overlap point; the child’s `z-index: {childZ}` only orders content inside A.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
+          ]}
+        />
+      </Controls>
+    </Experiment>
   );
 }
 
-function useTransformedRect(refreshKey: string): [RefObject<HTMLDivElement | null>, RefObject<HTMLDivElement | null>, RectSnapshot] {
+function useTransformedRect(
+  refreshKey: string,
+): [RefObject<HTMLDivElement | null>, RefObject<HTMLDivElement | null>, RectSnapshot] {
   const stageRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
-  const [rect, setRect] = useState<RectSnapshot>({left: 0, top: 0, width: 0, height: 0});
+  const [rect, setRect] = useState<RectSnapshot>({ left: 0, top: 0, width: 0, height: 0 });
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -223,7 +245,11 @@ export function HitTestingExperiment() {
   const [rotate, setRotate] = useState(32);
   const [scale, setScale] = useState(1);
   const [translateX, setTranslateX] = useState(30);
-  const [hit, setHit] = useState<HitSnapshot>({x: 0, y: 0, target: "tap or move inside the stage"});
+  const [hit, setHit] = useState<HitSnapshot>({
+    x: 0,
+    y: 0,
+    target: "tap or move inside the stage",
+  });
   const refreshKey = `${rotate}:${scale}:${translateX}`;
   const [stageRef, boxRef, rect] = useTransformedRect(refreshKey);
 
@@ -231,7 +257,9 @@ export function HitTestingExperiment() {
     const stage = stageRef.current;
     if (!stage) return;
     const stageRect = stage.getBoundingClientRect();
-    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-hit-id]");
+    const target = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>("[data-hit-id]");
     setHit({
       x: round(event.clientX - stageRect.left),
       y: round(event.clientY - stageRect.top),
@@ -244,69 +272,89 @@ export function HitTestingExperiment() {
   };
 
   return (
-    <section className="experiment" id="hit-testing">
-      <ExperimentHeader id="hit-testing" />
-      <div className="experiment-grid">
-        <div className="controls-panel">
-          <RangeField label="translateX" value={translateX} min={-80} max={100} step={5} unit="px" onChange={setTranslateX} />
-          <RangeField label="rotate" value={rotate} min={-70} max={70} unit="°" onChange={setRotate} />
-          <RangeField label="scale" value={scale} min={0.6} max={1.4} step={0.05} onChange={setScale} />
-          <RuleList rules={[
+    <Experiment id="hit-testing">
+      <Result>
+        <div
+          ref={stageRef}
+          className="demo-stage hit-test-stage"
+          onPointerMove={sample}
+          onPointerDown={sample}
+          data-hit-id="stage/background"
+        >
+          <div
+            className="bounding-rect-overlay"
+            style={{ left: rect.left, top: rect.top, width: rect.width, height: rect.height }}
+            aria-hidden="true"
+          >
+            <span>getBoundingClientRect()</span>
+          </div>
+          <div
+            ref={boxRef}
+            className="hit-test-box"
+            style={transformedStyle}
+            data-hit-id="transformed box"
+          >
+            <strong>painted box</strong>
+            <span>tap inside/outside the rotated shape</span>
+          </div>
+          {hit.x || hit.y ? (
+            <div className="hit-marker" style={{ left: hit.x, top: hit.y }} aria-hidden="true" />
+          ) : null}
+        </div>
+        <Trace>
+          <TraceHeading
+            title="Hit-test evidence"
+            note="visual transform vs axis-aligned bounding rectangle"
+            code={hit.target}
+          />
+          <Metrics>
+            <Metric label="sample X" value={`${hit.x}px`} />
+            <Metric label="sample Y" value={`${hit.y}px`} />
+            <Metric label="browser hit" value={hit.target} />
+            <Metric label="bounding rect" value={`${rect.width} × ${rect.height}px`} />
+          </Metrics>
+          <TraceNote>
+            The dashed rectangle is the transformed element’s axis-aligned
+            `getBoundingClientRect()`. Browser hit-testing follows the transformed painted shape, so
+            points inside that rectangle can still hit the stage when they fall outside the rotated
+            box itself.
+          </TraceNote>
+        </Trace>
+      </Result>
+      <Controls>
+        <RangeField
+          label="translateX"
+          value={translateX}
+          min={-80}
+          max={100}
+          step={5}
+          unit="px"
+          onChange={setTranslateX}
+        />
+        <RangeField
+          label="rotate"
+          value={rotate}
+          min={-70}
+          max={70}
+          unit="°"
+          onChange={setRotate}
+        />
+        <RangeField
+          label="scale"
+          value={scale}
+          min={0.6}
+          max={1.4}
+          step={0.05}
+          onChange={setScale}
+        />
+        <RuleList
+          rules={[
             `.target { transform: translateX(${translateX}px) rotate(${rotate}deg) scale(${scale}); }`,
             "// tap/move: document.elementFromPoint(x, y)",
             "// outline: target.getBoundingClientRect()",
-          ]} />
-        </div>
-        <div>
-          <div
-            ref={stageRef}
-            className="demo-stage hit-test-stage"
-            onPointerMove={sample}
-            onPointerDown={sample}
-            data-hit-id="stage/background"
-          >
-            <div
-              className="bounding-rect-overlay"
-              style={{left: rect.left, top: rect.top, width: rect.width, height: rect.height}}
-              aria-hidden="true"
-            >
-              <span>getBoundingClientRect()</span>
-            </div>
-            <div ref={boxRef} className="hit-test-box" style={transformedStyle} data-hit-id="transformed box">
-              <strong>painted box</strong>
-              <span>tap inside/outside the rotated shape</span>
-            </div>
-            {hit.x || hit.y ? <div className="hit-marker" style={{left: hit.x, top: hit.y}} aria-hidden="true" /> : null}
-          </div>
-          <div className="trace-panel">
-            <div className="trace-heading">
-              <div>
-                <strong>Hit-test evidence</strong>
-                <span>visual transform vs axis-aligned bounding rectangle</span>
-              </div>
-              <code>{hit.target}</code>
-            </div>
-            <div className="trace-metrics">
-              <TraceMetric label="sample X" value={`${hit.x}px`} />
-              <TraceMetric label="sample Y" value={`${hit.y}px`} />
-              <TraceMetric label="browser hit" value={hit.target} />
-              <TraceMetric label="bounding rect" value={`${rect.width} × ${rect.height}px`} />
-            </div>
-            <p className="trace-note">
-              The dashed rectangle is the transformed element’s axis-aligned `getBoundingClientRect()`. Browser hit-testing follows the transformed painted shape, so points inside that rectangle can still hit the stage when they fall outside the rotated box itself.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function CompositingDepth() {
-  return (
-    <div className="compositing-depth-shell">
-      <StackingContextExperiment />
-      <HitTestingExperiment />
-    </div>
+          ]}
+        />
+      </Controls>
+    </Experiment>
   );
 }

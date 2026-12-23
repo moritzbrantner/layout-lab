@@ -1,4 +1,4 @@
-import {spawnSync} from "node:child_process";
+import { spawnSync } from "node:child_process";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -20,7 +20,7 @@ function runScenario(script: string): JsonRecord {
   const result = spawnSync("bun", ["run", `scripts/${script}`], {
     cwd: process.cwd(),
     encoding: "utf8",
-    env: {...process.env, NO_COLOR: "1"},
+    env: { ...process.env, NO_COLOR: "1" },
     maxBuffer: 16 * 1024 * 1024,
   });
   if (result.status !== 0) {
@@ -31,9 +31,8 @@ function runScenario(script: string): JsonRecord {
 
 function deterministicEvidence(sample: JsonRecord): JsonRecord {
   return Object.fromEntries(
-    Object.entries(sample).filter(([key]) =>
-      key !== "elapsedMs"
-      && !key.toLowerCase().includes("persecond")
+    Object.entries(sample).filter(
+      ([key]) => key !== "elapsedMs" && !key.toLowerCase().includes("persecond"),
     ),
   );
 }
@@ -51,7 +50,13 @@ if (JSON.stringify(workloadIds) !== JSON.stringify(expected)) {
   throw new Error(`unexpected performance smoke workloads: ${JSON.stringify(workloadIds)}`);
 }
 
-console.log(JSON.stringify({
-  schema: "layout-lab-performance-smoke/v1",
-  evidence,
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      schema: "layout-lab-performance-smoke/v1",
+      evidence,
+    },
+    null,
+    2,
+  ),
+);

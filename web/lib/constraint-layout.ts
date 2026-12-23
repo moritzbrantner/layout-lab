@@ -7,7 +7,7 @@ import {
   expression,
   type CassowaryOperation,
 } from "./cassowary";
-import type {AlgorithmGeometry} from "./algorithm-zoo";
+import type { AlgorithmGeometry } from "./algorithm-zoo";
 
 export type ConstraintLayoutSnapshot = {
   operation: string;
@@ -38,7 +38,9 @@ export function solveConstraintLayout(containerWidth = 640, gap = 16): Constrain
     throw new Error("constraint fixture requires a finite container width of at least 420px");
   }
   if (!Number.isFinite(gap) || gap < 0 || containerWidth - gap < 410) {
-    throw new Error("constraint fixture requires a finite non-negative gap with room for both panels and the temporary cap");
+    throw new Error(
+      "constraint fixture requires a finite non-negative gap with room for both panels and the temporary cap",
+    );
   }
 
   const solver = new CassowarySolver();
@@ -120,15 +122,27 @@ export function solveConstraintLayout(containerWidth = 640, gap = 16): Constrain
   solver.updateVariables();
 
   const preferenceDiagnostics = [strongA, mediumB, weakDivider]
-    .map((constraint) => ({constraint, violation: constraintViolation(constraint)}))
-    .filter(({violation}) => violation > 1e-6)
-    .map(({constraint, violation}) => `${constraint.label}: ${round(violation)}px residual`);
+    .map((constraint) => ({ constraint, violation: constraintViolation(constraint) }))
+    .filter(({ violation }) => violation > 1e-6)
+    .map(({ constraint, violation }) => `${constraint.label}: ${round(violation)}px residual`);
 
   return {
     geometry: [
-      {id: "constraint-root", x: 0, y: 0, width: containerWidth, height: 140},
-      {id: "panel-a", x: round(panelALeft.value), y: 0, width: round(panelAWidth.value), height: 140},
-      {id: "panel-b", x: round(panelBLeft.value), y: 0, width: round(panelBWidth.value), height: 140},
+      { id: "constraint-root", x: 0, y: 0, width: containerWidth, height: 140 },
+      {
+        id: "panel-a",
+        x: round(panelALeft.value),
+        y: 0,
+        width: round(panelAWidth.value),
+        height: 140,
+      },
+      {
+        id: "panel-b",
+        x: round(panelBLeft.value),
+        y: 0,
+        width: round(panelBWidth.value),
+        height: 140,
+      },
     ],
     snapshots,
     diagnostics: preferenceDiagnostics,

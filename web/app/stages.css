@@ -1,0 +1,1754 @@
+.demo-stage {
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.demo-stage {
+  min-width: 0;
+  min-height: 310px;
+  padding: 24px;
+  overflow: hidden;
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--foreground) 3.5%, transparent) 1px, transparent 1px),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--foreground) 3.5%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 24px 24px;
+}
+
+.flex-stage {
+  display: flex;
+}
+
+.grid-stage {
+  display: grid;
+  align-content: start;
+}
+
+.demo-box {
+  display: flex;
+  min-width: 64px;
+  min-height: 64px;
+  padding: 12px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--background);
+  font-size: 1.25rem;
+  font-weight: 900;
+  text-align: center;
+}
+
+.demo-box small {
+  display: block;
+  margin-left: 7px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  opacity: 0.72;
+}
+
+.box-a {
+  background: var(--series-a);
+}
+.box-b {
+  background: var(--series-b);
+}
+.box-c {
+  background: var(--series-c);
+}
+.box-d {
+  background: var(--series-d);
+}
+.box-e {
+  background: var(--series-e);
+}
+
+.wide-grid-item {
+  grid-column: span 2;
+}
+
+.position-stage {
+  position: relative;
+}
+
+.positioned-box {
+  position: absolute;
+  display: grid;
+  width: 150px;
+  height: 92px;
+  place-items: center;
+  border: 2px solid var(--series-a);
+  background: color-mix(in oklab, var(--series-a) 16%, transparent);
+  color: var(--series-a);
+  font-weight: 800;
+  transform-origin: center;
+}
+
+.origin-marker {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+}
+
+.axis {
+  position: absolute;
+  background: color-mix(in oklab, var(--primary) 42%, transparent);
+  pointer-events: none;
+}
+
+.axis-x {
+  top: 24px;
+  right: 0;
+  left: 0;
+  height: 1px;
+}
+
+.axis-y {
+  top: 0;
+  bottom: 0;
+  left: 24px;
+  width: 1px;
+}
+
+.scene-3d {
+  display: grid;
+  min-height: 420px;
+  place-items: center;
+  overflow: visible;
+}
+
+.stack-3d {
+  position: relative;
+  width: min(320px, 68%);
+  aspect-ratio: 1.35;
+  transform-style: preserve-3d;
+}
+
+.plane-3d {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding: 18px;
+  align-items: flex-start;
+  justify-content: space-between;
+  border: 2px solid currentColor;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--card) 80%, transparent);
+  font-weight: 850;
+  backface-visibility: visible;
+}
+
+.plane-3d code {
+  font-size: 0.7rem;
+}
+
+.plane-back {
+  color: var(--series-c);
+}
+
+.plane-middle {
+  color: var(--series-b);
+  background: color-mix(in oklab, var(--series-b) 8%, transparent);
+}
+
+.plane-front {
+  color: var(--series-a);
+  background: color-mix(in oklab, var(--series-a) 12%, transparent);
+}
+
+@media (max-width: 560px) {
+  .demo-stage {
+    min-height: 280px;
+    padding: 16px;
+  }
+
+  .scene-3d {
+    min-height: 340px;
+    overflow: hidden;
+  }
+
+  .stack-3d {
+    width: 72%;
+  }
+}
+.intrinsic-stage {
+  min-height: 390px;
+  overflow: hidden;
+}
+
+.intrinsic-frame {
+  display: grid;
+  gap: 18px;
+  padding: 18px;
+  border: 1px dashed color-mix(in oklab, var(--primary) 70%, transparent);
+  background: color-mix(in oklab, var(--primary) 5%, transparent);
+}
+
+.intrinsic-row {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.intrinsic-row > code {
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+}
+
+.intrinsic-box {
+  max-width: none;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--background);
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.sizing-depth-shell {
+  width: min(1180px, calc(100% - 32px));
+  margin: -96px auto 0;
+  padding-bottom: 96px;
+}
+
+.depth-flex-stage {
+  min-height: 220px;
+  align-items: stretch;
+}
+
+.flex-auto-probe-strip {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--foreground) 2%, transparent);
+  overflow-x: auto;
+}
+
+.flex-auto-probe-strip > span {
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+  font-weight: 760;
+}
+
+.flex-auto-probe {
+  display: block;
+  max-width: none;
+  justify-self: start;
+}
+
+.flex-auto-stage {
+  overflow: visible;
+}
+
+.flex-auto-content {
+  line-height: 1.35;
+}
+
+.depth-grid-stage {
+  display: grid;
+  min-height: 300px;
+  align-content: start;
+}
+
+.depth-grid-stage .demo-box {
+  min-width: 0;
+}
+
+.span-contribution {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--primary);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
+  color: var(--primary);
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .sizing-depth-shell {
+    width: min(100% - 20px, 1180px);
+  }
+}
+.flow-formatting-shell {
+  width: min(1180px, calc(100% - 32px));
+  margin: -96px auto 0;
+  padding-bottom: 96px;
+}
+
+.flow-formatting-demos {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.flow-margin-stage,
+.flow-inline-stage {
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--muted);
+}
+
+.flow-margin-stage {
+  min-height: 240px;
+  padding: 24px;
+  overflow: auto;
+}
+
+.flow-block {
+  box-sizing: border-box;
+  min-height: 64px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--foreground);
+  font-weight: 800;
+}
+
+.flow-block-a {
+  background: var(--accent);
+}
+
+.flow-block-b {
+  background: color-mix(in oklab, var(--series-c) 8%, transparent);
+}
+
+.flow-inline-stage {
+  padding: 18px;
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.flow-inline-phrase {
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0 3px;
+  background: var(--accent);
+  color: var(--foreground);
+  outline: 1px solid var(--primary);
+}
+
+@media (max-width: 700px) {
+  .flow-formatting-shell {
+    width: min(100% - 20px, 1180px);
+  }
+}
+.positioning-boundaries-shell {
+  width: min(1180px, calc(100% - 32px));
+  margin: -96px auto 0;
+  padding-bottom: 96px;
+}
+
+.positioning-boundaries-demos {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.position-reference-stage,
+.position-sticky-scroller {
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--muted);
+}
+
+.position-reference-stage {
+  position: relative;
+  min-height: 230px;
+  padding: 0;
+}
+
+.position-reference-inner {
+  width: calc(100% - 88px);
+  min-height: 136px;
+  margin: 48px 44px;
+  border: 1px dashed var(--primary);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--primary) 5%, transparent);
+}
+
+.fixed-reference-outer {
+  transform: translateZ(0);
+}
+
+.position-reference-label {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.position-reference-inner > .position-reference-label {
+  position: static;
+  display: block;
+  padding: 8px 10px;
+}
+
+.position-target {
+  box-sizing: border-box;
+  min-width: 92px;
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--foreground);
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--background);
+  font-size: 0.74rem;
+  font-weight: 850;
+  z-index: 2;
+}
+
+.position-target-absolute {
+  position: absolute;
+  left: 24px;
+  top: 18px;
+}
+
+.position-target-fixed {
+  position: fixed;
+  left: 24px;
+  top: 18px;
+}
+
+.position-sticky-scroller {
+  position: relative;
+  height: 220px;
+  overflow: auto;
+}
+
+.position-sticky-spacer {
+  height: 72px;
+}
+
+.position-target-sticky {
+  position: sticky;
+  top: 12px;
+  width: 120px;
+  margin-left: 24px;
+}
+
+.position-sticky-tail {
+  height: 420px;
+  margin: 16px 24px 24px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in oklab, var(--primary) 8%, transparent)
+  );
+}
+
+@media (max-width: 700px) {
+  .positioning-boundaries-shell {
+    width: min(100% - 20px, 1180px);
+  }
+
+  .position-reference-inner {
+    width: calc(100% - 48px);
+    margin-inline: 24px;
+  }
+}
+.aspect-overflow-shell {
+  width: min(1180px, calc(100% - 32px));
+  margin: -96px auto 0;
+  padding-bottom: 96px;
+}
+
+.aspect-overflow-demos {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.aspect-stage {
+  min-height: 240px;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--muted);
+}
+
+.aspect-demo-box {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px solid var(--primary);
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--foreground);
+  font-weight: 800;
+}
+
+.replaced-stage {
+  justify-items: start;
+  overflow-x: auto;
+}
+
+.replaced-demo-image {
+  display: block;
+  max-width: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.overflow-demo-box {
+  width: 320px;
+  max-width: 100%;
+  height: 160px;
+  box-sizing: border-box;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--muted);
+}
+
+.overflow-demo-content {
+  width: 560px;
+  height: 260px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px dashed var(--primary);
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--primary) 8%, transparent),
+    color-mix(in oklab, var(--series-c) 8%, transparent)
+  );
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+@media (max-width: 700px) {
+  .aspect-overflow-shell {
+    width: min(100% - 20px, 1180px);
+  }
+}
+.logical-writing-shell {
+  width: min(1180px, calc(100% - 32px));
+  margin: -96px auto 0;
+  padding-bottom: 96px;
+}
+
+.logical-writing-demos {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.logical-size-stage,
+.logical-position-scroll {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--muted);
+}
+
+.logical-size-stage {
+  min-height: 280px;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.logical-size-box {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--primary);
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.logical-readable-label {
+  writing-mode: horizontal-tb;
+  direction: ltr;
+  color: inherit;
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.logical-position-scroll {
+  padding: 18px;
+}
+
+.logical-position-stage {
+  position: relative;
+  width: 360px;
+  height: 260px;
+  box-sizing: border-box;
+  box-shadow: inset 0 0 0 1px var(--border);
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      to right,
+      transparent 49.75%,
+      color-mix(in oklab, var(--primary) 12%, transparent) 50%,
+      transparent 50.25%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 49.75%,
+      color-mix(in oklab, var(--primary) 12%, transparent) 50%,
+      transparent 50.25%
+    ),
+    var(--muted);
+}
+
+.logical-position-target {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--primary);
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--background);
+}
+
+@media (max-width: 700px) {
+  .logical-writing-shell {
+    width: min(100% - 20px, 1180px);
+  }
+}
+.container-queries-shell {
+  width: min(1180px, calc(100% - 32px));
+  margin: -96px auto 0;
+  padding-bottom: 96px;
+}
+
+.container-queries-demos {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.container-query-stage,
+.containment-stage {
+  overflow: auto;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--muted);
+}
+
+.container-query-stage {
+  min-height: 220px;
+}
+
+.container-query-box {
+  container-type: inline-size;
+  container-name: lab-card;
+  min-height: 150px;
+  outline: 1px solid var(--primary);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--primary) 5%, transparent);
+}
+
+.container-query-card {
+  --query-active: 0;
+  min-height: 150px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 18px;
+  border-radius: 12px;
+}
+
+.container-query-card > div {
+  min-height: 72px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+@container lab-card (min-width: 320px) {
+  .container-query-card {
+    --query-active: 1;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.containment-stage {
+  min-height: 190px;
+}
+
+.containment-probe {
+  display: inline-block;
+  min-height: 92px;
+  outline: 1px solid var(--primary);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--series-c) 6%, transparent);
+}
+
+.containment-probe.is-contained {
+  contain: inline-size;
+  contain-intrinsic-inline-size: var(--contain-fallback);
+}
+
+.containment-content {
+  min-height: 92px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+@media (max-width: 700px) {
+  .container-queries-shell {
+    width: min(100% - 20px, 1180px);
+  }
+}
+.intrinsic-probe-strip {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 14px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.intrinsic-probe-strip > span {
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+.intrinsic-grid-stage,
+.auto-repeat-stage {
+  display: grid;
+  align-content: start;
+}
+
+.intrinsic-grid-stage {
+  min-height: 220px;
+}
+
+.intrinsic-grid-content {
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 9px;
+  color: var(--background);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.intrinsic-grid-content.probe {
+  max-width: none;
+  background: var(--series-a);
+}
+
+.auto-repeat-stage {
+  min-height: 300px;
+  grid-auto-rows: minmax(72px, auto);
+}
+
+.auto-repeat-stage .demo-box {
+  min-width: 0;
+}
+.origin-3d-scene,
+.context-3d-scene {
+  position: relative;
+  display: grid;
+  min-height: 440px;
+  place-items: center;
+  overflow: hidden;
+}
+
+.origin-3d-object {
+  position: relative;
+  display: flex;
+  width: min(340px, 72%);
+  aspect-ratio: 1.45;
+  padding: 22px;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 2px solid var(--series-a);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--series-a) 13%, transparent);
+  color: var(--series-a);
+  transform-style: preserve-3d;
+}
+
+.origin-3d-object strong,
+.origin-3d-object code {
+  position: relative;
+  z-index: 2;
+}
+
+.origin-grid {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--series-a) 18%, transparent) 1px, transparent 1px),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--series-a) 18%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 28px 28px;
+}
+
+.perspective-origin-marker,
+.transform-origin-marker {
+  position: absolute;
+  z-index: 4;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.perspective-origin-marker {
+  color: var(--series-c);
+}
+
+.transform-origin-marker {
+  color: var(--series-e);
+}
+
+.perspective-origin-marker::before,
+.perspective-origin-marker::after,
+.transform-origin-marker::before,
+.transform-origin-marker::after {
+  position: absolute;
+  content: "";
+  background: currentColor;
+  opacity: 0.7;
+}
+
+.perspective-origin-marker::before,
+.transform-origin-marker::before {
+  top: 4px;
+  left: -12px;
+  width: 32px;
+  height: 1px;
+}
+
+.perspective-origin-marker::after,
+.transform-origin-marker::after {
+  top: -12px;
+  left: 4px;
+  width: 1px;
+  height: 32px;
+}
+
+.perspective-origin-marker span,
+.transform-origin-marker span {
+  position: absolute;
+  top: 14px;
+  left: 10px;
+  width: max-content;
+  max-width: 150px;
+  color: currentColor;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.matrix-readout {
+  display: grid;
+  gap: 6px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.matrix-readout span {
+  color: var(--muted-foreground);
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+
+.matrix-readout code {
+  max-width: 100%;
+  overflow-x: auto;
+  color: var(--foreground);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.context-3d-scene {
+  perspective: 760px;
+  overflow: visible;
+}
+
+.context-3d-root {
+  position: relative;
+  width: min(340px, 68%);
+  aspect-ratio: 1.35;
+  transform-style: preserve-3d;
+}
+
+.context-depth-plane,
+.flip-card-3d {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
+
+.context-depth-plane {
+  display: grid;
+  padding: 16px;
+  place-items: start;
+  border: 1px solid currentColor;
+  background: color-mix(in oklab, var(--card) 80%, transparent);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.context-depth-back {
+  color: var(--series-c);
+}
+
+.context-depth-zero {
+  color: var(--series-b);
+  background: color-mix(in oklab, var(--series-b) 8%, transparent);
+}
+
+.flip-card-3d {
+  transform-style: preserve-3d;
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid currentColor;
+  border-radius: inherit;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.flip-front {
+  color: var(--series-a);
+  background: color-mix(in oklab, var(--series-a) 18%, transparent);
+}
+
+.flip-back {
+  color: var(--series-e);
+  background: color-mix(in oklab, var(--series-e) 18%, transparent);
+  transform: rotateY(180deg);
+}
+
+@media (max-width: 700px) {
+  .origin-3d-scene,
+  .context-3d-scene {
+    min-height: 360px;
+  }
+
+  .perspective-origin-marker span,
+  .transform-origin-marker span {
+    display: none;
+  }
+}
+.stacking-stage {
+  position: relative;
+  min-height: 390px;
+  overflow: hidden;
+}
+
+.stacking-context {
+  position: absolute;
+  width: min(300px, 58%);
+  min-height: 210px;
+  padding: 16px;
+  border: 2px solid currentColor;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--card) 80%, transparent);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.stacking-context-a {
+  top: 48px;
+  left: 42px;
+  color: var(--series-a);
+}
+
+.stacking-context-b {
+  right: 42px;
+  bottom: 42px;
+  color: var(--series-c);
+}
+
+.stacking-child,
+.stacking-badge {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.stacking-child {
+  right: -54px;
+  bottom: 22px;
+  width: 150px;
+  height: 100px;
+  border: 2px solid var(--series-e);
+  background: color-mix(in oklab, var(--series-e) 92%, transparent);
+  color: var(--background);
+}
+
+.stacking-badge {
+  top: 54px;
+  left: 24px;
+  width: 130px;
+  height: 92px;
+  background: color-mix(in oklab, var(--series-c) 92%, transparent);
+  color: var(--background);
+}
+
+.stacking-sample-point {
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  z-index: 10000;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--foreground);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.stacking-sample-point::before,
+.stacking-sample-point::after {
+  position: absolute;
+  content: "";
+  background: var(--foreground);
+  opacity: 0.65;
+}
+
+.stacking-sample-point::before {
+  top: 4px;
+  left: -12px;
+  width: 32px;
+  height: 1px;
+}
+
+.stacking-sample-point::after {
+  top: -12px;
+  left: 4px;
+  width: 1px;
+  height: 32px;
+}
+
+.stacking-sample-point span {
+  position: absolute;
+  top: 14px;
+  left: 10px;
+  width: max-content;
+  color: var(--muted-foreground);
+  font-size: 0.6rem;
+}
+
+.paint-evidence {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border);
+}
+
+.paint-evidence > div {
+  min-width: 0;
+  padding: 11px 14px;
+  border-right: 1px solid var(--border);
+}
+
+.paint-evidence > div:last-child {
+  border-right: 0;
+}
+
+.paint-evidence span,
+.paint-evidence code {
+  display: block;
+}
+
+.paint-evidence span {
+  margin-bottom: 5px;
+  color: var(--muted-foreground);
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+
+.paint-evidence code {
+  overflow-x: auto;
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+.hit-test-stage {
+  position: relative;
+  display: grid;
+  min-height: 390px;
+  place-items: center;
+  overflow: hidden;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.hit-test-box {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 230px;
+  height: 140px;
+  padding: 18px;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  border: 2px solid var(--series-a);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--series-a) 18%, transparent);
+  color: var(--series-a);
+  text-align: center;
+  transform-origin: center;
+}
+
+.hit-test-box span {
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.bounding-rect-overlay {
+  position: absolute;
+  z-index: 1;
+  border: 1px dashed var(--series-e);
+  pointer-events: none;
+}
+
+.bounding-rect-overlay span {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  padding: 3px 5px;
+  background: var(--card);
+  color: var(--series-e);
+  font-size: 0.6rem;
+  font-weight: 750;
+}
+
+.hit-marker {
+  position: absolute;
+  z-index: 4;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--foreground);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.hit-marker::before,
+.hit-marker::after {
+  position: absolute;
+  content: "";
+  background: var(--foreground);
+}
+
+.hit-marker::before {
+  top: 4px;
+  left: -10px;
+  width: 30px;
+  height: 1px;
+}
+
+.hit-marker::after {
+  top: -10px;
+  left: 4px;
+  width: 1px;
+  height: 30px;
+}
+
+@media (max-width: 700px) {
+  .stacking-context-a {
+    left: 20px;
+  }
+
+  .stacking-context-b {
+    right: 20px;
+  }
+
+  .paint-evidence {
+    grid-template-columns: 1fr;
+  }
+
+  .paint-evidence > div {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .paint-evidence > div:last-child {
+    border-bottom: 0;
+  }
+}
+.compositing-observation-stage {
+  position: relative;
+  min-height: 390px;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+}
+
+.compositing-candidate {
+  position: relative;
+  left: 0;
+  width: 220px;
+  height: 140px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  border: 2px solid var(--series-a);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--series-a) 20%, transparent);
+  color: var(--series-a);
+  text-align: center;
+}
+
+.compositing-candidate > span {
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+}
+
+.compositing-overflow-child {
+  position: absolute;
+  top: 40px;
+  right: -72px;
+  width: 96px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px solid var(--series-e);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--series-e) 92%, transparent);
+  color: var(--background);
+  font-size: 0.66rem;
+  font-weight: 850;
+}
+
+.compositing-probe-marker {
+  position: absolute;
+  z-index: 8;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--foreground);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.compositing-probe-marker::before,
+.compositing-probe-marker::after {
+  position: absolute;
+  content: "";
+  background: var(--foreground);
+}
+
+.compositing-probe-marker::before {
+  top: 4px;
+  left: -10px;
+  width: 28px;
+  height: 1px;
+}
+
+.compositing-probe-marker::after {
+  top: -10px;
+  left: 4px;
+  width: 1px;
+  height: 28px;
+}
+
+.compositing-probe-marker span {
+  position: absolute;
+  top: 14px;
+  left: 10px;
+  width: max-content;
+  color: var(--muted-foreground);
+  font-size: 0.6rem;
+}
+
+.compositing-observation-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border);
+}
+
+.compositing-observation-grid > div {
+  min-width: 0;
+  padding: 11px 14px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.compositing-observation-grid > div:nth-child(2n) {
+  border-right: 0;
+}
+
+.compositing-observation-grid span,
+.compositing-observation-grid code {
+  display: block;
+}
+
+.compositing-observation-grid span {
+  margin-bottom: 5px;
+  color: var(--muted-foreground);
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+
+.compositing-observation-grid code {
+  overflow-x: auto;
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .compositing-observation-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .compositing-observation-grid > div,
+  .compositing-observation-grid > div:nth-child(2n) {
+    border-right: 0;
+  }
+}
+.rendering-depth-shell {
+  width: min(1180px, calc(100% - 32px));
+  margin: -96px auto 0;
+  padding-bottom: 96px;
+}
+
+.paint-order-stage {
+  position: relative;
+  isolation: isolate;
+  width: 360px;
+  height: 300px;
+  margin: 0 auto;
+  overflow: visible;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--muted);
+}
+
+.paint-order-layer,
+.paint-order-block,
+.paint-order-inline {
+  box-sizing: border-box;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: 850;
+}
+
+.paint-order-layer {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+}
+
+.paint-order-negative-a {
+  width: 320px;
+  height: 260px;
+  border: 1px solid color-mix(in oklab, var(--series-e) 70%, transparent);
+  background: color-mix(in oklab, var(--series-e) 8%, transparent);
+  color: var(--series-e);
+}
+
+.paint-order-negative-b {
+  width: 300px;
+  height: 240px;
+  border: 1px solid color-mix(in oklab, var(--series-c) 72%, transparent);
+  background: color-mix(in oklab, var(--series-c) 10%, transparent);
+  color: var(--series-c);
+}
+
+.paint-order-block {
+  display: block;
+  width: 260px;
+  height: 180px;
+  margin: 60px auto 0;
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  color: var(--muted-foreground);
+  text-align: center;
+  line-height: 180px;
+}
+
+.paint-order-inline {
+  width: 210px;
+  height: 140px;
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+  border: 1px solid color-mix(in oklab, var(--series-a) 72%, transparent);
+  background: color-mix(in oklab, var(--series-a) 14%, transparent);
+  color: var(--series-a);
+  line-height: normal;
+}
+
+.paint-order-positioned {
+  width: 170px;
+  height: 100px;
+  border: 1px solid var(--series-b);
+  background: color-mix(in oklab, var(--primary) 26%, transparent);
+  color: var(--foreground);
+}
+
+.paint-order-positive-a {
+  width: 130px;
+  height: 80px;
+  border: 1px solid var(--series-c);
+  background: color-mix(in oklab, var(--series-c) 48%, transparent);
+  color: var(--background);
+}
+
+.paint-order-positive-b {
+  width: 90px;
+  height: 60px;
+  border: 1px solid var(--series-e);
+  background: color-mix(in oklab, var(--series-e) 76%, transparent);
+  color: var(--background);
+}
+
+.paint-order-sample {
+  position: absolute;
+  z-index: 10000;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--foreground);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.paint-order-sample::before,
+.paint-order-sample::after {
+  position: absolute;
+  content: "";
+  background: var(--foreground);
+}
+
+.paint-order-sample::before {
+  top: 4px;
+  left: -10px;
+  width: 28px;
+  height: 1px;
+}
+
+.paint-order-sample::after {
+  top: -10px;
+  left: 4px;
+  width: 1px;
+  height: 28px;
+}
+
+.paint-order-sample span {
+  position: absolute;
+  top: 14px;
+  left: 10px;
+  width: max-content;
+  color: var(--muted-foreground);
+  font-size: 0.6rem;
+}
+
+.paint-order-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border);
+}
+
+.paint-order-columns > div {
+  min-width: 0;
+  padding: 14px;
+  border-right: 1px solid var(--border);
+}
+
+.paint-order-columns > div:last-child {
+  border-right: 0;
+}
+
+.paint-order-columns > div > strong {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 0.72rem;
+}
+
+.paint-order-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.paint-order-list li {
+  min-width: 0;
+  padding: 6px 0;
+}
+
+.paint-order-list code,
+.paint-order-list span {
+  display: block;
+}
+
+.paint-order-list code {
+  font-size: 0.68rem;
+}
+
+.paint-order-list span {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 0.62rem;
+}
+
+@media (max-width: 700px) {
+  .rendering-depth-shell {
+    width: min(100% - 20px, 1180px);
+  }
+
+  .paint-order-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .paint-order-columns > div {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .paint-order-columns > div:last-child {
+    border-bottom: 0;
+  }
+}
+/* Workbench: tree of objects */
+.workbench-tree {
+  font-size: 0.875rem;
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  border-radius: 0.375rem;
+}
+
+.tree-row:hover {
+  background: var(--muted);
+}
+
+.tree-row.is-selected {
+  background: color-mix(in oklab, var(--primary) 18%, transparent);
+}
+
+.tree-row.is-hidden .tree-label {
+  opacity: 0.5;
+}
+
+.tree-visibility {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  margin: 0 0.25rem 0 0.5rem;
+  accent-color: var(--primary);
+}
+
+.tree-select {
+  display: flex;
+  min-width: 0;
+  min-height: 2.5rem;
+  flex: 1;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tree-label {
+  display: grid;
+  min-width: 0;
+}
+
+.tree-label strong {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree-label small {
+  color: var(--muted-foreground);
+}
+
+.tree-drop-zone {
+  display: grid;
+  height: 0.25rem;
+  align-items: center;
+}
+
+.tree-drop-zone.is-active {
+  height: 0.75rem;
+}
+
+.tree-drop-zone.is-active span {
+  height: 2px;
+  background: var(--primary);
+}
+
+/* Workbench: the laid out objects */
+.workbench-viewport {
+  position: relative;
+  display: grid;
+  min-height: 22rem;
+  place-items: center;
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: color-mix(in oklab, var(--muted) 40%, transparent);
+}
+
+.workbench-viewport.is-3d {
+  overflow: hidden;
+  padding: 3rem;
+  perspective: 900px;
+}
+
+.workbench-layout-plane {
+  position: relative;
+  width: 100%;
+  min-width: 26rem;
+  min-height: 15rem;
+  padding: 3.25rem 1rem 1rem;
+  border: 1px dashed var(--border);
+  border-radius: 0.5rem;
+  transition: transform 240ms ease;
+}
+
+.workbench-layout-plane.is-selected {
+  border-color: var(--primary);
+}
+
+.workbench-root-badge {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: var(--card);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.workbench-root-badge[aria-pressed="true"] {
+  border-color: var(--primary);
+}
+
+.workbench-object {
+  --object: var(--series-a);
+  display: flex;
+  min-width: 0;
+  min-height: 7rem;
+  flex-direction: column;
+  border: 1px solid var(--object);
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--object) 16%, var(--card));
+}
+
+.object-b {
+  --object: var(--series-b);
+}
+
+.object-c {
+  --object: var(--series-c);
+}
+
+.object-d {
+  --object: var(--series-d);
+}
+
+.workbench-object.is-selected {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.workbench-object-select {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  align-content: start;
+  gap: 0.125rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.workbench-object-select strong {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.workbench-object-select small,
+.workbench-object-select em {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-style: normal;
+}
+
+.workbench-object-children {
+  min-width: 0;
+  padding: 0 0.75rem 0.75rem;
+}
+
+:is(.tree-select, .workbench-object-select, .workbench-root-badge):focus-visible {
+  outline: 2px solid var(--ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workbench-layout-plane {
+    transition: none;
+  }
+}

@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {AspectOverflowExperiment} from "../../components/AspectOverflowExperiment";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AspectOverflowExperiment } from "../../components/AspectOverflowExperiment";
 
 describe("AspectOverflowExperiment", () => {
   test("exposes aspect ratio, replaced element, and overflow evidence", () => {

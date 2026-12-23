@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {ContainerQueriesContainmentExperiment} from "../../components/ContainerQueriesContainmentExperiment";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ContainerQueriesContainmentExperiment } from "../../components/ContainerQueriesContainmentExperiment";
 
 describe("ContainerQueriesContainmentExperiment", () => {
   test("exposes query matching and intrinsic containment evidence", () => {

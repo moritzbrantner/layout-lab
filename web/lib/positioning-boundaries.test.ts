@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   resolveAbsoluteReference,
   resolveFixedReference,
@@ -17,11 +17,11 @@ describe("positioning boundaries", () => {
   });
 
   test("clamps sticky motion to the declared top inset", () => {
-    expect(resolveStickyTop({normalTop: 72, scrollTop: 20, insetTop: 12})).toBe(52);
-    expect(resolveStickyTop({normalTop: 72, scrollTop: 80, insetTop: 12})).toBe(12);
+    expect(resolveStickyTop({ normalTop: 72, scrollTop: 20, insetTop: 12 })).toBe(52);
+    expect(resolveStickyTop({ normalTop: 72, scrollTop: 80, insetTop: 12 })).toBe(12);
   });
 
   test("normalizes unusable sticky inputs defensively", () => {
-    expect(resolveStickyTop({normalTop: Number.NaN, scrollTop: -10, insetTop: -5})).toBe(0);
+    expect(resolveStickyTop({ normalTop: Number.NaN, scrollTop: -10, insetTop: -5 })).toBe(0);
   });
 });

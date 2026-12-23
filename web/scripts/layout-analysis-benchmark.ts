@@ -1,4 +1,4 @@
-import {resolveFlexLine, resolveMinMaxFractionTracks} from "../lib/layout-analysis";
+import { resolveFlexLine, resolveMinMaxFractionTracks } from "../lib/layout-analysis";
 
 const SCALE = 192;
 const RUNS = 20;
@@ -23,7 +23,7 @@ function flexInput(itemCount: number) {
   return {
     innerSize: itemCount * basis + totalGrowth,
     gapSize: 0,
-    items: Array.from({length: itemCount}, (_, index) => ({
+    items: Array.from({ length: itemCount }, (_, index) => ({
       label: `item-${index}`,
       basis,
       grow: 1,
@@ -53,7 +53,7 @@ function gridInput(trackCount: number) {
   return {
     innerSize: available,
     gapSize: 0,
-    tracks: minimums.map((minSize, index) => ({label: `track-${index}`, minSize, fr: 1})),
+    tracks: minimums.map((minSize, index) => ({ label: `track-${index}`, minSize, fr: 1 })),
   };
 }
 
@@ -74,18 +74,25 @@ for (let run = 0; run < RUNS; run += 1) {
     gridTargets: gridResult.tracks.map((track) => track.targetSize),
   });
   expectedSignature ??= signature;
-  if (signature !== expectedSignature) throw new Error("layout-analysis benchmark became nondeterministic");
+  if (signature !== expectedSignature)
+    throw new Error("layout-analysis benchmark became nondeterministic");
   flexPasses = flexResult.iterations.length;
   gridPasses = gridResult.flexIterations.length;
 }
 
 const elapsedMs = performance.now() - started;
-console.log(JSON.stringify({
-  workload: "flex-grid-freeze-ladders",
-  scale: SCALE,
-  runs: RUNS,
-  flexPassesPerRun: flexPasses,
-  gridPassesPerRun: gridPasses,
-  elapsedMs: Number(elapsedMs.toFixed(2)),
-  pairedResolutionsPerSecond: Number((RUNS / (elapsedMs / 1_000)).toFixed(2)),
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      workload: "flex-grid-freeze-ladders",
+      scale: SCALE,
+      runs: RUNS,
+      flexPassesPerRun: flexPasses,
+      gridPassesPerRun: gridPasses,
+      elapsedMs: Number(elapsedMs.toFixed(2)),
+      pairedResolutionsPerSecond: Number((RUNS / (elapsedMs / 1_000)).toFixed(2)),
+    },
+    null,
+    2,
+  ),
+);

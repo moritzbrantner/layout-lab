@@ -1,13 +1,25 @@
 "use client";
 
-import {PrecisionRange as RangeField} from "./PrecisionRange";
-import {CSSProperties, RefObject, useEffect, useRef, useState} from "react";
+import {
+  Controls,
+  Experiment,
+  Metric,
+  Metrics,
+  Result,
+  RuleList,
+  SelectField,
+  Trace,
+  TraceHeading,
+  TraceNote,
+} from "./lab";
+import { PrecisionRange as RangeField } from "./PrecisionRange";
+import { CSSProperties, RefObject, useEffect, useRef, useState } from "react";
 import {
   matchesMinInlineSize,
   resolveIntrinsicInlineContribution,
   type InlineContainmentMode,
 } from "@/lib/container-queries-containment";
-import {experiments} from "@/lib/experiments";
+import { experiments } from "@/lib/experiments";
 
 const QUERY_THRESHOLD = 320;
 const CONTENT_INLINE_SIZE = 360;
@@ -28,10 +40,12 @@ function round(value: number) {
 }
 
 function formatPx(value: number | null) {
-  return value === null ? "—" : `${round(value)}px`;
+  return value === null ? "none" : `${round(value)}px`;
 }
 
-function useQueryMeasurement(refreshKey: string): [RefObject<HTMLDivElement | null>, QueryMeasurement | null] {
+function useQueryMeasurement(
+  refreshKey: string,
+): [RefObject<HTMLDivElement | null>, QueryMeasurement | null] {
   const ref = useRef<HTMLDivElement>(null);
   const [measurement, setMeasurement] = useState<QueryMeasurement | null>(null);
 
@@ -65,7 +79,9 @@ function useQueryMeasurement(refreshKey: string): [RefObject<HTMLDivElement | nu
   return [ref, measurement];
 }
 
-function useContainmentMeasurement(refreshKey: string): [RefObject<HTMLDivElement | null>, ContainmentMeasurement | null] {
+function useContainmentMeasurement(
+  refreshKey: string,
+): [RefObject<HTMLDivElement | null>, ContainmentMeasurement | null] {
   const ref = useRef<HTMLDivElement>(null);
   const [measurement, setMeasurement] = useState<ContainmentMeasurement | null>(null);
 
@@ -75,10 +91,11 @@ function useContainmentMeasurement(refreshKey: string): [RefObject<HTMLDivElemen
     const content = wrapper.querySelector<HTMLElement>("[data-containment-content]");
     if (!content) return;
 
-    const read = () => setMeasurement({
-      wrapperInlineSize: round(wrapper.getBoundingClientRect().width),
-      contentInlineSize: round(content.getBoundingClientRect().width),
-    });
+    const read = () =>
+      setMeasurement({
+        wrapperInlineSize: round(wrapper.getBoundingClientRect().width),
+        contentInlineSize: round(content.getBoundingClientRect().width),
+      });
 
     read();
     const observer = new ResizeObserver(read);
@@ -94,51 +111,6 @@ function useContainmentMeasurement(refreshKey: string): [RefObject<HTMLDivElemen
   return [ref, measurement];
 }
 
-function ExperimentHeader() {
-  const experiment = experiments.find((candidate) => candidate.id === "container-queries-containment")!;
-  return (
-    <header className="experiment-header">
-      <div>
-        <div className="eyebrow">{experiment.area}</div>
-        <h2>{experiment.title}</h2>
-        <p>{experiment.summary}</p>
-      </div>
-      <div className="property-list" aria-label="CSS properties covered">
-        {experiment.properties.map((property) => <code key={property}>{property}</code>)}
-      </div>
-    </header>
-  );
-}
-
-function SelectField({label, value, options, onChange}: {
-  label: string;
-  value: string;
-  options: readonly string[];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="control">
-      <span>{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
-        {options.map((option) => <option key={option} value={option}>{option}</option>)}
-      </select>
-    </label>
-  );
-}
-
-function RuleList({rules}: {rules: readonly string[]}) {
-  return <pre className="rule-list" aria-label="Active CSS rules">{rules.join("\n")}</pre>;
-}
-
-function TraceMetric({label, value}: {label: string; value: string}) {
-  return (
-    <div className="trace-metric">
-      <span>{label}</span>
-      <strong>{value}</strong>
-    </div>
-  );
-}
-
 export function ContainerQueriesContainmentExperiment() {
   const [containerWidth, setContainerWidth] = useState(300);
   const [containment, setContainment] = useState<InlineContainmentMode>("inline-size");
@@ -146,11 +118,16 @@ export function ContainerQueriesContainmentExperiment() {
 
   const [queryRef, queryBrowser] = useQueryMeasurement(String(containerWidth));
   const queryModel = queryBrowser
-    ? matchesMinInlineSize({containerInlineSize: queryBrowser.inlineSize, minimumInlineSize: QUERY_THRESHOLD})
+    ? matchesMinInlineSize({
+        containerInlineSize: queryBrowser.inlineSize,
+        minimumInlineSize: QUERY_THRESHOLD,
+      })
     : null;
   const queryMatches = queryBrowser !== null && queryModel === queryBrowser.queryActive;
 
-  const [containmentRef, containmentBrowser] = useContainmentMeasurement(`${containment}:${fallbackInlineSize}`);
+  const [containmentRef, containmentBrowser] = useContainmentMeasurement(
+    `${containment}:${fallbackInlineSize}`,
+  );
   const containmentModel = containmentBrowser
     ? resolveIntrinsicInlineContribution({
         contentInlineSize: containmentBrowser.contentInlineSize,
@@ -158,8 +135,10 @@ export function ContainerQueriesContainmentExperiment() {
         fallbackInlineSize,
       })
     : null;
-  const containmentMatches = containmentBrowser !== null && containmentModel !== null
-    && Math.abs(containmentBrowser.wrapperInlineSize - containmentModel) <= 1;
+  const containmentMatches =
+    containmentBrowser !== null &&
+    containmentModel !== null &&
+    Math.abs(containmentBrowser.wrapperInlineSize - containmentModel) <= 1;
 
   const containmentStyle = {
     "--contain-fallback": `${fallbackInlineSize}px`,
@@ -167,87 +146,131 @@ export function ContainerQueriesContainmentExperiment() {
 
   return (
     <div className="sizing-depth-shell container-queries-shell">
-      <section className="experiment" id="container-queries-containment">
-        <ExperimentHeader />
-        <div className="experiment-grid">
-          <div className="controls-panel">
-            <RangeField label="query container width" value={containerWidth} min={240} max={440} unit="px" onChange={setContainerWidth} />
-            <SelectField
-              label="containment"
-              value={containment}
-              options={["none", "inline-size"]}
-              onChange={(value) => setContainment(value as InlineContainmentMode)}
-            />
-            <RangeField label="intrinsic fallback" value={fallbackInlineSize} min={120} max={280} unit="px" onChange={setFallbackInlineSize} />
-            <RuleList rules={[
-              "container-type: inline-size;",
-              "container-name: lab-card;",
-              `@container lab-card (min-width: ${QUERY_THRESHOLD}px) { … }`,
-              `contain: ${containment};`,
-              `contain-intrinsic-inline-size: ${fallbackInlineSize}px;`,
-            ]} />
-          </div>
-
+      <Experiment id="container-queries-containment">
+        <Result>
           <div className="container-queries-demos">
-            <div className="trace-panel">
-              <div className="trace-heading">
-                <div>
-                  <strong>Named inline-size query container</strong>
-                  <span>the child layout switches only when the browser matches the named container threshold</span>
-                </div>
-                <code>min-width: {QUERY_THRESHOLD}px</code>
-              </div>
-              <div className="trace-metrics">
-                <TraceMetric label="measured inline size" value={formatPx(queryBrowser?.inlineSize ?? null)} />
-                <TraceMetric label="model match" value={queryModel === null ? "—" : queryModel ? "yes" : "no"} />
-                <TraceMetric label="browser match" value={queryBrowser ? `${queryBrowser.queryActive ? "yes" : "no"}${queryMatches ? " ✓" : ""}` : "—"} />
-                <TraceMetric label="computed tracks" value={queryBrowser?.gridTemplateColumns ?? "—"} />
-              </div>
+            <Trace>
+              <TraceHeading
+                title="Named inline-size query container"
+                note="the child layout switches only when the browser matches the named container threshold"
+                code={<>min-width: {QUERY_THRESHOLD}px</>}
+              />
+              <Metrics>
+                <Metric
+                  label="measured inline size"
+                  value={formatPx(queryBrowser?.inlineSize ?? null)}
+                />
+                <Metric
+                  label="model match"
+                  value={queryModel === null ? "none" : queryModel ? "yes" : "no"}
+                />
+                <Metric
+                  label="browser match"
+                  value={
+                    queryBrowser
+                      ? `${queryBrowser.queryActive ? "yes" : "no"}${queryMatches ? " ✓" : ""}`
+                      : "none"
+                  }
+                />
+                <Metric
+                  label="computed tracks"
+                  value={queryBrowser?.gridTemplateColumns ?? "none"}
+                />
+              </Metrics>
               <div className="container-query-stage">
-                <div ref={queryRef} className="container-query-box" style={{width: containerWidth}}>
+                <div
+                  ref={queryRef}
+                  className="container-query-box"
+                  style={{ width: containerWidth }}
+                >
                   <div className="container-query-card" data-query-card>
                     <div>primary</div>
                     <div>secondary</div>
                   </div>
                 </div>
               </div>
-              <p className="trace-note">
-                The deterministic helper evaluates only the measured numeric threshold. Container selection, query evaluation, style invalidation, query units, style queries, and nested-container rules stay browser-owned.
-              </p>
-            </div>
+              <TraceNote>
+                The deterministic helper evaluates only the measured numeric threshold. Container
+                selection, query evaluation, style invalidation, query units, style queries, and
+                nested-container rules stay browser-owned.
+              </TraceNote>
+            </Trace>
 
-            <div className="trace-panel">
-              <div className="trace-heading">
-                <div>
-                  <strong>Intrinsic inline-size containment</strong>
-                  <span>inline-size containment replaces descendant-driven intrinsic width with the explicit intrinsic fallback</span>
-                </div>
-                <code>contain: {containment}</code>
-              </div>
-              <div className="trace-metrics">
-                <TraceMetric label="child inline size" value={formatPx(containmentBrowser?.contentInlineSize ?? null)} />
-                <TraceMetric label="model contribution" value={formatPx(containmentModel)} />
-                <TraceMetric label="browser wrapper" value={`${formatPx(containmentBrowser?.wrapperInlineSize ?? null)}${containmentMatches ? " ✓" : ""}`} />
-                <TraceMetric label="intrinsic fallback" value={formatPx(fallbackInlineSize)} />
-              </div>
+            <Trace>
+              <TraceHeading
+                title="Intrinsic inline-size containment"
+                note="inline-size containment replaces descendant-driven intrinsic width with the explicit intrinsic fallback"
+                code={<>contain: {containment}</>}
+              />
+              <Metrics>
+                <Metric
+                  label="child inline size"
+                  value={formatPx(containmentBrowser?.contentInlineSize ?? null)}
+                />
+                <Metric label="model contribution" value={formatPx(containmentModel)} />
+                <Metric
+                  label="browser wrapper"
+                  value={`${formatPx(containmentBrowser?.wrapperInlineSize ?? null)}${containmentMatches ? " ✓" : ""}`}
+                />
+                <Metric label="intrinsic fallback" value={formatPx(fallbackInlineSize)} />
+              </Metrics>
               <div className="containment-stage">
                 <div
                   ref={containmentRef}
                   className={`containment-probe${containment === "inline-size" ? " is-contained" : ""}`}
                   style={containmentStyle}
                 >
-                  <div className="containment-content" data-containment-content style={{width: CONTENT_INLINE_SIZE}}>
+                  <div
+                    className="containment-content"
+                    data-containment-content
+                    style={{ width: CONTENT_INLINE_SIZE }}
+                  >
                     {CONTENT_INLINE_SIZE}px descendant
                   </div>
                 </div>
               </div>
-              <p className="trace-note">
-                Scope: one inline-block intrinsic-width probe using `contain: inline-size` and an explicit `contain-intrinsic-inline-size`. Full size/layout/style/paint containment, skipped-content behavior, and intrinsic sizing interactions remain browser-owned.
-              </p>
-            </div>
+              <TraceNote>
+                Scope: one inline-block intrinsic-width probe using `contain: inline-size` and an
+                explicit `contain-intrinsic-inline-size`. Full size/layout/style/paint containment,
+                skipped-content behavior, and intrinsic sizing interactions remain browser-owned.
+              </TraceNote>
+            </Trace>
           </div>
-        </div>
-      </section>
+        </Result>
+        <Controls>
+          <RangeField
+            label="query container width"
+            value={containerWidth}
+            min={240}
+            max={440}
+            unit="px"
+            onChange={setContainerWidth}
+          />
+          <SelectField
+            label="containment"
+            value={containment}
+            options={["none", "inline-size"]}
+            onChange={(value) => setContainment(value as InlineContainmentMode)}
+          />
+          <RangeField
+            label="intrinsic fallback"
+            value={fallbackInlineSize}
+            min={120}
+            max={280}
+            unit="px"
+            onChange={setFallbackInlineSize}
+          />
+          <RuleList
+            rules={[
+              "container-type: inline-size;",
+              "container-name: lab-card;",
+              `@container lab-card (min-width: ${QUERY_THRESHOLD}px) { … }`,
+              `contain: ${containment};`,
+              `contain-intrinsic-inline-size: ${fallbackInlineSize}px;`,
+            ]}
+          />
+        </Controls>
+      </Experiment>
     </div>
   );
 }

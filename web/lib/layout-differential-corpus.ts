@@ -5,9 +5,9 @@ import {
   type GeometryComparison,
   type GeometryComparisonPolicy,
 } from "./browser-layout-adapter";
-import {buildFlexEngineTree, buildGridEngineTree} from "./layout-engine-fixtures";
-import {layoutBlockTree, layoutFlexTree, layoutGridTree, type LayoutBox} from "./layout-engine";
-import {buildBlockLayoutTree, type LayoutNode} from "./layout-tree";
+import { buildFlexEngineTree, buildGridEngineTree } from "./layout-engine-fixtures";
+import { layoutBlockTree, layoutFlexTree, layoutGridTree, type LayoutBox } from "./layout-engine";
+import { buildBlockLayoutTree, type LayoutNode } from "./layout-tree";
 
 export type LayoutDifferentialFixtureId = "block-baseline" | "flex-engine" | "grid-engine";
 export type LayoutDifferentialFixtureKind = "block" | "flex" | "grid";
@@ -43,17 +43,18 @@ function blockFixture(): LayoutDifferentialFixture {
     id: "block-baseline",
     kind: "block",
     title: "Block baseline",
-    summary: "Positive sibling-margin collapse, explicit child heights, containing width, and one max-width clamp.",
+    summary:
+      "Positive sibling-margin collapse, explicit child heights, containing width, and one max-width clamp.",
     policy: DEFAULT_GEOMETRY_POLICY,
     engineBoxes: engine.boxes,
-    input: {width: 420},
+    input: { width: 420 },
     browserTree: {
       id: "block-root",
-      style: {width: 420, boxSizing: "border-box"},
+      style: { width: 420, boxSizing: "border-box" },
       children: [
         {
           id: "header",
-          style: {height: 56, marginBlockEnd: 20, boxSizing: "border-box"},
+          style: { height: 56, marginBlockEnd: 20, boxSizing: "border-box" },
           children: [],
         },
         {
@@ -70,7 +71,7 @@ function blockFixture(): LayoutDifferentialFixture {
         },
         {
           id: "footer",
-          style: {width: 280, height: 44, marginBlockStart: 24, boxSizing: "border-box"},
+          style: { width: 280, height: 44, marginBlockStart: 24, boxSizing: "border-box" },
           children: [],
         },
       ],
@@ -84,10 +85,11 @@ function flexFixture(innerSize: number, gapSize: number): LayoutDifferentialFixt
     id: "flex-engine",
     kind: "flex",
     title: "Flex engine fixture",
-    summary: "Single-row flex resolution with basis, grow/shrink factors, explicit min/max bounds, fixed cross sizes, and gap.",
+    summary:
+      "Single-row flex resolution with basis, grow/shrink factors, explicit min/max bounds, fixed cross sizes, and gap.",
     policy: DEFAULT_GEOMETRY_POLICY,
     engineBoxes: engine.boxes,
-    input: {innerSize, gapSize},
+    input: { innerSize, gapSize },
     browserTree: {
       id: "root",
       style: {
@@ -101,17 +103,35 @@ function flexFixture(innerSize: number, gapSize: number): LayoutDifferentialFixt
       children: [
         {
           id: "item-a",
-          style: {flex: "1 1 120px", height: 72, minWidth: 80, maxWidth: 220, boxSizing: "border-box"},
+          style: {
+            flex: "1 1 120px",
+            height: 72,
+            minWidth: 80,
+            maxWidth: 220,
+            boxSizing: "border-box",
+          },
           children: [],
         },
         {
           id: "item-b",
-          style: {flex: "8 1 132px", height: 104, minWidth: 96, maxWidth: 184, boxSizing: "border-box"},
+          style: {
+            flex: "8 1 132px",
+            height: 104,
+            minWidth: 96,
+            maxWidth: 184,
+            boxSizing: "border-box",
+          },
           children: [],
         },
         {
           id: "item-c",
-          style: {flex: "2 1 112px", height: 88, minWidth: 72, maxWidth: 240, boxSizing: "border-box"},
+          style: {
+            flex: "2 1 112px",
+            height: 88,
+            minWidth: 72,
+            maxWidth: 240,
+            boxSizing: "border-box",
+          },
           children: [],
         },
       ],
@@ -125,12 +145,12 @@ function gridConformanceTree(innerSize: number, gapSize: number): LayoutNode {
     ...source,
     children: source.children.map((child) => {
       if (child.id !== "span-ab" || !child.style.gridItem) return child;
-      const {columnStart, columnSpan} = child.style.gridItem;
+      const { columnStart, columnSpan } = child.style.gridItem;
       return {
         ...child,
         style: {
           ...child.style,
-          gridItem: {columnStart, columnSpan},
+          gridItem: { columnStart, columnSpan },
         },
       };
     }),
@@ -143,10 +163,11 @@ function gridFixture(innerSize: number, gapSize: number): LayoutDifferentialFixt
     id: "grid-engine",
     kind: "grid",
     title: "Grid fixed-min fixture",
-    summary: "Fixed minimum minmax tracks, flexible fractions, explicit placement, spanning geometry, fixed row height, and gap. The teaching-only explicit spanning contribution is deliberately outside this CSS conformance case.",
+    summary:
+      "Fixed minimum minmax tracks, flexible fractions, explicit placement, spanning geometry, fixed row height, and gap. The teaching-only explicit spanning contribution is deliberately outside this CSS conformance case.",
     policy: DEFAULT_GEOMETRY_POLICY,
     engineBoxes: engine.boxes,
-    input: {innerSize, gapSize},
+    input: { innerSize, gapSize },
     browserTree: {
       id: "root",
       style: {
@@ -162,12 +183,12 @@ function gridFixture(innerSize: number, gapSize: number): LayoutDifferentialFixt
       children: [
         {
           id: "span-ab",
-          style: {gridColumn: "1 / span 2", gridRow: 1, height: 80, boxSizing: "border-box"},
+          style: { gridColumn: "1 / span 2", gridRow: 1, height: 80, boxSizing: "border-box" },
           children: [],
         },
         {
           id: "item-c",
-          style: {gridColumn: 3, gridRow: 1, height: 96, boxSizing: "border-box"},
+          style: { gridColumn: 3, gridRow: 1, height: 96, boxSizing: "border-box" },
           children: [],
         },
       ],
@@ -215,8 +236,10 @@ export function validateLayoutDifferentialFixture(fixture: LayoutDifferentialFix
   const browserIds = browserNodes.map((node) => node.id);
   const engineIds = fixture.engineBoxes.map((box) => box.id);
 
-  if (new Set(browserIds).size !== browserIds.length) errors.push(`${fixture.id}: browser fixture ids must be unique`);
-  if (new Set(engineIds).size !== engineIds.length) errors.push(`${fixture.id}: engine box ids must be unique`);
+  if (new Set(browserIds).size !== browserIds.length)
+    errors.push(`${fixture.id}: browser fixture ids must be unique`);
+  if (new Set(engineIds).size !== engineIds.length)
+    errors.push(`${fixture.id}: engine box ids must be unique`);
   if (fixture.browserTree.id !== fixture.engineBoxes[0]?.id) {
     errors.push(`${fixture.id}: browser and engine roots must share the same id`);
   }
@@ -227,7 +250,8 @@ export function validateLayoutDifferentialFixture(fixture: LayoutDifferentialFix
     if (!browserSet.has(id)) errors.push(`${fixture.id}: browser fixture is missing ${id}`);
   }
   for (const id of browserSet) {
-    if (!engineSet.has(id)) errors.push(`${fixture.id}: browser fixture has engine-unknown node ${id}`);
+    if (!engineSet.has(id))
+      errors.push(`${fixture.id}: browser fixture has engine-unknown node ${id}`);
   }
 
   return errors;
@@ -245,5 +269,5 @@ export function compareLayoutDifferentialFixture(
 export function engineGeometryForDifferentialFixture(
   fixture: LayoutDifferentialFixture,
 ): BrowserLayoutGeometry[] {
-  return fixture.engineBoxes.map((box) => ({id: box.id, ...box.rect}));
+  return fixture.engineBoxes.map((box) => ({ id: box.id, ...box.rect }));
 }

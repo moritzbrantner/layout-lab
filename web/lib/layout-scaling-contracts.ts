@@ -4,9 +4,9 @@ import {
   type IncrementalLayoutCache,
   type IncrementalLayoutResult,
 } from "./incremental-layout";
-import {layoutBlockTree} from "./layout-engine";
-import type {LayoutMutation} from "./layout-invalidation";
-import {updateLayoutNode, type LayoutNode} from "./layout-tree";
+import { layoutBlockTree } from "./layout-engine";
+import type { LayoutMutation } from "./layout-invalidation";
+import { updateLayoutNode, type LayoutNode } from "./layout-tree";
 
 /**
  * Operation-level work contracts for incremental layout.
@@ -26,7 +26,11 @@ export type IncrementalLayoutExecutor = (
   mutation: LayoutMutation,
 ) => IncrementalLayoutResult;
 
-export type ScalingOperationId = "local-style" | "repeated-noop" | "dependency-topology" | "full-clean";
+export type ScalingOperationId =
+  | "local-style"
+  | "repeated-noop"
+  | "dependency-topology"
+  | "full-clean";
 
 export type ScalingDimensions = {
   /** Every node in the tree, including the unrelated population. */
@@ -124,7 +128,7 @@ function leaf(id: string): LayoutNode {
   return {
     id,
     label: id,
-    style: {display: "block", width: 160, height: 20, marginBlockAfter: 4},
+    style: { display: "block", width: 160, height: 20, marginBlockAfter: 4 },
     children: [],
   };
 }
@@ -142,19 +146,23 @@ export function buildScalingTree(population: number): LayoutNode {
   return {
     id: "scaling-root",
     label: "Scaling root",
-    style: {display: "block", width: ROOT_WIDTH},
+    style: { display: "block", width: ROOT_WIDTH },
     children: [
       {
         id: "affected-group",
         label: "Affected group",
-        style: {display: "block", height: AFFECTED_LEAVES * 32, marginBlockAfter: 8},
-        children: Array.from({length: AFFECTED_LEAVES}, (_, index) => leaf(`affected-leaf-${index}`)),
+        style: { display: "block", height: AFFECTED_LEAVES * 32, marginBlockAfter: 8 },
+        children: Array.from({ length: AFFECTED_LEAVES }, (_, index) =>
+          leaf(`affected-leaf-${index}`),
+        ),
       },
-      ...Array.from({length: UNRELATED_GROUPS}, (_, groupIndex): LayoutNode => ({
+      ...Array.from({ length: UNRELATED_GROUPS }, (_, groupIndex): LayoutNode => ({
         id: `unrelated-group-${groupIndex}`,
         label: `Unrelated group ${groupIndex}`,
-        style: {display: "block", marginBlockAfter: 8},
-        children: Array.from({length: population}, (_, index) => leaf(`unrelated-${groupIndex}-${index}`)),
+        style: { display: "block", marginBlockAfter: 8 },
+        children: Array.from({ length: population }, (_, index) =>
+          leaf(`unrelated-${groupIndex}-${index}`),
+        ),
       })),
     ],
   };
@@ -165,7 +173,7 @@ export function affectedNodeIds(): readonly string[] {
   return [
     "scaling-root",
     "affected-group",
-    ...Array.from({length: AFFECTED_LEAVES}, (_, index) => `affected-leaf-${index}`),
+    ...Array.from({ length: AFFECTED_LEAVES }, (_, index) => `affected-leaf-${index}`),
   ];
 }
 
@@ -218,34 +226,36 @@ function retainedWorkCounter(
 }
 
 function geometrySignature(boxes: IncrementalLayoutCache["boxes"]) {
-  return JSON.stringify(boxes.map((box) => ({id: box.id, ...box.rect})));
+  return JSON.stringify(boxes.map((box) => ({ id: box.id, ...box.rect })));
 }
 
 type ScalingStep = {
-  mutation: Extract<LayoutMutation, {kind: "style"}>;
+  mutation: Extract<LayoutMutation, { kind: "style" }>;
   apply: (tree: LayoutNode) => LayoutNode;
   changesTopology?: boolean;
 };
 
 function setStyle(nodeId: string, style: Partial<LayoutNode["style"]>) {
-  return (tree: LayoutNode) => updateLayoutNode(tree, nodeId, (node) => ({
-    ...node,
-    style: {...node.style, ...style},
-  }));
+  return (tree: LayoutNode) =>
+    updateLayoutNode(tree, nodeId, (node) => ({
+      ...node,
+      style: { ...node.style, ...style },
+    }));
 }
 
 function stepsFor(operation: Exclude<ScalingOperationId, "full-clean">): readonly ScalingStep[] {
   if (operation === "local-style") {
-    return Array.from({length: LOCAL_MUTATIONS}, (_, index) => ({
-      mutation: {kind: "style", nodeId: MUTATED_LEAF, field: "marginBlockBefore"},
-      apply: setStyle(MUTATED_LEAF, {marginBlockBefore: index % 2 === 0 ? 6 : 2}),
+    return Array.from({ length: LOCAL_MUTATIONS }, (_, index) => ({
+      mutation: { kind: "style", nodeId: MUTATED_LEAF, field: "marginBlockBefore" },
+      apply: setStyle(MUTATED_LEAF, { marginBlockBefore: index % 2 === 0 ? 6 : 2 }),
     }));
   }
   if (operation === "repeated-noop") {
     // A fresh style object with the leaf's current (default) semantics.
-    return Array.from({length: LOCAL_MUTATIONS}, () => ({
-      mutation: {kind: "style", nodeId: MUTATED_LEAF, field: "marginBlockBefore"},
-      apply: (tree) => updateLayoutNode(tree, MUTATED_LEAF, (node) => ({...node, style: {...node.style}})),
+    return Array.from({ length: LOCAL_MUTATIONS }, () => ({
+      mutation: { kind: "style", nodeId: MUTATED_LEAF, field: "marginBlockBefore" },
+      apply: (tree) =>
+        updateLayoutNode(tree, MUTATED_LEAF, (node) => ({ ...node, style: { ...node.style } })),
     }));
   }
   // Removing the leaf width adds its dependency on the containing inline size;
@@ -253,22 +263,22 @@ function stepsFor(operation: Exclude<ScalingOperationId, "full-clean">): readonl
   // again, so a stale graph diverges from clean layout.
   return [
     {
-      mutation: {kind: "style", nodeId: TOPOLOGY_LEAF, field: "width"},
-      apply: setStyle(TOPOLOGY_LEAF, {width: undefined}),
+      mutation: { kind: "style", nodeId: TOPOLOGY_LEAF, field: "width" },
+      apply: setStyle(TOPOLOGY_LEAF, { width: undefined }),
       changesTopology: true,
     },
     {
-      mutation: {kind: "style", nodeId: "scaling-root", field: "width"},
-      apply: setStyle("scaling-root", {width: ROOT_WIDTH - 60}),
+      mutation: { kind: "style", nodeId: "scaling-root", field: "width" },
+      apply: setStyle("scaling-root", { width: ROOT_WIDTH - 60 }),
     },
     {
-      mutation: {kind: "style", nodeId: TOPOLOGY_LEAF, field: "width"},
-      apply: setStyle(TOPOLOGY_LEAF, {width: 160}),
+      mutation: { kind: "style", nodeId: TOPOLOGY_LEAF, field: "width" },
+      apply: setStyle(TOPOLOGY_LEAF, { width: 160 }),
       changesTopology: true,
     },
     {
-      mutation: {kind: "style", nodeId: "scaling-root", field: "width"},
-      apply: setStyle("scaling-root", {width: ROOT_WIDTH}),
+      mutation: { kind: "style", nodeId: "scaling-root", field: "width" },
+      apply: setStyle("scaling-root", { width: ROOT_WIDTH }),
     },
   ];
 }
@@ -352,21 +362,26 @@ export function evaluateScalingContract(samples: readonly ScalingSample[]): stri
     }
   });
 
-  const requirePopulationIndependence = (operation: ScalingOperationId, counters: readonly (keyof ScalingCounters)[]) => {
+  const requirePopulationIndependence = (
+    operation: ScalingOperationId,
+    counters: readonly (keyof ScalingCounters)[],
+  ) => {
     const group = byOperation.get(operation) ?? [];
     const reference = group[0];
     if (!reference) return;
     if (new Set(group.map((sample) => sample.dimensions.unrelatedNodes)).size < 2) {
-      violations.push(`${operation}: needs at least two unrelated populations to show independence`);
+      violations.push(
+        `${operation}: needs at least two unrelated populations to show independence`,
+      );
       return;
     }
     group.slice(1).forEach((sample) => {
       counters.forEach((counter) => {
         if (sample.counters[counter] !== reference.counters[counter]) {
           violations.push(
-            `${operation}: ${counter} depends on unrelated nodes `
-            + `(${reference.counters[counter]} at ${reference.dimensions.totalNodes} nodes, `
-            + `${sample.counters[counter]} at ${sample.dimensions.totalNodes} nodes)`,
+            `${operation}: ${counter} depends on unrelated nodes ` +
+              `(${reference.counters[counter]} at ${reference.dimensions.totalNodes} nodes, ` +
+              `${sample.counters[counter]} at ${sample.dimensions.totalNodes} nodes)`,
           );
         }
       });
@@ -383,13 +398,17 @@ export function evaluateScalingContract(samples: readonly ScalingSample[]): stri
     }
     const outside = sample.recomputedNodeIds.filter((id) => !affected.has(id));
     if (outside.length > 0) {
-      violations.push(`${sampleLabel(sample)}: recomputed nodes outside the affected region: ${outside.join(", ")}`);
+      violations.push(
+        `${sampleLabel(sample)}: recomputed nodes outside the affected region: ${outside.join(", ")}`,
+      );
     }
   });
   (byOperation.get("repeated-noop") ?? []).forEach((sample) => {
     NOOP_ZERO_COUNTERS.forEach((counter) => {
       if (sample.counters[counter] !== 0) {
-        violations.push(`${sampleLabel(sample)}: no-op mutation reported ${sample.counters[counter]} ${counter}`);
+        violations.push(
+          `${sampleLabel(sample)}: no-op mutation reported ${sample.counters[counter]} ${counter}`,
+        );
       }
     });
   });
@@ -399,8 +418,8 @@ export function evaluateScalingContract(samples: readonly ScalingSample[]): stri
   (byOperation.get("dependency-topology") ?? []).forEach((sample) => {
     if (sample.counters.graphRebuilds !== sample.dimensions.topologyTransitions) {
       violations.push(
-        `${sampleLabel(sample)}: ${sample.counters.graphRebuilds} graph rebuilds for `
-        + `${sample.dimensions.topologyTransitions} topology transitions`,
+        `${sampleLabel(sample)}: ${sample.counters.graphRebuilds} graph rebuilds for ` +
+          `${sample.dimensions.topologyTransitions} topology transitions`,
       );
     }
   });
@@ -420,6 +439,7 @@ export function runScalingContract(
   operations: readonly ScalingOperationId[] = SCALING_OPERATIONS,
 ): ScalingContractResult {
   const samples = operations.flatMap((operation) =>
-    populations.map((population) => measureScalingOperation(operation, population, executor)));
-  return {samples, violations: evaluateScalingContract(samples)};
+    populations.map((population) => measureScalingOperation(operation, population, executor)),
+  );
+  return { samples, violations: evaluateScalingContract(samples) };
 }

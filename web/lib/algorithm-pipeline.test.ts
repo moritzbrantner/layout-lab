@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   buildFlexAlgorithmPipeline,
   buildGridAlgorithmPipeline,
@@ -36,7 +36,7 @@ describe("algorithm pipeline", () => {
   });
 
   test("keeps node ids and edge endpoints internally consistent", () => {
-    const pipeline = buildFlexAlgorithmPipeline({innerSize: 460, gapSize: 12});
+    const pipeline = buildFlexAlgorithmPipeline({ innerSize: 460, gapSize: 12 });
     const ids = new Set(pipeline.nodes.map((node) => node.id));
 
     expect(new Set(ids).size).toBe(pipeline.nodes.length);

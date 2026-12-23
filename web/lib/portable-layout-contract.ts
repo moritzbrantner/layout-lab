@@ -1,4 +1,4 @@
-import type {LayoutBox, LayoutRect} from "./layout-geometry";
+import type { LayoutBox, LayoutRect } from "./layout-geometry";
 import {
   validateLayoutTree,
   type LayoutDisplay,
@@ -72,9 +72,7 @@ export type PortableLayoutGeometryDocument = {
   root: PortableLayoutBox;
 };
 
-export type PortableLayoutDocument =
-  | PortableLayoutTreeDocument
-  | PortableLayoutGeometryDocument;
+export type PortableLayoutDocument = PortableLayoutTreeDocument | PortableLayoutGeometryDocument;
 
 function copyOptionalNumber(
   target: Record<string, unknown>,
@@ -94,7 +92,7 @@ function copyOptionalNumber(
 }
 
 function toPortableStyle(style: LayoutStyle): PortableLayoutStyle {
-  const portable: Record<string, unknown> = {display: style.display};
+  const portable: Record<string, unknown> = { display: style.display };
 
   copyOptionalNumber(portable, style, "width");
   copyOptionalNumber(portable, style, "minWidth");
@@ -107,7 +105,9 @@ function toPortableStyle(style: LayoutStyle): PortableLayoutStyle {
 
   if (style.flexContainer) {
     if (style.flexContainer.direction !== "row") {
-      throw new Error(`portable layout v1 supports row flex direction only, got ${style.flexContainer.direction}`);
+      throw new Error(
+        `portable layout v1 supports row flex direction only, got ${style.flexContainer.direction}`,
+      );
     }
     portable.flexContainer = {
       gap: style.flexContainer.gap,
@@ -140,7 +140,7 @@ function toPortableStyle(style: LayoutStyle): PortableLayoutStyle {
       columnSpan: style.gridItem.columnSpan,
       ...(style.gridItem.minContribution === undefined
         ? {}
-        : {minContribution: style.gridItem.minContribution}),
+        : { minContribution: style.gridItem.minContribution }),
     };
   }
 
@@ -158,12 +158,12 @@ function toPortableNode(node: LayoutNode): PortableLayoutNode {
 
 function assertPortableRect(id: string, rect: LayoutRect) {
   if (
-    !Number.isFinite(rect.x)
-    || !Number.isFinite(rect.y)
-    || !Number.isFinite(rect.width)
-    || !Number.isFinite(rect.height)
-    || rect.width < 0
-    || rect.height < 0
+    !Number.isFinite(rect.x) ||
+    !Number.isFinite(rect.y) ||
+    !Number.isFinite(rect.width) ||
+    !Number.isFinite(rect.height) ||
+    rect.width < 0 ||
+    rect.height < 0
   ) {
     throw new Error(`${id}: portable geometry requires finite coordinates and non-negative sizes`);
   }
@@ -171,7 +171,9 @@ function assertPortableRect(id: string, rect: LayoutRect) {
 
 function assertPortableIdentity(kind: string, id: string, label: string) {
   if (id.length === 0 || label.length === 0) {
-    throw new Error(`${kind} ${JSON.stringify(id)}: portable documents require non-empty id and label`);
+    throw new Error(
+      `${kind} ${JSON.stringify(id)}: portable documents require non-empty id and label`,
+    );
   }
 }
 

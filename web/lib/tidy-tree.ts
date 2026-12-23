@@ -32,7 +32,7 @@ export type TidyTreeShiftEvidence = {
 
 export type TidyTreeResult = {
   placements: readonly TidyTreePlacement[];
-  geometry: readonly {id: string; x: number; y: number; width: number; height: number}[];
+  geometry: readonly { id: string; x: number; y: number; width: number; height: number }[];
   shifts: readonly TidyTreeShiftEvidence[];
   contourComparisons: number;
   drawingWidth: number;
@@ -78,20 +78,32 @@ function validateInput(input: TidyTreeInput) {
     ["horizontalGap", input.horizontalGap],
     ["levelGap", input.levelGap],
   ] as const) {
-    if (!Number.isFinite(value) || value < 0 || ((name === "nodeWidth" || name === "nodeHeight") && value <= 0)) {
-      throw new Error(`${name} must be finite and ${name === "nodeWidth" || name === "nodeHeight" ? "positive" : "non-negative"}`);
+    if (
+      !Number.isFinite(value) ||
+      value < 0 ||
+      ((name === "nodeWidth" || name === "nodeHeight") && value <= 0)
+    ) {
+      throw new Error(
+        `${name} must be finite and ${name === "nodeWidth" || name === "nodeHeight" ? "positive" : "non-negative"}`,
+      );
     }
   }
 
   const ids = new Set<string>();
   const objects = new WeakSet<object>();
   const visit = (node: TidyTreeNode) => {
-    if (objects.has(node)) throw new Error(`${node.id || "<missing-id>"}: tree contains a cycle or repeated node object`);
+    if (objects.has(node))
+      throw new Error(
+        `${node.id || "<missing-id>"}: tree contains a cycle or repeated node object`,
+      );
     objects.add(node);
     if (!node.id.trim()) throw new Error("tidy tree node ids must be non-empty");
     if (ids.has(node.id)) throw new Error(`duplicate tidy tree node id: ${node.id}`);
     ids.add(node.id);
-    if (node.children.length > 2) throw new Error(`${node.id}: current Reingold-Tilford subset supports at most two ordered children`);
+    if (node.children.length > 2)
+      throw new Error(
+        `${node.id}: current Reingold-Tilford subset supports at most two ordered children`,
+      );
     node.children.forEach(visit);
   };
   visit(input.root);
@@ -108,7 +120,7 @@ function contourAt(contour: Contour, depth: number) {
 }
 
 function prependZero(contour: Contour): Contour {
-  return {zeroPrefix: contour.zeroPrefix + 1, values: contour.values};
+  return { zeroPrefix: contour.zeroPrefix + 1, values: contour.values };
 }
 
 function mergedContour(
@@ -132,12 +144,12 @@ function mergedContour(
   // The current subtree root is always centered at zero. Keeping runs of unary
   // ancestors as an implicit zero prefix avoids copying an entire contour at
   // every level of a deep chain.
-  return {zeroPrefix: 1, values};
+  return { zeroPrefix: 1, values };
 }
 
 function layoutRelative(node: TidyTreeNode, minimumSeparation: number): RelativeSubtree {
   if (node.children.length === 0) {
-    const rootContour: Contour = {zeroPrefix: 1, values: []};
+    const rootContour: Contour = { zeroPrefix: 1, values: [] };
     return {
       rootId: node.id,
       children: [],
@@ -152,7 +164,7 @@ function layoutRelative(node: TidyTreeNode, minimumSeparation: number): Relative
     const child = layoutRelative(node.children[0]!, minimumSeparation);
     return {
       rootId: node.id,
-      children: [{subtree: child, offset: 0}],
+      children: [{ subtree: child, offset: 0 }],
       leftContour: prependZero(child.leftContour),
       rightContour: prependZero(child.rightContour),
       shift: null,
@@ -162,13 +174,17 @@ function layoutRelative(node: TidyTreeNode, minimumSeparation: number): Relative
 
   const left = layoutRelative(node.children[0]!, minimumSeparation);
   const right = layoutRelative(node.children[1]!, minimumSeparation);
-  const comparedDepths = Math.min(contourLength(left.rightContour), contourLength(right.leftContour));
+  const comparedDepths = Math.min(
+    contourLength(left.rightContour),
+    contourLength(right.leftContour),
+  );
   let separation = minimumSeparation;
 
   for (let depth = 0; depth < comparedDepths; depth += 1) {
-    const required = contourAt(left.rightContour, depth)!
-      - contourAt(right.leftContour, depth)!
-      + minimumSeparation;
+    const required =
+      contourAt(left.rightContour, depth)! -
+      contourAt(right.leftContour, depth)! +
+      minimumSeparation;
     separation = Math.max(separation, required);
   }
   separation = round(separation);
@@ -178,11 +194,23 @@ function layoutRelative(node: TidyTreeNode, minimumSeparation: number): Relative
   return {
     rootId: node.id,
     children: [
-      {subtree: left, offset: leftOffset},
-      {subtree: right, offset: rightOffset},
+      { subtree: left, offset: leftOffset },
+      { subtree: right, offset: rightOffset },
     ],
-    leftContour: mergedContour(left.leftContour, leftOffset, right.leftContour, rightOffset, Math.min),
-    rightContour: mergedContour(left.rightContour, leftOffset, right.rightContour, rightOffset, Math.max),
+    leftContour: mergedContour(
+      left.leftContour,
+      leftOffset,
+      right.leftContour,
+      rightOffset,
+      Math.min,
+    ),
+    rightContour: mergedContour(
+      left.rightContour,
+      leftOffset,
+      right.rightContour,
+      rightOffset,
+      Math.max,
+    ),
     shift: {
       nodeId: node.id,
       leftChildId: left.rootId,
@@ -202,7 +230,7 @@ function materializeRelative(
   placements: RelativePlacement[],
   shifts: TidyTreeShiftEvidence[],
 ) {
-  placements.push({id: subtree.rootId, parentId, depth, centerX});
+  placements.push({ id: subtree.rootId, parentId, depth, centerX });
   for (const child of subtree.children) {
     materializeRelative(
       child.subtree,
@@ -235,7 +263,7 @@ export function layoutTidyTree(input: TidyTreeInput): TidyTreeResult {
 
   const normalization = -minimumLeftEdge;
   const placements: TidyTreePlacement[] = [];
-  const geometry: {id: string; x: number; y: number; width: number; height: number}[] = [];
+  const geometry: { id: string; x: number; y: number; width: number; height: number }[] = [];
   for (const placement of relativePlacements) {
     const centerX = round(placement.centerX + normalization);
     const x = round(centerX - input.nodeWidth / 2);
@@ -250,7 +278,7 @@ export function layoutTidyTree(input: TidyTreeInput): TidyTreeResult {
       width: input.nodeWidth,
       height: input.nodeHeight,
     });
-    geometry.push({id: placement.id, x, y, width: input.nodeWidth, height: input.nodeHeight});
+    geometry.push({ id: placement.id, x, y, width: input.nodeWidth, height: input.nodeHeight });
   }
 
   return {
@@ -276,12 +304,12 @@ export function buildTidyTreeFixture(): TidyTreeInput {
         {
           id: "left",
           children: [
-            {id: "left-a", children: []},
+            { id: "left-a", children: [] },
             {
               id: "left-b",
               children: [
-                {id: "left-b-a", children: []},
-                {id: "left-b-b", children: []},
+                { id: "left-b-a", children: [] },
+                { id: "left-b-b", children: [] },
               ],
             },
           ],
@@ -291,11 +319,9 @@ export function buildTidyTreeFixture(): TidyTreeInput {
           children: [
             {
               id: "right-a",
-              children: [
-                {id: "right-a-a", children: []},
-              ],
+              children: [{ id: "right-a-a", children: [] }],
             },
-            {id: "right-b", children: []},
+            { id: "right-b", children: [] },
           ],
         },
       ],

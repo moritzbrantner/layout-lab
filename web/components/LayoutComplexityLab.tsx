@@ -1,6 +1,19 @@
 "use client";
 
-import {runLayoutComplexityLab, type ComplexitySample, type ComplexitySuite} from "@/lib/layout-complexity-lab";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@moritzbrantner/ui/components/stable/table";
+import { Note, Panel } from "./lab";
+import {
+  runLayoutComplexityLab,
+  type ComplexitySample,
+  type ComplexitySuite,
+} from "@/lib/layout-complexity-lab";
 
 const suiteOrder: readonly ComplexitySuite[] = ["flex", "grid", "constraints", "incremental"];
 const suiteTitles: Record<ComplexitySuite, string> = {
@@ -11,94 +24,109 @@ const suiteTitles: Record<ComplexitySuite, string> = {
 };
 
 function values(values: ComplexitySample["dimensions"] | ComplexitySample["counters"]) {
-  return values.map((value) => `${value.label}: ${value.value}`).join(" · ");
+  return values.map((value) => `${value.label}: ${value.value}`).join(", ");
 }
 
 export function LayoutComplexityLab() {
   const result = runLayoutComplexityLab();
 
   return (
-    <section className="layout-complexity" aria-labelledby="layout-complexity-title">
-      <div className="algorithm-section-heading">
-        <div>
-          <div className="eyebrow">H10 complexity laboratory</div>
-          <h3 id="layout-complexity-title">Deterministic algorithmic work</h3>
-        </div>
-        <p>
-          This laboratory measures resolver work directly instead of timing the browser. The samples below exclude DOM measurement, rendering, and wall-clock noise and expose the raw counters used for every claim.
-        </p>
-      </div>
-
-      <div className="layout-complexity-methodology">
-        <strong>Methodology · {result.version}</strong>
-        <ul>
-          {result.methodology.map((line) => <li key={line}>{line}</li>)}
-        </ul>
-      </div>
-
+    <Panel
+      id="layout-complexity-title"
+      title="Work as the input grows"
+      description="Counted resolver work. Browser measurement, drawing and time are not part of it."
+    >
       {suiteOrder.map((suite) => {
         const samples = result.samples.filter((sample) => sample.suite === suite);
         return (
-          <section className="layout-complexity-suite" key={suite} aria-labelledby={`complexity-${suite}`}>
-            <h4 id={`complexity-${suite}`}>{suiteTitles[suite]}</h4>
-            <div className="layout-complexity-table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Fixture</th>
-                    <th scope="col">Scale inputs</th>
-                    <th scope="col">Raw deterministic work</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {samples.map((sample) => (
-                    <tr key={sample.id}>
-                      <th scope="row"><code>{sample.id}</code><span>{sample.title}</span></th>
-                      <td>{values(sample.dimensions)}</td>
-                      <td>{values(sample.counters)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          <section
+            className="grid min-w-0 gap-2"
+            key={suite}
+            aria-labelledby={`complexity-${suite}`}
+          >
+            <h3 className="text-sm font-medium" id={`complexity-${suite}`}>
+              {suiteTitles[suite]}
+            </h3>
+
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col">Fixture</TableHead>
+                  <TableHead scope="col">Scale inputs</TableHead>
+                  <TableHead scope="col">Raw deterministic work</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {samples.map((sample) => (
+                  <TableRow key={sample.id}>
+                    <TableHead scope="row">
+                      <span className="grid whitespace-normal">
+                        <span>{sample.title}</span>
+                        <code className="text-xs font-normal text-muted-foreground">
+                          {sample.id}
+                        </code>
+                      </span>
+                    </TableHead>
+                    <TableCell className="whitespace-normal">{values(sample.dimensions)}</TableCell>
+                    <TableCell className="whitespace-normal">{values(sample.counters)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </section>
         );
       })}
 
-      <section className="layout-complexity-pathologies" aria-labelledby="layout-complexity-pathologies-title">
-        <h4 id="layout-complexity-pathologies-title">Deliberate near-worst-case fixtures</h4>
-        <p>
-          These ladders are constructed so exactly one Flex item or Grid track freezes on each pass. For eight elements, that forces eight passes and 36 active-element evaluations.
+      <section className="grid min-w-0 gap-2" aria-labelledby="layout-complexity-pathologies-title">
+        <h3 className="text-sm font-medium" id="layout-complexity-pathologies-title">
+          Close to the worst case
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          Built so that exactly one item freezes on each pass. Eight items take eight passes and 36
+          evaluations.
         </p>
-        <div className="layout-complexity-table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Fixture</th>
-                <th scope="col">Scale</th>
-                <th scope="col">Passes</th>
-                <th scope="col">Evaluations</th>
-                <th scope="col">Freeze sequence</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.pathologies.map((pathology) => (
-                <tr key={pathology.id}>
-                  <th scope="row"><code>{pathology.id}</code><span>{pathology.title}</span></th>
-                  <td>{pathology.scale}</td>
-                  <td>{pathology.passes}</td>
-                  <td>{pathology.evaluations}</td>
-                  <td>{pathology.freezeSequence.map((frozen) => frozen.length > 0 ? frozen.join(", ") : "accept").join(" → ")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
 
-      <p className="layout-complexity-boundary">
-        H10 deliberately stops short of wall-clock claims. Timing can be added later only with a separate methodology that controls runtime, warmup, host variance, DOM measurement, and rendering costs; the algorithmic counters here remain the stable reference evidence.
-      </p>
-    </section>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">Fixture</TableHead>
+              <TableHead scope="col">Scale</TableHead>
+              <TableHead scope="col">Passes</TableHead>
+              <TableHead scope="col">Evaluations</TableHead>
+              <TableHead scope="col">Freeze sequence</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {result.pathologies.map((pathology) => (
+              <TableRow key={pathology.id}>
+                <TableHead scope="row">
+                  <span className="grid whitespace-normal">
+                    <span>{pathology.title}</span>
+                    <code className="text-xs font-normal text-muted-foreground">
+                      {pathology.id}
+                    </code>
+                  </span>
+                </TableHead>
+                <TableCell>{pathology.scale}</TableCell>
+                <TableCell>{pathology.passes}</TableCell>
+                <TableCell>{pathology.evaluations}</TableCell>
+                <TableCell className="whitespace-normal">
+                  {pathology.freezeSequence
+                    .map((frozen) => (frozen.length > 0 ? frozen.join(", ") : "accept"))
+                    .join(" → ")}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </section>
+      <Note title={`Method, ${result.version}`}>
+        <ul>
+          {result.methodology.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </Note>
+    </Panel>
   );
 }

@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   CassowarySolver,
   ConstraintStrength,
@@ -22,7 +22,12 @@ describe("CassowarySolver", () => {
       new LinearConstraint("x >= 0", expression(0, [x, 1]), ">="),
       new LinearConstraint("y = x + 10", expression(-10, [y, 1], [x, -1]), "=="),
       new LinearConstraint("y <= 100", expression(-100, [y, 1]), "<="),
-      new LinearConstraint("prefer x = 40", expression(-40, [x, 1]), "==", ConstraintStrength.strong),
+      new LinearConstraint(
+        "prefer x = 40",
+        expression(-40, [x, 1]),
+        "==",
+        ConstraintStrength.strong,
+      ),
     ];
 
     constraints.forEach((constraint) => solver.addConstraint(constraint));
@@ -39,8 +44,18 @@ describe("CassowarySolver", () => {
     const x = new ConstraintVariable("x");
     const lower = new LinearConstraint("x >= 0", expression(0, [x, 1]), ">=");
     const upper = new LinearConstraint("x <= 100", expression(-100, [x, 1]), "<=");
-    const strong = new LinearConstraint("strong x = 40", expression(-40, [x, 1]), "==", ConstraintStrength.strong);
-    const medium = new LinearConstraint("medium x = 70", expression(-70, [x, 1]), "==", ConstraintStrength.medium);
+    const strong = new LinearConstraint(
+      "strong x = 40",
+      expression(-40, [x, 1]),
+      "==",
+      ConstraintStrength.strong,
+    );
+    const medium = new LinearConstraint(
+      "medium x = 70",
+      expression(-70, [x, 1]),
+      "==",
+      ConstraintStrength.medium,
+    );
 
     [lower, upper, strong, medium].forEach((constraint) => solver.addConstraint(constraint));
     solver.updateVariables();
@@ -54,7 +69,12 @@ describe("CassowarySolver", () => {
     const solver = new CassowarySolver();
     const x = new ConstraintVariable("x");
     const lower = new LinearConstraint("x >= 0", expression(0, [x, 1]), ">=");
-    const preferred = new LinearConstraint("prefer x = 40", expression(-40, [x, 1]), "==", ConstraintStrength.strong);
+    const preferred = new LinearConstraint(
+      "prefer x = 40",
+      expression(-40, [x, 1]),
+      "==",
+      ConstraintStrength.strong,
+    );
     const cap = new LinearConstraint("temporary x <= 30", expression(-30, [x, 1]), "<=");
 
     solver.addConstraint(lower);
@@ -83,9 +103,9 @@ describe("CassowarySolver", () => {
     const x = new ConstraintVariable("x");
     solver.addConstraint(new LinearConstraint("x = 10", expression(-10, [x, 1]), "=="));
 
-    expect(() => solver.addConstraint(
-      new LinearConstraint("x = 20", expression(-20, [x, 1]), "=="),
-    )).toThrow("unsatisfiable required constraint");
+    expect(() =>
+      solver.addConstraint(new LinearConstraint("x = 20", expression(-20, [x, 1]), "==")),
+    ).toThrow("unsatisfiable required constraint");
   });
 
   test("restores exact observable state after a failed required insertion", () => {
@@ -104,12 +124,14 @@ describe("CassowarySolver", () => {
       constraints: solver.constraintCount,
       rows: solver.rowCount,
       pivots: solver.pivotCount,
-      operations: solver.operations.map((operation) => ({...operation})),
+      operations: solver.operations.map((operation) => ({ ...operation })),
       x: x.value,
       y: y.value,
     };
 
-    expect(() => solver.addConstraint(impossibleUpper)).toThrow("unsatisfiable required constraint");
+    expect(() => solver.addConstraint(impossibleUpper)).toThrow(
+      "unsatisfiable required constraint",
+    );
     solver.updateVariables();
 
     expect(solver.constraintCount).toBe(before.constraints);
@@ -125,10 +147,17 @@ describe("CassowarySolver", () => {
     const x = new ConstraintVariable("x");
     const lower = new LinearConstraint("x >= 10", expression(-10, [x, 1]), ">=");
     const impossibleUpper = new LinearConstraint("x <= 5", expression(-5, [x, 1]), "<=");
-    const preferred = new LinearConstraint("prefer x = 12", expression(-12, [x, 1]), "==", ConstraintStrength.strong);
+    const preferred = new LinearConstraint(
+      "prefer x = 12",
+      expression(-12, [x, 1]),
+      "==",
+      ConstraintStrength.strong,
+    );
 
     solver.addConstraint(lower);
-    expect(() => solver.addConstraint(impossibleUpper)).toThrow("unsatisfiable required constraint");
+    expect(() => solver.addConstraint(impossibleUpper)).toThrow(
+      "unsatisfiable required constraint",
+    );
     solver.addConstraint(preferred);
     solver.updateVariables();
 

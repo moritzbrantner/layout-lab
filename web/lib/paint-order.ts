@@ -52,17 +52,43 @@ export function createPaintOrderFixture({
   positiveB?: number;
 } = {}): PaintOrderItem[] {
   return [
-    {id: "root", label: "root background", phase: "root-background", domOrder: 0},
-    {id: "negative-a", label: "negative A", phase: "negative-positioned", domOrder: 1, zIndex: negativeA},
-    {id: "negative-b", label: "negative B", phase: "negative-positioned", domOrder: 2, zIndex: negativeB},
-    {id: "block", label: "in-flow block", phase: "in-flow-block", domOrder: 3},
-    {id: "inline", label: "inline content", phase: "inline-content", domOrder: 4},
-    {id: "positioned", label: "positioned auto/zero", phase: "positioned-auto-zero", domOrder: 5},
-    {id: "positive-a", label: "positive A", phase: "positive-positioned", domOrder: 6, zIndex: positiveA},
-    {id: "positive-b", label: "positive B", phase: "positive-positioned", domOrder: 7, zIndex: positiveB},
+    { id: "root", label: "root background", phase: "root-background", domOrder: 0 },
+    {
+      id: "negative-a",
+      label: "negative A",
+      phase: "negative-positioned",
+      domOrder: 1,
+      zIndex: negativeA,
+    },
+    {
+      id: "negative-b",
+      label: "negative B",
+      phase: "negative-positioned",
+      domOrder: 2,
+      zIndex: negativeB,
+    },
+    { id: "block", label: "in-flow block", phase: "in-flow-block", domOrder: 3 },
+    { id: "inline", label: "inline content", phase: "inline-content", domOrder: 4 },
+    { id: "positioned", label: "positioned auto/zero", phase: "positioned-auto-zero", domOrder: 5 },
+    {
+      id: "positive-a",
+      label: "positive A",
+      phase: "positive-positioned",
+      domOrder: 6,
+      zIndex: positiveA,
+    },
+    {
+      id: "positive-b",
+      label: "positive B",
+      phase: "positive-positioned",
+      domOrder: 7,
+      zIndex: positiveB,
+    },
   ];
 }
 
 export function topToBottomPaintIds(items: readonly PaintOrderItem[]) {
-  return resolvePaintOrder(items).map((item) => item.id).reverse();
+  return resolvePaintOrder(items)
+    .map((item) => item.id)
+    .reverse();
 }

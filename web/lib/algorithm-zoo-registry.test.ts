@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   algorithmRegistryDefinitions,
   getAlgorithmRegistryDefinition,
@@ -8,12 +8,17 @@ import {
 
 describe("combined algorithm zoo registry", () => {
   test("keeps every registered family behind one outward execution contract", () => {
-    expect(algorithmRegistryDefinitions.map((definition) => [definition.id, definition.inputKind]).slice(-2)).toEqual([
+    expect(
+      algorithmRegistryDefinitions
+        .map((definition) => [definition.id, definition.inputKind])
+        .slice(-2),
+    ).toEqual([
       ["dag-sugiyama", "dag"],
       ["graph-force", "graph"],
     ]);
-    expect(new Set(algorithmRegistryDefinitions.map((definition) => definition.id)).size)
-      .toBe(algorithmRegistryDefinitions.length);
+    expect(new Set(algorithmRegistryDefinitions.map((definition) => definition.id)).size).toBe(
+      algorithmRegistryDefinitions.length,
+    );
 
     for (const definition of algorithmRegistryDefinitions) {
       expect(validateRegistryExecution(runRegistryAlgorithm(definition.id))).toEqual([]);
@@ -21,8 +26,13 @@ describe("combined algorithm zoo registry", () => {
   });
 
   test("adapts the existing zoo definitions without changing their outputs", () => {
-    expect(runRegistryAlgorithm("packing-first-fit").geometry.find((box) => box.id === "packing-root")?.height).toBe(270);
-    expect(runRegistryAlgorithm("tree-tidy").geometry.find((box) => box.id === "root")).toMatchObject({
+    expect(
+      runRegistryAlgorithm("packing-first-fit").geometry.find((box) => box.id === "packing-root")
+        ?.height,
+    ).toBe(270);
+    expect(
+      runRegistryAlgorithm("tree-tidy").geometry.find((box) => box.id === "root"),
+    ).toMatchObject({
       x: 126,
       y: 0,
       width: 48,
@@ -34,10 +44,13 @@ describe("combined algorithm zoo registry", () => {
     const execution = runRegistryAlgorithm("dag-sugiyama");
 
     expect(execution.input.kind).toBe("dag");
-    expect(execution.trace[0]).toMatchObject({id: "ranking", label: "1. Ranking"});
+    expect(execution.trace[0]).toMatchObject({ id: "ranking", label: "1. Ranking" });
     expect(execution.trace[1]?.summary).toContain("2 dummy vertices");
     expect(execution.trace.some((step) => step.summary.includes("7 → 0 crossings"))).toBe(true);
-    expect(execution.trace.at(-1)).toMatchObject({id: "coordinates", label: "4. Coordinate assignment"});
+    expect(execution.trace.at(-1)).toMatchObject({
+      id: "coordinates",
+      label: "4. Coordinate assignment",
+    });
     expect(execution.work.find((counter) => counter.key === "initial-crossings")?.value).toBe(7);
     expect(execution.work.find((counter) => counter.key === "final-crossings")?.value).toBe(0);
     expect(execution.work.find((counter) => counter.key === "dummies")?.value).toBe(2);
@@ -85,6 +98,8 @@ describe("combined algorithm zoo registry", () => {
   });
 
   test("rejects unknown combined-registry ids", () => {
-    expect(() => getAlgorithmRegistryDefinition("missing" as never)).toThrow("unknown layout algorithm: missing");
+    expect(() => getAlgorithmRegistryDefinition("missing" as never)).toThrow(
+      "unknown layout algorithm: missing",
+    );
   });
 });

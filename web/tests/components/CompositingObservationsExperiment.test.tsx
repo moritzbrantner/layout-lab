@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {CompositingObservationsExperiment} from "../../components/CompositingObservationsExperiment";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CompositingObservationsExperiment } from "../../components/CompositingObservationsExperiment";
 
 describe("CompositingObservationsExperiment", () => {
   test("exposes computed rendering signals, animation evidence, and the paint containment probe", () => {

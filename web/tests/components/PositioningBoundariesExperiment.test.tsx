@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {PositioningBoundariesExperiment} from "../../components/PositioningBoundariesExperiment";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PositioningBoundariesExperiment } from "../../components/PositioningBoundariesExperiment";
 
 describe("PositioningBoundariesExperiment", () => {
   test("exposes absolute, fixed, and sticky reference boundaries", () => {

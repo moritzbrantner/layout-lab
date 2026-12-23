@@ -1,10 +1,29 @@
-import {buildFlexEngineTree, buildGridEngineTree} from "./layout-engine-fixtures";
-import {createIncrementalLayoutCache, recomputeIncrementalLayout, type IncrementalLayoutCache} from "./incremental-layout";
-import {buildLayoutInvalidationGraph, planLayoutInvalidation, type LayoutMutation} from "./layout-invalidation";
-import {buildBlockLayoutTree, flattenLayoutTree, updateLayoutNode, type LayoutNode} from "./layout-tree";
+import { buildFlexEngineTree, buildGridEngineTree } from "./layout-engine-fixtures";
+import {
+  createIncrementalLayoutCache,
+  recomputeIncrementalLayout,
+  type IncrementalLayoutCache,
+} from "./incremental-layout";
+import {
+  buildLayoutInvalidationGraph,
+  planLayoutInvalidation,
+  type LayoutMutation,
+} from "./layout-invalidation";
+import {
+  buildBlockLayoutTree,
+  flattenLayoutTree,
+  updateLayoutNode,
+  type LayoutNode,
+} from "./layout-tree";
 
 export type MutationWorkloadId = "block-structure" | "flex-solver" | "grid-solver";
-export type MutationWorkloadCategory = "resize" | "content" | "insert" | "remove" | "reorder" | "placement";
+export type MutationWorkloadCategory =
+  | "resize"
+  | "content"
+  | "insert"
+  | "remove"
+  | "reorder"
+  | "placement";
 export type MutationExecutionMode = "incremental" | "graph-rebuild";
 
 type MutationWorkloadStepDefinition = {
@@ -55,14 +74,14 @@ export type MutationWorkloadResult = {
   totalAlgorithmIterations: number;
   totalCleanAlgorithmIterations: number;
   totalGraphRebuilds: number;
-  finalGeometry: readonly {id: string; x: number; y: number; width: number; height: number}[];
+  finalGeometry: readonly { id: string; x: number; y: number; width: number; height: number }[];
 };
 
 function blockAside(): LayoutNode {
   return {
     id: "aside",
     label: "Aside",
-    style: {display: "block", height: 36, marginBlockBefore: 8, marginBlockAfter: 12},
+    style: { display: "block", height: 36, marginBlockBefore: 8, marginBlockAfter: 12 },
     children: [],
   };
 }
@@ -72,21 +91,25 @@ const blockSteps: readonly MutationWorkloadStepDefinition[] = [
     id: "resize",
     label: "Resize containing block",
     category: "resize",
-    mutation: {kind: "style", nodeId: "block-root", field: "width"},
-    apply: (tree) => ({...tree, style: {...tree.style, width: 480}}),
+    mutation: { kind: "style", nodeId: "block-root", field: "width" },
+    apply: (tree) => ({ ...tree, style: { ...tree.style, width: 480 } }),
   },
   {
     id: "content",
     label: "Content measurement changes",
     category: "content",
-    mutation: {kind: "style", nodeId: "content", field: "height"},
-    apply: (tree) => updateLayoutNode(tree, "content", (node) => ({...node, style: {...node.style, height: 168}})),
+    mutation: { kind: "style", nodeId: "content", field: "height" },
+    apply: (tree) =>
+      updateLayoutNode(tree, "content", (node) => ({
+        ...node,
+        style: { ...node.style, height: 168 },
+      })),
   },
   {
     id: "insert",
     label: "Insert an Aside block",
     category: "insert",
-    mutation: {kind: "children", parentId: "block-root", operation: "insert"},
+    mutation: { kind: "children", parentId: "block-root", operation: "insert" },
     apply: (tree) => ({
       ...tree,
       children: [tree.children[0]!, tree.children[1]!, blockAside(), tree.children[2]!],
@@ -96,21 +119,21 @@ const blockSteps: readonly MutationWorkloadStepDefinition[] = [
     id: "reorder",
     label: "Reorder Content and Aside",
     category: "reorder",
-    mutation: {kind: "children", parentId: "block-root", operation: "reorder"},
+    mutation: { kind: "children", parentId: "block-root", operation: "reorder" },
     apply: (tree) => {
       const header = tree.children.find((child) => child.id === "header")!;
       const content = tree.children.find((child) => child.id === "content")!;
       const aside = tree.children.find((child) => child.id === "aside")!;
       const footer = tree.children.find((child) => child.id === "footer")!;
-      return {...tree, children: [header, aside, content, footer]};
+      return { ...tree, children: [header, aside, content, footer] };
     },
   },
   {
     id: "remove",
     label: "Remove the Aside block",
     category: "remove",
-    mutation: {kind: "children", parentId: "block-root", operation: "remove"},
-    apply: (tree) => ({...tree, children: tree.children.filter((child) => child.id !== "aside")}),
+    mutation: { kind: "children", parentId: "block-root", operation: "remove" },
+    apply: (tree) => ({ ...tree, children: tree.children.filter((child) => child.id !== "aside") }),
   },
 ] as const;
 
@@ -119,15 +142,19 @@ const flexSteps: readonly MutationWorkloadStepDefinition[] = [
     id: "resize",
     label: "Resize Flex container",
     category: "resize",
-    mutation: {kind: "style", nodeId: "root", field: "width"},
-    apply: (tree) => ({...tree, style: {...tree.style, width: 620}}),
+    mutation: { kind: "style", nodeId: "root", field: "width" },
+    apply: (tree) => ({ ...tree, style: { ...tree.style, width: 620 } }),
   },
   {
     id: "content",
     label: "Change item B cross-size",
     category: "content",
-    mutation: {kind: "style", nodeId: "item-b", field: "height"},
-    apply: (tree) => updateLayoutNode(tree, "item-b", (node) => ({...node, style: {...node.style, height: 116}})),
+    mutation: { kind: "style", nodeId: "item-b", field: "height" },
+    apply: (tree) =>
+      updateLayoutNode(tree, "item-b", (node) => ({
+        ...node,
+        style: { ...node.style, height: 116 },
+      })),
   },
 ] as const;
 
@@ -136,18 +163,19 @@ const gridSteps: readonly MutationWorkloadStepDefinition[] = [
     id: "resize",
     label: "Resize Grid container",
     category: "resize",
-    mutation: {kind: "style", nodeId: "root", field: "width"},
-    apply: (tree) => ({...tree, style: {...tree.style, width: 640}}),
+    mutation: { kind: "style", nodeId: "root", field: "width" },
+    apply: (tree) => ({ ...tree, style: { ...tree.style, width: 640 } }),
   },
   {
     id: "placement",
     label: "Move item C one track left",
     category: "placement",
-    mutation: {kind: "style", nodeId: "item-c", field: "gridItem.columnStart"},
-    apply: (tree) => updateLayoutNode(tree, "item-c", (node) => ({
-      ...node,
-      style: {...node.style, gridItem: {...node.style.gridItem!, columnStart: 1}},
-    })),
+    mutation: { kind: "style", nodeId: "item-c", field: "gridItem.columnStart" },
+    apply: (tree) =>
+      updateLayoutNode(tree, "item-c", (node) => ({
+        ...node,
+        style: { ...node.style, gridItem: { ...node.style.gridItem!, columnStart: 1 } },
+      })),
   },
 ] as const;
 
@@ -155,21 +183,24 @@ export const mutationWorkloadDefinitions: readonly MutationWorkloadDefinition[] 
   {
     id: "block-structure",
     title: "Block structural trace",
-    summary: "Sequentially resize, change content evidence, insert, reorder, and remove a block while rebuilding the dependency graph only for tree-shape changes.",
+    summary:
+      "Sequentially resize, change content evidence, insert, reorder, and remove a block while rebuilding the dependency graph only for tree-shape changes.",
     createTree: () => buildBlockLayoutTree(),
     steps: blockSteps,
   },
   {
     id: "flex-solver",
     title: "Flex solver trace",
-    summary: "Resize the main axis, then change only cross-size evidence to show when Flex line iterations can be reused.",
+    summary:
+      "Resize the main axis, then change only cross-size evidence to show when Flex line iterations can be reused.",
     createTree: () => buildFlexEngineTree(),
     steps: flexSteps,
   },
   {
     id: "grid-solver",
     title: "Grid solver trace",
-    summary: "Resize tracks, then move a non-contributing item using cached track evidence without rerunning track sizing.",
+    summary:
+      "Resize tracks, then move a non-contributing item using cached track evidence without rerunning track sizing.",
     createTree: () => buildGridEngineTree(),
     steps: gridSteps,
   },
@@ -182,7 +213,7 @@ export function getMutationWorkloadDefinition(id: MutationWorkloadId) {
 }
 
 function geometry(cache: IncrementalLayoutCache) {
-  return cache.boxes.map((box) => ({id: box.id, ...box.rect}));
+  return cache.boxes.map((box) => ({ id: box.id, ...box.rect }));
 }
 
 function geometrySignature(cache: IncrementalLayoutCache) {
@@ -212,13 +243,17 @@ export function runMutationWorkload(id: MutationWorkloadId): MutationWorkloadRes
     if (step.mutation.kind === "children") {
       const plan = planLayoutInvalidation(graph, step.mutation);
       if (!plan.requiresGraphRebuild) {
-        throw new Error(`${definition.id}/${step.id}: structural mutation did not require a graph rebuild`);
+        throw new Error(
+          `${definition.id}/${step.id}: structural mutation did not require a graph rebuild`,
+        );
       }
 
       const rebuilt = createIncrementalLayoutCache(nextTree);
       graph = buildLayoutInvalidationGraph(nextTree);
       if (graph.rootId !== nextTree.id) {
-        throw new Error(`${definition.id}/${step.id}: rebuilt graph does not match the mutated tree root`);
+        throw new Error(
+          `${definition.id}/${step.id}: rebuilt graph does not match the mutated tree root`,
+        );
       }
 
       const recomputedNodeIds = fullRecomputedNodeIds(nextTree);
@@ -273,12 +308,21 @@ export function runMutationWorkload(id: MutationWorkloadId): MutationWorkloadRes
     steps: evidence,
     totalBoundaryNodeVisits: evidence.reduce((sum, step) => sum + step.boundaryNodeVisits, 0),
     totalProvenanceComparisons: evidence.reduce((sum, step) => sum + step.provenanceComparisons, 0),
-    totalInvalidationPhaseVisits: evidence.reduce((sum, step) => sum + step.invalidationPhaseVisits, 0),
-    totalInvalidationEdgeTraversals: evidence.reduce((sum, step) => sum + step.invalidationEdgeTraversals, 0),
+    totalInvalidationPhaseVisits: evidence.reduce(
+      (sum, step) => sum + step.invalidationPhaseVisits,
+      0,
+    ),
+    totalInvalidationEdgeTraversals: evidence.reduce(
+      (sum, step) => sum + step.invalidationEdgeTraversals,
+      0,
+    ),
     totalVisitedNodes: evidence.reduce((sum, step) => sum + step.visitedNodes, 0),
     totalCleanVisitedNodes: evidence.reduce((sum, step) => sum + step.cleanVisitedNodes, 0),
     totalAlgorithmIterations: evidence.reduce((sum, step) => sum + step.algorithmIterations, 0),
-    totalCleanAlgorithmIterations: evidence.reduce((sum, step) => sum + step.cleanAlgorithmIterations, 0),
+    totalCleanAlgorithmIterations: evidence.reduce(
+      (sum, step) => sum + step.cleanAlgorithmIterations,
+      0,
+    ),
     totalGraphRebuilds: evidence.reduce((sum, step) => sum + step.graphRebuilds, 0),
     finalGeometry: geometry(cache),
   };

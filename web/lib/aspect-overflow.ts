@@ -7,13 +7,7 @@ function finiteNonNegative(value: number) {
   return Number.isFinite(value) ? Math.max(0, value) : 0;
 }
 
-export function resolveAspectHeight({
-  width,
-  ratio,
-}: {
-  width: number;
-  ratio: AspectRatio;
-}) {
+export function resolveAspectHeight({ width, ratio }: { width: number; ratio: AspectRatio }) {
   const safeWidth = finiteNonNegative(width);
   const ratioWidth = finiteNonNegative(ratio.width);
   const ratioHeight = finiteNonNegative(ratio.height);
@@ -33,13 +27,7 @@ export function resolveOverflowExtent({
   return Math.max(0, scroll - client);
 }
 
-export function clampScrollOffset({
-  requested,
-  maximum,
-}: {
-  requested: number;
-  maximum: number;
-}) {
+export function clampScrollOffset({ requested, maximum }: { requested: number; maximum: number }) {
   const safeMaximum = finiteNonNegative(maximum);
   return Math.min(finiteNonNegative(requested), safeMaximum);
 }

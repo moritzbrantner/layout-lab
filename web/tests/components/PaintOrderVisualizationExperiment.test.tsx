@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {PaintOrderVisualizationExperiment} from "../../components/PaintOrderVisualizationExperiment";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PaintOrderVisualizationExperiment } from "../../components/PaintOrderVisualizationExperiment";
 
 describe("PaintOrderVisualizationExperiment", () => {
   test("exposes model and browser paint stacks", () => {

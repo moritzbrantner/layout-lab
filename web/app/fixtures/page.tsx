@@ -1,5 +1,17 @@
-import {VisualRegressionFixtures} from "@/components/VisualRegressionFixtures";
+import type { Metadata } from "next";
+import "../visual-fixtures.css";
+import { LabPage } from "@/components/lab";
+import { VisualRegressionFixtures } from "@/components/VisualRegressionFixtures";
 
-export default function VisualFixturesPage() {
-  return <VisualRegressionFixtures />;
+export const metadata: Metadata = { title: "Fixtures" };
+
+export default function Page() {
+  return (
+    <LabPage
+      title="Fixtures"
+      description="Small layouts at a fixed size, without animation, for screenshot comparison."
+    >
+      <VisualRegressionFixtures />
+    </LabPage>
+  );
 }

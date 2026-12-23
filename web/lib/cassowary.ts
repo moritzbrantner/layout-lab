@@ -67,7 +67,7 @@ export type CassowaryOperation = {
   rows: number;
 };
 
-const INVALID_SYMBOL: SolverSymbol = {id: 0, type: "invalid"};
+const INVALID_SYMBOL: SolverSymbol = { id: 0, type: "invalid" };
 
 function nearZero(value: number) {
   return Math.abs(value) < EPSILON;
@@ -174,17 +174,19 @@ export class CassowarySolver {
   }
 
   addConstraint(constraint: LinearConstraint) {
-    if (this.constraints.has(constraint)) throw new Error(`duplicate constraint: ${constraint.label}`);
+    if (this.constraints.has(constraint))
+      throw new Error(`duplicate constraint: ${constraint.label}`);
     const snapshot = this.snapshotState();
     const pivotStart = this.pivotCountValue;
 
     try {
-      const tag: ConstraintTag = {marker: INVALID_SYMBOL, other: INVALID_SYMBOL};
+      const tag: ConstraintTag = { marker: INVALID_SYMBOL, other: INVALID_SYMBOL };
       const row = this.createRow(constraint, tag);
       let subject = this.chooseSubject(row, tag);
 
       if (subject.type === "invalid" && this.allDummies(row)) {
-        if (!nearZero(row.constant)) throw new Error(`unsatisfiable required constraint: ${constraint.label}`);
+        if (!nearZero(row.constant))
+          throw new Error(`unsatisfiable required constraint: ${constraint.label}`);
         subject = tag.marker;
       }
 
@@ -301,7 +303,11 @@ export class CassowarySolver {
     return writable;
   }
 
-  private recordOperation(kind: CassowaryOperation["kind"], constraint: string, pivotStart: number) {
+  private recordOperation(
+    kind: CassowaryOperation["kind"],
+    constraint: string,
+    pivotStart: number,
+  ) {
     this.operationLog.push({
       kind,
       constraint,
@@ -311,7 +317,7 @@ export class CassowarySolver {
   }
 
   private makeSymbol(type: Exclude<SymbolType, "invalid">): SolverSymbol {
-    return {id: this.nextSymbolId++, type};
+    return { id: this.nextSymbolId++, type };
   }
 
   private symbolForVariable(variable: ConstraintVariable) {
@@ -371,14 +377,16 @@ export class CassowarySolver {
     }
 
     if (
-      (tag.marker.type === "slack" || tag.marker.type === "error")
-      && row.coefficientFor(tag.marker) < 0
-    ) return tag.marker;
+      (tag.marker.type === "slack" || tag.marker.type === "error") &&
+      row.coefficientFor(tag.marker) < 0
+    )
+      return tag.marker;
 
     if (
-      (tag.other.type === "slack" || tag.other.type === "error")
-      && row.coefficientFor(tag.other) < 0
-    ) return tag.other;
+      (tag.other.type === "slack" || tag.other.type === "error") &&
+      row.coefficientFor(tag.other) < 0
+    )
+      return tag.other;
 
     return INVALID_SYMBOL;
   }
@@ -528,12 +536,9 @@ export function constraintViolation(constraint: LinearConstraint) {
   return Math.max(0, -value);
 }
 
-export function expression(
-  constant: number,
-  ...terms: readonly [ConstraintVariable, number][]
-) {
+export function expression(constant: number, ...terms: readonly [ConstraintVariable, number][]) {
   return new LinearExpression(
     constant,
-    terms.map(([variable, coefficient]) => ({variable, coefficient})),
+    terms.map(([variable, coefficient]) => ({ variable, coefficient })),
   );
 }

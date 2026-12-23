@@ -1,5 +1,14 @@
-import {LayoutCanvasRenderer} from "@/components/LayoutCanvasRenderer";
-import {buildFlexEngineTree, buildGridEngineTree} from "@/lib/layout-engine-fixtures";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@moritzbrantner/ui/components/stable/table";
+import { Metric, Metrics, Panel, Result } from "./lab";
+import { LayoutCanvasRenderer } from "@/components/LayoutCanvasRenderer";
+import { buildFlexEngineTree, buildGridEngineTree } from "@/lib/layout-engine-fixtures";
 import {
   layoutBlockTree,
   layoutFlexTree,
@@ -16,7 +25,7 @@ import {
   buildGridLayoutTree,
   flattenLayoutTree,
 } from "@/lib/layout-tree";
-import type {AlgorithmScenario} from "@/lib/algorithm-pipeline";
+import type { AlgorithmScenario } from "@/lib/algorithm-pipeline";
 
 function formatNumber(value: number) {
   return Math.round(value * 100) / 100;
@@ -29,171 +38,184 @@ function formatPx(value: number) {
 function EngineGeometryTable({
   boxes,
 }: {
-  boxes: readonly {id: string; label: string; rect: {x: number; y: number; width: number; height: number}}[];
+  boxes: readonly {
+    id: string;
+    label: string;
+    rect: { x: number; y: number; width: number; height: number };
+  }[];
 }) {
   return (
-    <div className="block-engine-table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Box</th>
-            <th scope="col">X</th>
-            <th scope="col">Y</th>
-            <th scope="col">Width</th>
-            <th scope="col">Height</th>
-          </tr>
-        </thead>
-        <tbody>
-          {boxes.map((box) => (
-            <tr key={box.id}>
-              <th scope="row">{box.label} <code>{box.id}</code></th>
-              <td>{formatPx(box.rect.x)}</td>
-              <td>{formatPx(box.rect.y)}</td>
-              <td>{formatPx(box.rect.width)}</td>
-              <td>{formatPx(box.rect.height)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col">Box</TableHead>
+          <TableHead scope="col">X</TableHead>
+          <TableHead scope="col">Y</TableHead>
+          <TableHead scope="col">Width</TableHead>
+          <TableHead scope="col">Height</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {boxes.map((box) => (
+          <TableRow key={box.id}>
+            <TableHead scope="row">
+              {box.label}{" "}
+              <code className="ml-2 font-mono text-xs font-normal text-muted-foreground">
+                {box.id}
+              </code>
+            </TableHead>
+            <TableCell>{formatPx(box.rect.x)}</TableCell>
+            <TableCell>{formatPx(box.rect.y)}</TableCell>
+            <TableCell>{formatPx(box.rect.width)}</TableCell>
+            <TableCell>{formatPx(box.rect.height)}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
-function BlockLayoutBaseline({result}: {result: BlockLayoutResult}) {
+function BlockLayoutBaseline({ result }: { result: BlockLayoutResult }) {
   return (
-    <section className="block-engine-baseline" aria-labelledby="block-engine-title">
-      <div className="algorithm-section-heading">
-        <div>
-          <div className="eyebrow">H5 block engine</div>
-          <h3 id="block-engine-title">Deterministic block layout baseline</h3>
-        </div>
-        <p>
-          Block-only trees resolve widths, vertical flow, derived heights, and positive adjacent sibling margins without reading the DOM.
-        </p>
-      </div>
-
-      <div className="block-engine-summary">
-        <div>
-          <strong>{result.visitedNodes}</strong>
-          <span>visited tree nodes</span>
-        </div>
-        <div>
-          <strong>{formatPx(result.root.rect.width)} × {formatPx(result.root.rect.height)}</strong>
-          <span>derived root geometry</span>
-        </div>
-        <div>
-          <strong>{result.marginCollapses.length}</strong>
-          <span>adjacent margin collapses</span>
-        </div>
-      </div>
+    <Panel
+      id="block-engine-title"
+      title="Block layout"
+      description="Widths, vertical flow, derived heights and collapsed margins between siblings, computed without the DOM."
+    >
+      <Metrics>
+        <Metric label="visited tree nodes" value={result.visitedNodes} />
+        <Metric
+          label="derived root geometry"
+          value={
+            <>
+              {formatPx(result.root.rect.width)} × {formatPx(result.root.rect.height)}
+            </>
+          }
+        />
+        <Metric label="adjacent margin collapses" value={result.marginCollapses.length} />
+      </Metrics>
 
       <EngineGeometryTable boxes={result.boxes} />
 
-      <div className="block-margin-evidence" aria-label="Block margin collapse evidence">
+      <Metrics className="sm:grid-cols-1" aria-label="Block margin collapse evidence">
         {result.marginCollapses.map((collapse) => (
-          <p key={`${collapse.beforeId}-${collapse.afterId}`}>
-            <strong>{collapse.beforeId} → {collapse.afterId}</strong>
-            <span>{formatPx(collapse.beforeMargin)} vs {formatPx(collapse.afterMargin)} → {formatPx(collapse.resolvedGap)} collapsed gap</span>
-          </p>
+          <Metric
+            key={`${collapse.beforeId}-${collapse.afterId}`}
+            label={
+              <>
+                {collapse.beforeId} → {collapse.afterId}
+              </>
+            }
+            value={
+              <>
+                {formatPx(collapse.beforeMargin)} vs {formatPx(collapse.afterMargin)} →{" "}
+                {formatPx(collapse.resolvedGap)} collapsed gap
+              </>
+            }
+          />
         ))}
-      </div>
-    </section>
+      </Metrics>
+    </Panel>
   );
 }
 
-function FlexLayoutBaseline({result}: {result: FlexLayoutResult}) {
+function FlexLayoutBaseline({ result }: { result: FlexLayoutResult }) {
   return (
-    <section className="block-engine-baseline" aria-labelledby="flex-engine-title">
-      <div className="algorithm-section-heading">
-        <div>
-          <div className="eyebrow">H5 flex engine</div>
-          <h3 id="flex-engine-title">Deterministic Flexbox subset</h3>
-        </div>
-        <p>
-          A single row of leaf block items turns the existing freeze-and-redistribute resolver into explicit box positions while keeping cross-axis behavior deliberately scoped.
-        </p>
-      </div>
-
-      <div className="block-engine-summary">
-        <div>
-          <strong>{result.resolution.iterations.length}</strong>
-          <span>resolution passes</span>
-        </div>
-        <div>
-          <strong>{result.resolution.frozenCount}</strong>
-          <span>frozen items</span>
-        </div>
-        <div>
-          <strong>{formatPx(result.root.rect.width)} × {formatPx(result.root.rect.height)}</strong>
-          <span>root geometry</span>
-        </div>
-      </div>
+    <Panel
+      id="flex-engine-title"
+      title="Flexbox"
+      description="One row of blocks. The resolver freezes items at their limits and shares the rest again."
+    >
+      <Metrics>
+        <Metric label="resolution passes" value={result.resolution.iterations.length} />
+        <Metric label="frozen items" value={result.resolution.frozenCount} />
+        <Metric
+          label="root geometry"
+          value={
+            <>
+              {formatPx(result.root.rect.width)} × {formatPx(result.root.rect.height)}
+            </>
+          }
+        />
+      </Metrics>
 
       <EngineGeometryTable boxes={result.boxes} />
 
-      <div className="block-margin-evidence" aria-label="Flex resolution evidence">
+      <Metrics className="sm:grid-cols-1" aria-label="Flex resolution evidence">
         {result.resolution.iterations.map((iteration) => (
-          <p key={iteration.iteration}>
-            <strong>pass {iteration.iteration}</strong>
-            <span>
-              {formatPx(iteration.freeSpace)} free · {iteration.newlyFrozen.length > 0
-                ? `freeze ${iteration.newlyFrozen.join(", ")}`
-                : "accept remaining targets"}
-            </span>
-          </p>
+          <Metric
+            key={iteration.iteration}
+            label={<>pass {iteration.iteration}</>}
+            value={
+              <>
+                {formatPx(iteration.freeSpace)} free,{" "}
+                {iteration.newlyFrozen.length > 0
+                  ? `freeze ${iteration.newlyFrozen.join(", ")}`
+                  : "accept remaining targets"}
+              </>
+            }
+          />
         ))}
-      </div>
-    </section>
+      </Metrics>
+    </Panel>
   );
 }
 
-function GridLayoutBaseline({result}: {result: GridLayoutResult}) {
-  const frozenTracks = result.resolution.tracks.filter((track) => track.frozen).map((track) => track.label);
+function GridLayoutBaseline({ result }: { result: GridLayoutResult }) {
+  const frozenTracks = result.resolution.tracks
+    .filter((track) => track.frozen)
+    .map((track) => track.label);
 
   return (
-    <section className="block-engine-baseline" aria-labelledby="grid-engine-title">
-      <div className="algorithm-section-heading">
-        <div>
-          <div className="eyebrow">H5 grid engine</div>
-          <h3 id="grid-engine-title">Deterministic Grid subset</h3>
-        </div>
-        <p>
-          Explicit single-row placements turn the existing spanning-contribution, minmax, and flexible-track resolver into concrete item geometry, including internal gaps for spans.
-        </p>
-      </div>
-
-      <div className="block-engine-summary">
-        <div>
-          <strong>{formatPx(result.resolution.flexFraction)}</strong>
-          <span>resolved 1fr</span>
-        </div>
-        <div>
-          <strong>{frozenTracks.length > 0 ? frozenTracks.join(", ") : "none"}</strong>
-          <span>minimum-frozen tracks</span>
-        </div>
-        <div>
-          <strong>{formatPx(result.root.rect.width)} × {formatPx(result.root.rect.height)}</strong>
-          <span>root geometry</span>
-        </div>
-      </div>
+    <Panel
+      id="grid-engine-title"
+      title="Grid"
+      description="One row with explicit placement. Spanning items first grow the tracks, then the free space is shared."
+    >
+      <Metrics>
+        <Metric label="resolved 1fr" value={formatPx(result.resolution.flexFraction)} />
+        <Metric
+          label="minimum-frozen tracks"
+          value={frozenTracks.length > 0 ? frozenTracks.join(", ") : "none"}
+        />
+        <Metric
+          label="root geometry"
+          value={
+            <>
+              {formatPx(result.root.rect.width)} × {formatPx(result.root.rect.height)}
+            </>
+          }
+        />
+      </Metrics>
 
       <EngineGeometryTable boxes={result.boxes} />
 
-      <div className="block-margin-evidence" aria-label="Grid resolution evidence">
+      <Metrics className="sm:grid-cols-1" aria-label="Grid resolution evidence">
         {result.resolution.contributionSteps.map((step) => (
-          <p key={step.label}>
-            <strong>{step.label}</strong>
-            <span>span {step.span} · grow bases by {formatPx(step.deficit)}</span>
-          </p>
+          <Metric
+            key={step.label}
+            label={<>{step.label}</>}
+            value={
+              <>
+                span {step.span}, grow bases by {formatPx(step.deficit)}
+              </>
+            }
+          />
         ))}
         {result.resolution.tracks.map((track, index) => (
-          <p key={track.label}>
-            <strong>track {track.label}</strong>
-            <span>x {formatPx(result.trackStarts[index]!)} · width {formatPx(track.targetSize)}{track.frozen ? " · frozen at minimum" : ""}</span>
-          </p>
+          <Metric
+            key={track.label}
+            label={<>track {track.label}</>}
+            value={
+              <>
+                x {formatPx(result.trackStarts[index]!)}, width {formatPx(track.targetSize)}
+                {track.frozen ? ", frozen at minimum" : ""}
+              </>
+            }
+          />
         ))}
-      </div>
-    </section>
+      </Metrics>
+    </Panel>
   );
 }
 
@@ -206,73 +228,77 @@ export function LayoutTreeInspector({
   innerSize: number;
   gapSize: number;
 }) {
-  const tree = scenario === "flex"
-    ? buildFlexLayoutTree(innerSize, gapSize)
-    : buildGridLayoutTree(innerSize, gapSize);
+  const tree =
+    scenario === "flex"
+      ? buildFlexLayoutTree(innerSize, gapSize)
+      : buildGridLayoutTree(innerSize, gapSize);
   const snapshots = flattenLayoutTree(tree);
-  const adapterSummary = scenario === "flex"
-    ? (() => {
-        const adapter = adaptFlexTree(tree);
-        return `${adapter.items.length} flex items · ${adapter.innerSize}px main size · ${adapter.gapSize}px gap`;
-      })()
-    : (() => {
-        const adapter = adaptGridTree(tree);
-        return `${adapter.tracks.length} grid tracks · ${adapter.contributions.length} spanning contribution · ${adapter.innerSize}px inline size`;
-      })();
-  const blockResult = layoutBlockTree(buildBlockLayoutTree());
-  const scenarioResult = scenario === "flex"
-    ? layoutFlexTree(buildFlexEngineTree(innerSize, gapSize))
-    : layoutGridTree(buildGridEngineTree(innerSize, gapSize));
+  const adapterSummary =
+    scenario === "flex"
+      ? (() => {
+          const adapter = adaptFlexTree(tree);
+          return `${adapter.items.length} flex items, ${adapter.innerSize}px main size, ${adapter.gapSize}px gap`;
+        })()
+      : (() => {
+          const adapter = adaptGridTree(tree);
+          return `${adapter.tracks.length} grid tracks, ${adapter.contributions.length} spanning contribution, ${adapter.innerSize}px inline size`;
+        })();
+  const scenarioResult =
+    scenario === "flex"
+      ? layoutFlexTree(buildFlexEngineTree(innerSize, gapSize))
+      : layoutGridTree(buildGridEngineTree(innerSize, gapSize));
 
   return (
-    <>
-      <section className="layout-tree-inspector" aria-labelledby="layout-tree-title">
-        <div className="algorithm-section-heading">
-          <div>
-            <div className="eyebrow">H5 engine boundary</div>
-            <h3 id="layout-tree-title">Typed layout tree</h3>
-          </div>
-          <p>
-            The engine tree is plain typed data with stable node IDs and no DOM references. The current Flex/Grid algorithms consume it only through narrow, fail-closed adapters.
-          </p>
-        </div>
-
-        <div className="layout-tree-contract">
-          <div>
-            <strong>Tree contract</strong>
-            <span>node → style → children</span>
-          </div>
-          <div>
-            <strong>Adapter result</strong>
-            <span>{adapterSummary}</span>
-          </div>
-          <div>
-            <strong>Measurement boundary</strong>
-            <span>intrinsic text/content sizes remain explicit browser-owned inputs</span>
-          </div>
-        </div>
-
-        <ol className="layout-tree-list" aria-label={`${scenario} typed layout tree`}>
+    <Result>
+      <LayoutCanvasRenderer
+        root={scenarioResult.root}
+        title={scenario === "flex" ? "Flex engine geometry" : "Grid engine geometry"}
+      />
+      <section aria-labelledby="layout-tree-title" className="grid gap-2">
+        <h2 id="layout-tree-title" className="text-sm font-medium">
+          Typed layout tree
+        </h2>
+        <ol
+          aria-label={`${scenario} typed layout tree`}
+          className="grid divide-y divide-border border-y border-border text-sm"
+        >
           {snapshots.map((node) => (
-            <li key={node.id} style={{paddingInlineStart: `${node.depth * 22 + 14}px`}}>
-              <code>{node.id}</code>
-              <strong>{node.label}</strong>
-              <span>{node.display}</span>
-              <span>{node.childCount} {node.childCount === 1 ? "child" : "children"}</span>
+            <li
+              key={node.id}
+              className="flex flex-wrap gap-x-4 py-1.5"
+              style={{ paddingInlineStart: `${node.depth * 22}px` }}
+            >
+              <span>{node.label}</span>
+              <code className="font-mono text-xs leading-5 text-muted-foreground">{node.id}</code>
+              <span className="ml-auto text-muted-foreground">
+                {node.display}, {node.childCount} {node.childCount === 1 ? "child" : "children"}
+              </span>
             </li>
           ))}
         </ol>
-
-        <LayoutCanvasRenderer
-          root={scenarioResult.root}
-          title={scenario === "flex" ? "Flex engine geometry" : "Grid engine geometry"}
-        />
+        <p className="text-sm text-muted-foreground">{adapterSummary}</p>
       </section>
+    </Result>
+  );
+}
 
-      <BlockLayoutBaseline result={blockResult} />
-      {scenario === "flex"
-        ? <FlexLayoutBaseline result={scenarioResult as FlexLayoutResult} />
-        : <GridLayoutBaseline result={scenarioResult as GridLayoutResult} />}
+export function EngineBaselines({
+  scenario,
+  innerSize,
+  gapSize,
+}: {
+  scenario: AlgorithmScenario;
+  innerSize: number;
+  gapSize: number;
+}) {
+  return (
+    <>
+      <BlockLayoutBaseline result={layoutBlockTree(buildBlockLayoutTree())} />
+      {scenario === "flex" ? (
+        <FlexLayoutBaseline result={layoutFlexTree(buildFlexEngineTree(innerSize, gapSize))} />
+      ) : (
+        <GridLayoutBaseline result={layoutGridTree(buildGridEngineTree(innerSize, gapSize))} />
+      )}
     </>
   );
 }

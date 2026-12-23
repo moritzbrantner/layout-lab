@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {AlgorithmComparisonExplorer} from "../../components/AlgorithmComparisonExplorer";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AlgorithmComparisonExplorer } from "../../components/AlgorithmComparisonExplorer";
 
 describe("AlgorithmComparisonExplorer", () => {
   test("renders only registered same-fixture comparison groups", () => {

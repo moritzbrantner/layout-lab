@@ -89,11 +89,12 @@ export function resolveFlexLine({
   const freeSpace = safeInnerSize - totalBasis - totalGap;
   const growFactorSum = normalized.reduce((sum, item) => sum + item.grow, 0);
   const shrinkFactorSum = normalized.reduce((sum, item) => sum + item.shrink * item.basis, 0);
-  const mode: FlexResolutionMode = freeSpace > 0 && growFactorSum > 0
-    ? "grow"
-    : freeSpace < 0 && shrinkFactorSum > 0
-      ? "shrink"
-      : "none";
+  const mode: FlexResolutionMode =
+    freeSpace > 0 && growFactorSum > 0
+      ? "grow"
+      : freeSpace < 0 && shrinkFactorSum > 0
+        ? "shrink"
+        : "none";
   const factorSum = mode === "grow" ? growFactorSum : mode === "shrink" ? shrinkFactorSum : 0;
 
   const targetSizes = normalized.map((item) => item.basis);
@@ -186,7 +187,8 @@ export function resolveFlexLine({
       frozen: frozen[index]!,
     };
   });
-  const finalFreeSpace = safeInnerSize - totalGap - resolvedItems.reduce((sum, item) => sum + item.targetSize, 0);
+  const finalFreeSpace =
+    safeInnerSize - totalGap - resolvedItems.reduce((sum, item) => sum + item.targetSize, 0);
   let frozenCount = 0;
   frozen.forEach((value) => {
     if (value) frozenCount += 1;

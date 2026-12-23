@@ -46,39 +46,43 @@ export const algorithmPhases: readonly AlgorithmPhase[] = [
   {
     id: "inputs",
     label: "Declared inputs",
-    summary: "Sizes, gaps, factors, track definitions, and contributions enter the deterministic model.",
+    summary:
+      "Sizes, gaps, factors, track definitions, and contributions enter the deterministic model.",
   },
   {
     id: "constraints",
     label: "Derived constraints",
-    summary: "The resolver turns declared values into free-space, minimum, and base-size constraints.",
+    summary:
+      "The resolver turns declared values into free-space, minimum, and base-size constraints.",
   },
   {
     id: "resolution",
     label: "Iterative resolution",
-    summary: "Flexible values are distributed, violating items or tracks freeze, and remaining space is recomputed.",
+    summary:
+      "Flexible values are distributed, violating items or tracks freeze, and remaining space is recomputed.",
   },
   {
     id: "output",
     label: "Resolved geometry",
-    summary: "The final main sizes or track sizes become geometry that can be compared with browser evidence.",
+    summary:
+      "The final main sizes or track sizes become geometry that can be compared with browser evidence.",
   },
 ] as const;
 
 const defaultFlexItems: readonly FlexItemInput[] = [
-  {label: "A", basis: 120, grow: 1, shrink: 1, minSize: 80, maxSize: 220},
-  {label: "B", basis: 132, grow: 8, shrink: 1, minSize: 96, maxSize: 184},
-  {label: "C", basis: 112, grow: 2, shrink: 1, minSize: 72, maxSize: 240},
+  { label: "A", basis: 120, grow: 1, shrink: 1, minSize: 80, maxSize: 220 },
+  { label: "B", basis: 132, grow: 8, shrink: 1, minSize: 96, maxSize: 184 },
+  { label: "C", basis: 112, grow: 2, shrink: 1, minSize: 72, maxSize: 240 },
 ];
 
 const defaultGridTracks: readonly GridTrackInput[] = [
-  {label: "A", minSize: 96, fr: 1},
-  {label: "B", minSize: 164, fr: 1},
-  {label: "C", minSize: 88, fr: 2},
+  { label: "A", minSize: 96, fr: 1 },
+  { label: "B", minSize: 164, fr: 1 },
+  { label: "C", minSize: 88, fr: 2 },
 ];
 
 const defaultGridContributions: readonly GridSpanContribution[] = [
-  {label: "span A+B", start: 0, span: 2, minSize: 300},
+  { label: "span A+B", start: 0, span: 2, minSize: 300 },
 ];
 
 function round(value: number) {
@@ -102,10 +106,11 @@ export function buildFlexAlgorithmPipeline({
   gapSize?: number;
   items?: readonly FlexItemInput[];
 } = {}): AlgorithmPipeline {
-  const resolution = resolveFlexLine({innerSize, gapSize, items});
+  const resolution = resolveFlexLine({ innerSize, gapSize, items });
   const frozenLabels = resolution.items.filter((item) => item.frozen).map((item) => item.label);
   const iterationLabels = resolution.iterations.map((iteration) => {
-    const frozen = iteration.newlyFrozen.length > 0 ? `; freeze ${iteration.newlyFrozen.join(", ")}` : "";
+    const frozen =
+      iteration.newlyFrozen.length > 0 ? `; freeze ${iteration.newlyFrozen.join(", ")}` : "";
     return `pass ${iteration.iteration}: ${px(iteration.freeSpace)} free${frozen}`;
   });
 
@@ -134,7 +139,9 @@ export function buildFlexAlgorithmPipeline({
     {
       id: "flex-factors",
       label: "Flex factors",
-      detail: joinValues(resolution.items.map((item) => `${item.label} grow ${item.grow} / shrink ${item.shrink}`)),
+      detail: joinValues(
+        resolution.items.map((item) => `${item.label} grow ${item.grow} / shrink ${item.shrink}`),
+      ),
       kind: "input",
       phase: "inputs",
     },
@@ -142,7 +149,10 @@ export function buildFlexAlgorithmPipeline({
       id: "min-max-bounds",
       label: "Min/max bounds",
       detail: joinValues(
-        resolution.items.map((item) => `${item.label} ${px(item.minSize)}…${Number.isFinite(item.maxSize) ? px(item.maxSize) : "∞"}`),
+        resolution.items.map(
+          (item) =>
+            `${item.label} ${px(item.minSize)}…${Number.isFinite(item.maxSize) ? px(item.maxSize) : "∞"}`,
+        ),
       ),
       kind: "constraint",
       phase: "constraints",
@@ -157,18 +167,20 @@ export function buildFlexAlgorithmPipeline({
     {
       id: "weighted-distribution",
       label: "Weighted distribution",
-      detail: resolution.mode === "none"
-        ? "No flexible distribution is required."
-        : `${resolution.mode} factor sum ${round(resolution.factorSum)}`,
+      detail:
+        resolution.mode === "none"
+          ? "No flexible distribution is required."
+          : `${resolution.mode} factor sum ${round(resolution.factorSum)}`,
       kind: "iteration",
       phase: "resolution",
     },
     {
       id: "freeze-loop",
       label: "Clamp / freeze loop",
-      detail: iterationLabels.length > 0
-        ? joinValues(iterationLabels)
-        : `single clamp pass; frozen ${joinValues(frozenLabels)}`,
+      detail:
+        iterationLabels.length > 0
+          ? joinValues(iterationLabels)
+          : `single clamp pass; frozen ${joinValues(frozenLabels)}`,
       kind: "iteration",
       phase: "resolution",
     },
@@ -182,14 +194,24 @@ export function buildFlexAlgorithmPipeline({
   ];
 
   const edges: AlgorithmEdge[] = [
-    {from: "container-size", to: "free-space", kind: "dependency", label: "available size"},
-    {from: "gap", to: "free-space", kind: "dependency", label: "subtract gaps"},
-    {from: "flex-bases", to: "free-space", kind: "dependency", label: "subtract bases"},
-    {from: "free-space", to: "weighted-distribution", kind: "dependency", label: "space to distribute"},
-    {from: "flex-factors", to: "weighted-distribution", kind: "dependency", label: "weights"},
-    {from: "weighted-distribution", to: "freeze-loop", kind: "dependency", label: "candidate targets"},
-    {from: "min-max-bounds", to: "freeze-loop", kind: "dependency", label: "clamp candidates"},
-    {from: "freeze-loop", to: "final-sizes", kind: "dependency", label: "accepted targets"},
+    { from: "container-size", to: "free-space", kind: "dependency", label: "available size" },
+    { from: "gap", to: "free-space", kind: "dependency", label: "subtract gaps" },
+    { from: "flex-bases", to: "free-space", kind: "dependency", label: "subtract bases" },
+    {
+      from: "free-space",
+      to: "weighted-distribution",
+      kind: "dependency",
+      label: "space to distribute",
+    },
+    { from: "flex-factors", to: "weighted-distribution", kind: "dependency", label: "weights" },
+    {
+      from: "weighted-distribution",
+      to: "freeze-loop",
+      kind: "dependency",
+      label: "candidate targets",
+    },
+    { from: "min-max-bounds", to: "freeze-loop", kind: "dependency", label: "clamp candidates" },
+    { from: "freeze-loop", to: "final-sizes", kind: "dependency", label: "accepted targets" },
   ];
 
   if (resolution.iterations.length > 1 || resolution.frozenCount > 0) {
@@ -204,7 +226,8 @@ export function buildFlexAlgorithmPipeline({
   return {
     scenario: "flex",
     title: "Flexbox free-space resolution",
-    summary: "Trace basis, free-space, weighted distribution, min/max clamping, and repeated freezing into final item sizes.",
+    summary:
+      "Trace basis, free-space, weighted distribution, min/max clamping, and repeated freezing into final item sizes.",
     phases: algorithmPhases,
     nodes,
     edges,
@@ -223,13 +246,18 @@ export function buildGridAlgorithmPipeline({
   tracks?: readonly GridTrackInput[];
   contributions?: readonly GridSpanContribution[];
 } = {}): AlgorithmPipeline {
-  const resolution = resolveMinMaxFractionTracks({innerSize, gapSize, tracks, contributions});
-  const flexibleFrozen = resolution.tracks.filter((track) => track.fr > 0 && track.frozen).map((track) => track.label);
-  const contributionDetail = resolution.contributionSteps.length > 0
-    ? joinValues(
-        resolution.contributionSteps.map((step) => `${step.label}: +${px(step.deficit)} across ${step.span} tracks`),
-      )
-    : "No spanning minimum contribution grows a base track.";
+  const resolution = resolveMinMaxFractionTracks({ innerSize, gapSize, tracks, contributions });
+  const flexibleFrozen = resolution.tracks
+    .filter((track) => track.fr > 0 && track.frozen)
+    .map((track) => track.label);
+  const contributionDetail =
+    resolution.contributionSteps.length > 0
+      ? joinValues(
+          resolution.contributionSteps.map(
+            (step) => `${step.label}: +${px(step.deficit)} across ${step.span} tracks`,
+          ),
+        )
+      : "No spanning minimum contribution grows a base track.";
 
   const nodes: AlgorithmNode[] = [
     {
@@ -249,16 +277,23 @@ export function buildGridAlgorithmPipeline({
     {
       id: "track-definitions",
       label: "Track definitions",
-      detail: joinValues(tracks.map((track) => `${track.label} min ${px(track.minSize)} / ${track.fr}fr`)),
+      detail: joinValues(
+        tracks.map((track) => `${track.label} min ${px(track.minSize)} / ${track.fr}fr`),
+      ),
       kind: "input",
       phase: "inputs",
     },
     {
       id: "span-contributions",
       label: "Spanning contributions",
-      detail: contributions.length > 0
-        ? joinValues(contributions.map((contribution) => `${contribution.label} ≥ ${px(contribution.minSize)}`))
-        : "none",
+      detail:
+        contributions.length > 0
+          ? joinValues(
+              contributions.map(
+                (contribution) => `${contribution.label} ≥ ${px(contribution.minSize)}`,
+              ),
+            )
+          : "none",
       kind: "input",
       phase: "inputs",
     },
@@ -286,31 +321,59 @@ export function buildGridAlgorithmPipeline({
     {
       id: "freeze-tracks",
       label: "Minimum / freeze loop",
-      detail: flexibleFrozen.length > 0
-        ? `minimum wins for ${flexibleFrozen.join(", ")}; recalculate the remaining fraction`
-        : "all flexible tracks accept the common fraction",
+      detail:
+        flexibleFrozen.length > 0
+          ? `minimum wins for ${flexibleFrozen.join(", ")}; recalculate the remaining fraction`
+          : "all flexible tracks accept the common fraction",
       kind: "iteration",
       phase: "resolution",
     },
     {
       id: "final-tracks",
       label: "Final track sizes",
-      detail: joinValues(resolution.tracks.map((track) => `${track.label} ${px(track.targetSize)}`)),
+      detail: joinValues(
+        resolution.tracks.map((track) => `${track.label} ${px(track.targetSize)}`),
+      ),
       kind: "output",
       phase: "output",
     },
   ];
 
   const edges: AlgorithmEdge[] = [
-    {from: "track-definitions", to: "base-growth", kind: "dependency", label: "initial minimums"},
-    {from: "span-contributions", to: "base-growth", kind: "dependency", label: "minimum contributions"},
-    {from: "container-size", to: "available-track-space", kind: "dependency", label: "available inline size"},
-    {from: "gap", to: "available-track-space", kind: "dependency", label: "subtract gaps"},
-    {from: "base-growth", to: "flex-fraction", kind: "dependency", label: "grown bases"},
-    {from: "available-track-space", to: "flex-fraction", kind: "dependency", label: "space for tracks"},
-    {from: "flex-fraction", to: "freeze-tracks", kind: "dependency", label: "candidate flexible sizes"},
-    {from: "base-growth", to: "freeze-tracks", kind: "dependency", label: "minimum floors"},
-    {from: "freeze-tracks", to: "final-tracks", kind: "dependency", label: "accepted track sizes"},
+    { from: "track-definitions", to: "base-growth", kind: "dependency", label: "initial minimums" },
+    {
+      from: "span-contributions",
+      to: "base-growth",
+      kind: "dependency",
+      label: "minimum contributions",
+    },
+    {
+      from: "container-size",
+      to: "available-track-space",
+      kind: "dependency",
+      label: "available inline size",
+    },
+    { from: "gap", to: "available-track-space", kind: "dependency", label: "subtract gaps" },
+    { from: "base-growth", to: "flex-fraction", kind: "dependency", label: "grown bases" },
+    {
+      from: "available-track-space",
+      to: "flex-fraction",
+      kind: "dependency",
+      label: "space for tracks",
+    },
+    {
+      from: "flex-fraction",
+      to: "freeze-tracks",
+      kind: "dependency",
+      label: "candidate flexible sizes",
+    },
+    { from: "base-growth", to: "freeze-tracks", kind: "dependency", label: "minimum floors" },
+    {
+      from: "freeze-tracks",
+      to: "final-tracks",
+      kind: "dependency",
+      label: "accepted track sizes",
+    },
   ];
 
   if (flexibleFrozen.length > 0) {
@@ -325,7 +388,8 @@ export function buildGridAlgorithmPipeline({
   return {
     scenario: "grid",
     title: "Grid track resolution",
-    summary: "Trace track minimums and spanning contributions into base growth, flexible-fraction resolution, freezing, and final tracks.",
+    summary:
+      "Trace track minimums and spanning contributions into base growth, flexible-fraction resolution, freezing, and final tracks.",
     phases: algorithmPhases,
     nodes,
     edges,
@@ -349,6 +413,7 @@ export function validateAlgorithmPipeline(pipeline: AlgorithmPipeline): string[]
     if (!nodeIds.has(edge.to)) errors.push(`missing edge target: ${edge.to}`);
   }
 
-  if (!pipeline.nodes.some((node) => node.kind === "output")) errors.push("pipeline has no output node");
+  if (!pipeline.nodes.some((node) => node.kind === "output"))
+    errors.push("pipeline has no output node");
   return errors;
 }

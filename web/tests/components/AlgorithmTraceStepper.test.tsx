@@ -1,11 +1,11 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {AlgorithmTraceStepper} from "../../components/AlgorithmTraceStepper";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AlgorithmTraceStepper } from "../../components/AlgorithmTraceStepper";
 
 const trace = [
-  {id: "first", label: "First decision", summary: "Inspect the first intermediate state."},
-  {id: "second", label: "Second decision", summary: "Inspect the second intermediate state."},
-  {id: "third", label: "Third decision", summary: "Inspect the third intermediate state."},
+  { id: "first", label: "First decision", summary: "Inspect the first intermediate state." },
+  { id: "second", label: "Second decision", summary: "Inspect the second intermediate state." },
+  { id: "third", label: "Third decision", summary: "Inspect the third intermediate state." },
 ] as const;
 
 describe("AlgorithmTraceStepper", () => {

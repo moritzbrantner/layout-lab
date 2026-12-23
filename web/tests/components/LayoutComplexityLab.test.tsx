@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {LayoutComplexityLab} from "../../components/LayoutComplexityLab";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LayoutComplexityLab } from "../../components/LayoutComplexityLab";
 
 describe("LayoutComplexityLab", () => {
   test("renders methodology and raw scale samples without timing claims", () => {
@@ -49,7 +49,9 @@ describe("LayoutComplexityLab", () => {
     const markup = renderToStaticMarkup(<LayoutComplexityLab />);
 
     expect(markup).toContain("H10 deliberately stops short of wall-clock claims");
-    expect(markup).toContain("runtime, warmup, host variance, DOM measurement, and rendering costs");
+    expect(markup).toContain(
+      "runtime, warmup, host variance, DOM measurement, and rendering costs",
+    );
     expect(markup).toContain("algorithmic counters here remain the stable reference evidence");
   });
 });

@@ -1,21 +1,12 @@
 "use client";
 
-import {useEffect, useRef, useState} from "react";
-import type {Grid3DDefinition, ResolvedGrid3DBox, ResolvedGrid3DScene} from "@/lib/grid-3d-model";
-import {
-  grid3DThreeLoaderPath,
-  normalizeGrid3DView,
-  type Grid3DView,
-} from "@/lib/grid-3d-renderer";
+import { useEffect, useRef, useState } from "react";
+import { useShowcaseTheme } from "@moritzbrantner/ui/shell";
+import { themeColor } from "@/lib/theme-color";
+import type { Grid3DDefinition, ResolvedGrid3DBox, ResolvedGrid3DScene } from "@/lib/grid-3d-model";
+import { normalizeGrid3DView, type Grid3DView } from "@/lib/grid-3d-renderer";
 
-type ThreeNamespace = Record<string, any>;
-
-declare global {
-  interface Window {
-    __LAYOUT_LAB_THREE__?: ThreeNamespace;
-    __LAYOUT_LAB_THREE_ERROR__?: string;
-  }
-}
+type ThreeNamespace = typeof import("three");
 
 type Runtime = {
   THREE: ThreeNamespace;
@@ -40,8 +31,6 @@ type DragState = {
   moved: boolean;
 };
 
-const READY_EVENT = "layout-lab:grid3d-three-ready";
-const LOADER_ID = "layout-lab-grid3d-three-loader";
 const SERIES_VARS = ["--series-a", "--series-b", "--series-c", "--series-d", "--series-e"];
 
 function axisEdges(tracks: number[], gap: number): number[] {
@@ -57,44 +46,6 @@ function axisEdges(tracks: number[], gap: number): number[] {
     }
   });
   return [...edges].sort((a, b) => a - b);
-}
-
-function readThemeColor(element: HTMLElement, variable: string, fallback: string): string {
-  const value = getComputedStyle(element).getPropertyValue(variable).trim();
-  return value || fallback;
-}
-
-function ensureThree(): Promise<ThreeNamespace> {
-  if (window.__LAYOUT_LAB_THREE__) {
-    return Promise.resolve(window.__LAYOUT_LAB_THREE__);
-  }
-  if (window.__LAYOUT_LAB_THREE_ERROR__) {
-    return Promise.reject(new Error(window.__LAYOUT_LAB_THREE_ERROR__));
-  }
-
-  return new Promise((resolve, reject) => {
-    const handleReady = () => {
-      window.removeEventListener(READY_EVENT, handleReady);
-      if (window.__LAYOUT_LAB_THREE__) {
-        resolve(window.__LAYOUT_LAB_THREE__);
-      } else {
-        reject(new Error(window.__LAYOUT_LAB_THREE_ERROR__ ?? "Three.js could not be loaded."));
-      }
-    };
-
-    window.addEventListener(READY_EVENT, handleReady);
-    if (!document.getElementById(LOADER_ID)) {
-      const script = document.createElement("script");
-      script.id = LOADER_ID;
-      script.type = "module";
-      script.src = grid3DThreeLoaderPath(window.location.pathname);
-      script.addEventListener("error", () => {
-        window.__LAYOUT_LAB_THREE_ERROR__ = "The pinned Three.js loader could not be loaded.";
-        window.dispatchEvent(new Event(READY_EVENT));
-      }, {once: true});
-      document.head.appendChild(script);
-    }
-  });
 }
 
 function disposeObject(object: any) {
@@ -127,9 +78,9 @@ function clearWorld(runtime: Runtime) {
 function setCamera(runtime: Runtime, scene: ResolvedGrid3DScene, view: Grid3DView) {
   const normalized = normalizeGrid3DView(view);
   const radius = Math.max(scene.width, scene.height, scene.depth, 1);
-  const distance = radius * 2.5 * 100 / normalized.zoom;
-  const yaw = normalized.yaw * Math.PI / 180;
-  const pitch = normalized.pitch * Math.PI / 180;
+  const distance = (radius * 2.5 * 100) / normalized.zoom;
+  const yaw = (normalized.yaw * Math.PI) / 180;
+  const pitch = (normalized.pitch * Math.PI) / 180;
   const horizontal = Math.cos(pitch) * distance;
   const targetY = scene.height / 2;
 
@@ -151,15 +102,19 @@ function replaceFloor(
   definition: Grid3DDefinition,
   resolved: ResolvedGrid3DScene,
 ) {
-  const {THREE} = runtime;
+  const { THREE } = runtime;
   if (runtime.floor) {
     removeWorldObject(runtime, runtime.floor);
   }
 
   const centerX = resolved.width / 2;
   const centerZ = resolved.depth / 2;
-  const muted = readThemeColor(host, "--muted", "#aab3c4");
-  const floorMaterial = new THREE.LineBasicMaterial({color: muted, transparent: true, opacity: 0.34});
+  const muted = themeColor(host, "--muted-foreground");
+  const floorMaterial = new THREE.LineBasicMaterial({
+    color: muted,
+    transparent: true,
+    opacity: 0.34,
+  });
   const floorGeometry = new THREE.BufferGeometry();
   const floorPoints: any[] = [];
 
@@ -181,9 +136,9 @@ function replaceFloor(
 }
 
 function createBoxMesh(runtime: Runtime, host: HTMLElement, box: ResolvedGrid3DBox, index: number) {
-  const {THREE} = runtime;
-  const muted = readThemeColor(host, "--muted", "#aab3c4");
-  const color = readThemeColor(host, SERIES_VARS[index % SERIES_VARS.length], "#8eb9ff");
+  const { THREE } = runtime;
+  const muted = themeColor(host, "--muted-foreground");
+  const color = themeColor(host, SERIES_VARS[index % SERIES_VARS.length]);
   const geometry = new THREE.BoxGeometry(1, 1, 1);
   const material = new THREE.MeshStandardMaterial({
     color,
@@ -196,7 +151,11 @@ function createBoxMesh(runtime: Runtime, host: HTMLElement, box: ResolvedGrid3DB
   mesh.userData.boxId = box.id;
 
   const edgeGeometry = new THREE.EdgesGeometry(geometry);
-  const edgeMaterial = new THREE.LineBasicMaterial({color: muted, transparent: true, opacity: 0.72});
+  const edgeMaterial = new THREE.LineBasicMaterial({
+    color: muted,
+    transparent: true,
+    opacity: 0.72,
+  });
   const edges = new THREE.LineSegments(edgeGeometry, edgeMaterial);
   edges.userData.grid3dEdges = true;
   mesh.add(edges);
@@ -211,9 +170,9 @@ function updateBoxAppearance(
   index: number,
   selected: boolean,
 ) {
-  const color = readThemeColor(host, SERIES_VARS[index % SERIES_VARS.length], "#8eb9ff");
-  const muted = readThemeColor(host, "--muted", "#aab3c4");
-  const accent = readThemeColor(host, "--accent", "#85a7ff");
+  const color = themeColor(host, SERIES_VARS[index % SERIES_VARS.length]);
+  const muted = themeColor(host, "--muted-foreground");
+  const accent = themeColor(host, "--primary");
   mesh.material.color.set(color);
   mesh.material.opacity = selected ? 0.9 : 0.72;
   mesh.material.emissive.set(selected ? accent : "#000000");
@@ -274,7 +233,7 @@ function buildWorld(
   selectedId: string,
 ) {
   replaceFloor(runtime, host, definition, resolved);
-  const {THREE} = runtime;
+  const { THREE } = runtime;
   const centerX = resolved.width / 2;
   const centerZ = resolved.depth / 2;
   const existing = new Map(runtime.boxMeshes.map((mesh) => [mesh.userData.boxId, mesh]));
@@ -324,6 +283,7 @@ export function Grid3DThreeViewer({
   onSelect: (id: string) => void;
   onViewChange: (view: Grid3DView) => void;
 }) {
+  const theme = useShowcaseTheme();
   const hostRef = useRef<HTMLDivElement>(null);
   const runtimeRef = useRef<Runtime | null>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -332,7 +292,7 @@ export function Grid3DThreeViewer({
   const onSelectRef = useRef(onSelect);
   const onViewChangeRef = useRef(onViewChange);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [message, setMessage] = useState("Loading pinned Three.js renderer…");
+  const [message, setMessage] = useState("Loading…");
 
   viewRef.current = view;
   sceneRef.current = scene;
@@ -344,128 +304,133 @@ export function Grid3DThreeViewer({
     if (!host) return;
     let cancelled = false;
 
-    ensureThree().then((THREE) => {
-      if (cancelled || !hostRef.current) return;
-      const currentHost = hostRef.current;
-      try {
-        const threeScene = new THREE.Scene();
-        const background = readThemeColor(currentHost, "--bg", "#0b0d12");
-        threeScene.background = new THREE.Color(background);
-        const camera = new THREE.PerspectiveCamera(44, 1, 0.01, 1000);
-        const renderer = new THREE.WebGLRenderer({antialias: true, alpha: false});
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.domElement.tabIndex = 0;
-        renderer.domElement.setAttribute("aria-label", "Three.js view of the resolved Grid3D layout");
-        renderer.domElement.style.touchAction = "pan-y";
-        currentHost.appendChild(renderer.domElement);
+    import("three")
+      .then((THREE) => {
+        if (cancelled || !hostRef.current) return;
+        const currentHost = hostRef.current;
+        try {
+          const threeScene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(44, 1, 0.01, 1000);
+          const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.domElement.tabIndex = 0;
+          renderer.domElement.setAttribute(
+            "aria-label",
+            "Three.js view of the resolved Grid3D layout",
+          );
+          renderer.domElement.style.touchAction = "pan-y";
+          currentHost.appendChild(renderer.domElement);
 
-        threeScene.add(new THREE.HemisphereLight(0xffffff, 0x1a2030, 1.45));
-        const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
-        keyLight.position.set(8, 12, 10);
-        threeScene.add(keyLight);
-        const world = new THREE.Group();
-        threeScene.add(world);
+          threeScene.add(new THREE.HemisphereLight(0xffffff, 0x1a2030, 1.45));
+          const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
+          keyLight.position.set(8, 12, 10);
+          threeScene.add(keyLight);
+          const world = new THREE.Group();
+          threeScene.add(world);
 
-        const runtime: Runtime = {
-          THREE,
-          scene: threeScene,
-          camera,
-          renderer,
-          world,
-          floor: null,
-          boxMeshes: [],
-          resizeObserver: null as unknown as ResizeObserver,
-          animationFrame: null,
-          reduceMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-          render: () => renderer.render(threeScene, camera),
-        };
-        runtimeRef.current = runtime;
-
-        const resize = () => {
-          const width = Math.max(currentHost.clientWidth, 1);
-          const height = Math.max(currentHost.clientHeight, 360);
-          renderer.setSize(width, height, false);
-          camera.aspect = width / height;
-          camera.updateProjectionMatrix();
-          runtime.render();
-        };
-        runtime.resizeObserver = new ResizeObserver(resize);
-        runtime.resizeObserver.observe(currentHost);
-        resize();
-
-        const pointerDown = (event: PointerEvent) => {
-          if (event.button !== 0) return;
-          dragRef.current = {
-            pointerId: event.pointerId,
-            x: event.clientX,
-            y: event.clientY,
-            yaw: viewRef.current.yaw,
-            pitch: viewRef.current.pitch,
-            moved: false,
+          const runtime: Runtime = {
+            THREE,
+            scene: threeScene,
+            camera,
+            renderer,
+            world,
+            floor: null,
+            boxMeshes: [],
+            resizeObserver: null as unknown as ResizeObserver,
+            animationFrame: null,
+            reduceMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+            render: () => renderer.render(threeScene, camera),
           };
-          renderer.domElement.setPointerCapture(event.pointerId);
-        };
-        const pointerMove = (event: PointerEvent) => {
-          const drag = dragRef.current;
-          if (!drag || drag.pointerId !== event.pointerId) return;
-          const dx = event.clientX - drag.x;
-          const dy = event.clientY - drag.y;
-          if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-          if (!drag.moved) return;
-          const next = normalizeGrid3DView({
-            ...viewRef.current,
-            yaw: drag.yaw - dx * 0.42,
-            pitch: drag.pitch + dy * 0.32,
-          });
-          onViewChangeRef.current(next);
-        };
-        const pointerUp = (event: PointerEvent) => {
-          const drag = dragRef.current;
-          if (!drag || drag.pointerId !== event.pointerId) return;
-          if (!drag.moved) {
-            const rect = renderer.domElement.getBoundingClientRect();
-            const pointer = new THREE.Vector2(
-              ((event.clientX - rect.left) / rect.width) * 2 - 1,
-              -((event.clientY - rect.top) / rect.height) * 2 + 1,
-            );
-            const raycaster = new THREE.Raycaster();
-            raycaster.setFromCamera(pointer, camera);
-            const hit = raycaster.intersectObjects(runtime.boxMeshes, false)[0];
-            const id = hit?.object?.userData?.boxId;
-            if (typeof id === "string") onSelectRef.current(id);
-          }
-          dragRef.current = null;
-          if (renderer.domElement.hasPointerCapture(event.pointerId)) {
-            renderer.domElement.releasePointerCapture(event.pointerId);
-          }
-        };
+          runtimeRef.current = runtime;
 
-        renderer.domElement.addEventListener("pointerdown", pointerDown);
-        renderer.domElement.addEventListener("pointermove", pointerMove);
-        renderer.domElement.addEventListener("pointerup", pointerUp);
-        renderer.domElement.addEventListener("pointercancel", pointerUp);
-        (runtime as Runtime & {cleanupPointers?: () => void}).cleanupPointers = () => {
-          renderer.domElement.removeEventListener("pointerdown", pointerDown);
-          renderer.domElement.removeEventListener("pointermove", pointerMove);
-          renderer.domElement.removeEventListener("pointerup", pointerUp);
-          renderer.domElement.removeEventListener("pointercancel", pointerUp);
-        };
+          const resize = () => {
+            const width = Math.max(currentHost.clientWidth, 1);
+            const height = Math.max(currentHost.clientHeight, 360);
+            renderer.setSize(width, height, false);
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            runtime.render();
+          };
+          runtime.resizeObserver = new ResizeObserver(resize);
+          runtime.resizeObserver.observe(currentHost);
+          resize();
 
-        setStatus("ready");
-        setMessage("Drag to orbit. Live layout controls animate resolved boxes into their new geometry.");
-      } catch (cause) {
+          const pointerDown = (event: PointerEvent) => {
+            if (event.button !== 0) return;
+            dragRef.current = {
+              pointerId: event.pointerId,
+              x: event.clientX,
+              y: event.clientY,
+              yaw: viewRef.current.yaw,
+              pitch: viewRef.current.pitch,
+              moved: false,
+            };
+            renderer.domElement.setPointerCapture(event.pointerId);
+          };
+          const pointerMove = (event: PointerEvent) => {
+            const drag = dragRef.current;
+            if (!drag || drag.pointerId !== event.pointerId) return;
+            const dx = event.clientX - drag.x;
+            const dy = event.clientY - drag.y;
+            if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+            if (!drag.moved) return;
+            const next = normalizeGrid3DView({
+              ...viewRef.current,
+              yaw: drag.yaw - dx * 0.42,
+              pitch: drag.pitch + dy * 0.32,
+            });
+            onViewChangeRef.current(next);
+          };
+          const pointerUp = (event: PointerEvent) => {
+            const drag = dragRef.current;
+            if (!drag || drag.pointerId !== event.pointerId) return;
+            if (!drag.moved) {
+              const rect = renderer.domElement.getBoundingClientRect();
+              const pointer = new THREE.Vector2(
+                ((event.clientX - rect.left) / rect.width) * 2 - 1,
+                -((event.clientY - rect.top) / rect.height) * 2 + 1,
+              );
+              const raycaster = new THREE.Raycaster();
+              raycaster.setFromCamera(pointer, camera);
+              const hit = raycaster.intersectObjects(runtime.boxMeshes, false)[0];
+              const id = hit?.object?.userData?.boxId;
+              if (typeof id === "string") onSelectRef.current(id);
+            }
+            dragRef.current = null;
+            if (renderer.domElement.hasPointerCapture(event.pointerId)) {
+              renderer.domElement.releasePointerCapture(event.pointerId);
+            }
+          };
+
+          renderer.domElement.addEventListener("pointerdown", pointerDown);
+          renderer.domElement.addEventListener("pointermove", pointerMove);
+          renderer.domElement.addEventListener("pointerup", pointerUp);
+          renderer.domElement.addEventListener("pointercancel", pointerUp);
+          (runtime as Runtime & { cleanupPointers?: () => void }).cleanupPointers = () => {
+            renderer.domElement.removeEventListener("pointerdown", pointerDown);
+            renderer.domElement.removeEventListener("pointermove", pointerMove);
+            renderer.domElement.removeEventListener("pointerup", pointerUp);
+            renderer.domElement.removeEventListener("pointercancel", pointerUp);
+          };
+
+          setStatus("ready");
+          setMessage("");
+        } catch (cause) {
+          setStatus("error");
+          setMessage(
+            cause instanceof Error ? cause.message : "WebGL renderer initialization failed.",
+          );
+        }
+      })
+      .catch((cause) => {
+        if (cancelled) return;
         setStatus("error");
-        setMessage(cause instanceof Error ? cause.message : "WebGL renderer initialization failed.");
-      }
-    }).catch((cause) => {
-      if (cancelled) return;
-      setStatus("error");
-      setMessage(cause instanceof Error ? cause.message : "Three.js could not be loaded.");
-    });
+        setMessage(cause instanceof Error ? cause.message : "Three.js could not be loaded.");
+      });
 
     return () => {
       cancelled = true;
-      const runtime = runtimeRef.current as (Runtime & {cleanupPointers?: () => void}) | null;
+      const runtime = runtimeRef.current as (Runtime & { cleanupPointers?: () => void }) | null;
       if (runtime) {
         runtime.cleanupPointers?.();
         runtime.resizeObserver.disconnect();
@@ -483,7 +448,7 @@ export function Grid3DThreeViewer({
     if (!runtime || !host || status !== "ready") return;
     buildWorld(runtime, host, definition, scene, selectedId);
     setCamera(runtime, scene, viewRef.current);
-  }, [definition, scene, selectedId, status]);
+  }, [definition, scene, selectedId, status, theme]);
 
   useEffect(() => {
     const runtime = runtimeRef.current;
@@ -492,11 +457,20 @@ export function Grid3DThreeViewer({
   }, [scene, status, view]);
 
   return (
-    <div className="grid3d-three-shell">
-      <div ref={hostRef} className="grid3d-three-host" data-status={status} />
-      <div className={`grid3d-three-status is-${status}`} role={status === "error" ? "alert" : "status"}>
-        {message}
-      </div>
+    <div className="relative h-full">
+      <div
+        ref={hostRef}
+        className="h-full [&>canvas]:block [&>canvas]:h-full [&>canvas]:w-full [&>canvas]:cursor-grab [&>canvas]:outline-none [&>canvas]:active:cursor-grabbing"
+        data-status={status}
+      />
+      {message ? (
+        <p
+          role={status === "error" ? "alert" : "status"}
+          className="absolute inset-x-4 bottom-4 text-sm"
+        >
+          {message}
+        </p>
+      ) : null}
     </div>
   );
 }

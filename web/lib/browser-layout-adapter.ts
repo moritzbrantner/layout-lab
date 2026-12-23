@@ -1,4 +1,4 @@
-import type {LayoutBox} from "./layout-engine";
+import type { LayoutBox } from "./layout-engine";
 
 export const DEFAULT_GEOMETRY_TOLERANCE = 0.5;
 
@@ -84,7 +84,11 @@ export function measureBrowserLayout(root: HTMLElement): BrowserLayoutGeometry[]
 
 function validatePolicy(policy: GeometryComparisonPolicy) {
   if (!policy.version.trim()) throw new Error("geometry comparison policy requires a version");
-  if (!Number.isInteger(policy.roundingDecimals) || policy.roundingDecimals < 0 || policy.roundingDecimals > 12) {
+  if (
+    !Number.isInteger(policy.roundingDecimals) ||
+    policy.roundingDecimals < 0 ||
+    policy.roundingDecimals > 12
+  ) {
     throw new Error("geometry roundingDecimals must be an integer between 0 and 12");
   }
   for (const field of ["x", "y", "width", "height"] as const) {
@@ -121,8 +125,12 @@ export function compareLayoutGeometryWithPolicy(
 ): GeometryComparison[] {
   validatePolicy(policy);
 
-  const engineById = new Map(engineBoxes.map((box) => [box.id, normalizeGeometry(toGeometry(box), policy)]));
-  const browserById = new Map(browserGeometry.map((geometry) => [geometry.id, normalizeGeometry(geometry, policy)]));
+  const engineById = new Map(
+    engineBoxes.map((box) => [box.id, normalizeGeometry(toGeometry(box), policy)]),
+  );
+  const browserById = new Map(
+    browserGeometry.map((geometry) => [geometry.id, normalizeGeometry(geometry, policy)]),
+  );
   const ids = [...new Set([...engineById.keys(), ...browserById.keys()])].sort();
 
   return ids.map((id): GeometryComparison => {
@@ -141,7 +149,10 @@ export function compareLayoutGeometryWithPolicy(
 
     const fields: GeometryField[] = ["x", "y", "width", "height"];
     const deltas = fields.map((field): GeometryDelta => {
-      const delta = normalizeNumber(Math.abs(engine[field] - browser[field]), policy.roundingDecimals);
+      const delta = normalizeNumber(
+        Math.abs(engine[field] - browser[field]),
+        policy.roundingDecimals,
+      );
       return {
         field,
         engine: engine[field],
@@ -172,7 +183,7 @@ export function compareLayoutGeometry(
   }
   return compareLayoutGeometryWithPolicy(engineBoxes, browserGeometry, {
     version: "legacy-uniform-tolerance",
-    tolerance: {x: tolerance, y: tolerance, width: tolerance, height: tolerance},
+    tolerance: { x: tolerance, y: tolerance, width: tolerance, height: tolerance },
     roundingDecimals: 12,
   });
 }

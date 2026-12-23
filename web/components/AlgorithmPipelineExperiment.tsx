@@ -1,11 +1,21 @@
 "use client";
 
-import {PrecisionRange} from "./PrecisionRange";
-import {useState} from "react";
-import {AlgorithmZooExplorer} from "@/components/AlgorithmZooExplorer";
-import {BrowserEngineComparison} from "@/components/BrowserEngineComparison";
-import {LayoutTreeInspector} from "@/components/LayoutTreeInspector";
-import {algorithmCorpusCases} from "@/lib/algorithm-corpus";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@moritzbrantner/ui/components/stable/table";
+import { Controls, Experiment, Metric, Metrics, Note, Panel, ToolButton } from "./lab";
+import { PrecisionRange } from "./PrecisionRange";
+import { useState } from "react";
+import { AlgorithmZooExplorer } from "@/components/AlgorithmZooExplorer";
+import { BrowserEngineComparison } from "@/components/BrowserEngineComparison";
+import { useUrlNumber } from "@/lib/use-url-value";
+import { EngineBaselines, LayoutTreeInspector } from "@/components/LayoutTreeInspector";
+import { algorithmCorpusCases } from "@/lib/algorithm-corpus";
 import {
   buildFlexAlgorithmPipeline,
   buildGridAlgorithmPipeline,
@@ -13,245 +23,211 @@ import {
   type AlgorithmScenario,
 } from "@/lib/algorithm-pipeline";
 
-function PipelineGraph({pipeline, activePhase}: {pipeline: AlgorithmPipeline; activePhase: number}) {
+/** The nodes of one phase, with the arrows that lead into them. */
+function PhaseNodes({ pipeline, phaseId }: { pipeline: AlgorithmPipeline; phaseId: string }) {
   const nodeById = new Map(pipeline.nodes.map((node) => [node.id, node]));
-  const feedbackEdges = pipeline.edges.filter((edge) => edge.kind === "feedback");
+  const nodes = pipeline.nodes.filter((node) => node.phase === phaseId);
 
   return (
-    <div className="algorithm-pipeline-graph" aria-label={`${pipeline.title} dependency graph`}>
-      {pipeline.phases.map((phase, phaseIndex) => {
-        const phaseNodes = pipeline.nodes.filter((node) => node.phase === phase.id);
+    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {nodes.map((node) => {
+        const incoming = pipeline.edges.filter((edge) => edge.to === node.id);
         return (
-          <section
-            className="algorithm-phase"
-            data-active={phaseIndex === activePhase ? "true" : "false"}
-            key={phase.id}
-            aria-label={phase.label}
+          <li
+            key={node.id}
+            data-kind={node.kind}
+            className="grid content-start gap-1 rounded-md border border-border p-3 text-sm"
           >
-            <div className="algorithm-phase-heading">
-              <span className="algorithm-phase-number">{phaseIndex + 1}</span>
-              <div>
-                <h3>{phase.label}</h3>
-                <p>{phase.summary}</p>
-              </div>
-            </div>
-
-            <div className="algorithm-node-list">
-              {phaseNodes.map((node) => {
-                const incoming = pipeline.edges.filter((edge) => edge.to === node.id && edge.kind === "dependency");
-                return (
-                  <article className="algorithm-node" data-kind={node.kind} key={node.id}>
-                    <div className="algorithm-node-kind">{node.kind}</div>
-                    <h4>{node.label}</h4>
-                    <p>{node.detail}</p>
-                    {incoming.length > 0 ? (
-                      <div className="algorithm-node-dependencies">
-                        {incoming.map((edge) => (
-                          <span key={`${edge.from}-${edge.to}`}>
-                            {nodeById.get(edge.from)?.label ?? edge.from} → {edge.label}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                  </article>
-                );
-              })}
-            </div>
-          </section>
+            <span className="font-medium">{node.label}</span>
+            <span className="text-muted-foreground">{node.detail}</span>
+            {incoming.map((edge) => (
+              <span key={`${edge.from}-${edge.to}`} className="text-xs text-muted-foreground">
+                {edge.kind === "feedback" ? "Again from" : "From"}{" "}
+                {nodeById.get(edge.from)?.label ?? edge.from}: {edge.label}
+              </span>
+            ))}
+          </li>
         );
       })}
-
-      <aside className="algorithm-feedback" aria-label="Iterative feedback dependencies">
-        <strong>Feedback edge</strong>
-        {feedbackEdges.length > 0 ? feedbackEdges.map((edge) => (
-          <p key={`${edge.from}-${edge.to}`}>
-            {nodeById.get(edge.from)?.label ?? edge.from} ↺ {nodeById.get(edge.to)?.label ?? edge.to}: {edge.label}
-          </p>
-        )) : <p>This preset resolves without another iteration.</p>}
-      </aside>
-    </div>
+    </ul>
   );
 }
 
-function AlgorithmEvidence({pipeline}: {pipeline: AlgorithmPipeline}) {
-  const declared = pipeline.nodes.filter((node) => node.phase === "inputs");
-  const resolved = pipeline.nodes.filter((node) => node.phase === "constraints" || node.phase === "resolution");
+function PipelineGraph({ pipeline }: { pipeline: AlgorithmPipeline }) {
+  const [active, setActive] = useState(0);
+  const phase = pipeline.phases[active]!;
 
   return (
-    <section className="algorithm-evidence" aria-labelledby="algorithm-evidence-title">
-      <div className="algorithm-section-heading">
-        <div>
-          <div className="eyebrow">Evidence ladder</div>
-          <h3 id="algorithm-evidence-title">Declared style → resolved values → final geometry</h3>
-        </div>
-        <p>
-          Resolved values are Layout Lab model values, not a replacement for CSSOM computed style. Final geometry is the deterministic resolver output used for browser comparison.
-        </p>
+    <Panel id="algorithm-phases-title" title={pipeline.title} description={pipeline.summary}>
+      <div role="group" aria-label="Algorithm phases" className="flex flex-wrap gap-1.5">
+        {pipeline.phases.map((candidate, index) => (
+          <ToolButton
+            key={candidate.id}
+            aria-pressed={active === index}
+            onClick={() => setActive(index)}
+          >
+            {index + 1}. {candidate.label}
+          </ToolButton>
+        ))}
       </div>
+      <section
+        aria-label={`${pipeline.title} dependency graph`}
+        aria-live="polite"
+        className="grid gap-3"
+      >
+        <p className="text-sm text-muted-foreground">{phase.summary}</p>
+        <PhaseNodes pipeline={pipeline} phaseId={phase.id} />
+      </section>
+      <div className="flex flex-wrap items-center gap-3">
+        <ToolButton disabled={active === 0} onClick={() => setActive(active - 1)}>
+          Previous phase
+        </ToolButton>
+        <ToolButton
+          disabled={active === pipeline.phases.length - 1}
+          onClick={() => setActive(active + 1)}
+        >
+          Next phase
+        </ToolButton>
+      </div>
+    </Panel>
+  );
+}
 
-      <div className="algorithm-evidence-grid">
-        <section aria-label="Declared style">
-          <h4>Declared style</h4>
-          <p>Authored values and explicit inputs entering the resolver.</p>
-          <dl>
+function AlgorithmEvidence({ pipeline }: { pipeline: AlgorithmPipeline }) {
+  const declared = pipeline.nodes.filter((node) => node.phase === "inputs");
+  const resolved = pipeline.nodes.filter(
+    (node) => node.phase === "constraints" || node.phase === "resolution",
+  );
+
+  return (
+    <Panel
+      id="algorithm-evidence-title"
+      title="From style to geometry"
+      description="Model values, not the computed style of the browser. The geometry on the right is what the comparison with the browser uses."
+    >
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section aria-label="Declared style" className="grid content-start gap-2">
+          <h3 className="text-sm font-medium">Declared style</h3>
+          <Metrics className="sm:grid-cols-1">
             {declared.map((node) => (
-              <div key={node.id}>
-                <dt>{node.label}</dt>
-                <dd>{node.detail}</dd>
-              </div>
+              <Metric key={node.id} label={node.label} value={node.detail} />
             ))}
-          </dl>
+          </Metrics>
         </section>
 
-        <section aria-label="Resolved values">
-          <h4>Resolved values</h4>
-          <p>Constraints and iterative decisions derived from those inputs.</p>
-          <dl>
+        <section aria-label="Resolved values" className="grid content-start gap-2">
+          <h3 className="text-sm font-medium">Resolved values</h3>
+          <Metrics className="sm:grid-cols-1">
             {resolved.map((node) => (
-              <div key={node.id}>
-                <dt>{node.label}</dt>
-                <dd>{node.detail}</dd>
-              </div>
+              <Metric key={node.id} label={node.label} value={node.detail} />
             ))}
-          </dl>
+          </Metrics>
         </section>
 
-        <section aria-label="Final geometry">
-          <h4>Final geometry</h4>
-          <p>Main-axis item sizes or Grid track sizes after resolution converges.</p>
-          <ul>
-            {pipeline.finalGeometry.map((value) => <li key={value}>{value}</li>)}
+        <section aria-label="Final geometry" className="grid content-start gap-2">
+          <h3 className="text-sm font-medium">Final geometry</h3>
+          <ul className="font-mono text-xs leading-6">
+            {pipeline.finalGeometry.map((value) => (
+              <li key={value}>{value}</li>
+            ))}
           </ul>
         </section>
       </div>
-    </section>
+    </Panel>
   );
 }
 
-function AlgorithmCorpus({scenario}: {scenario: AlgorithmScenario}) {
+function AlgorithmCorpus({ scenario }: { scenario: AlgorithmScenario }) {
   const fixtures = algorithmCorpusCases.filter((fixture) => fixture.scenario === scenario);
 
   return (
-    <section className="algorithm-corpus" aria-labelledby="algorithm-corpus-title">
-      <div className="algorithm-section-heading">
-        <div>
-          <div className="eyebrow">Regression evidence</div>
-          <h3 id="algorithm-corpus-title">Edge-case corpus</h3>
-        </div>
-        <p>Expected geometry is checked against the same deterministic resolver used by the interactive pipeline.</p>
-      </div>
-
-      <div className="algorithm-corpus-table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Case</th>
-              <th scope="col">Expected geometry</th>
-              <th scope="col">Current geometry</th>
-              <th scope="col">Result</th>
-            </tr>
-          </thead>
-          <tbody>
-            {fixtures.map((fixture) => (
-              <tr key={fixture.id} data-pass={fixture.passes ? "true" : "false"}>
-                <th scope="row">
-                  <strong>{fixture.title}</strong>
-                  <span>{fixture.purpose}</span>
-                </th>
-                <td>{fixture.expectedGeometry.join(" · ")}</td>
-                <td>{fixture.actualGeometry.join(" · ")}</td>
-                <td>{fixture.passes ? "matches expected" : "mismatch"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <Panel
+      id="algorithm-corpus-title"
+      title="Edge cases"
+      description="Small inputs with known results, checked with the same resolver as the steps above."
+    >
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">Case</TableHead>
+            <TableHead scope="col">Expected geometry</TableHead>
+            <TableHead scope="col">Current geometry</TableHead>
+            <TableHead scope="col">Result</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {fixtures.map((fixture) => (
+            <TableRow key={fixture.id} data-pass={fixture.passes ? "true" : "false"}>
+              <TableHead scope="row">
+                <span className="grid whitespace-normal">
+                  <span>{fixture.title}</span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {fixture.purpose}
+                  </span>
+                </span>
+              </TableHead>
+              <TableCell>{fixture.expectedGeometry.join(", ")}</TableCell>
+              <TableCell>{fixture.actualGeometry.join(", ")}</TableCell>
+              <TableCell>{fixture.passes ? "matches expected" : "mismatch"}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Panel>
   );
 }
 
 export function AlgorithmPipelineExperiment() {
   const [scenario, setScenario] = useState<AlgorithmScenario>("flex");
-  const [innerSize, setInnerSize] = useState(520);
-  const [gapSize, setGapSize] = useState(16);
-  const [activePhase, setActivePhase] = useState(0);
-  const pipeline = scenario === "flex"
-    ? buildFlexAlgorithmPipeline({innerSize, gapSize})
-    : buildGridAlgorithmPipeline({innerSize, gapSize});
-
-  const selectScenario = (nextScenario: AlgorithmScenario) => {
-    setScenario(nextScenario);
-    setActivePhase(0);
-  };
+  const [innerSize, setInnerSize] = useUrlNumber("algorithm-pipeline", "width");
+  const [gapSize, setGapSize] = useUrlNumber("algorithm-pipeline", "gap");
+  const pipeline =
+    scenario === "flex"
+      ? buildFlexAlgorithmPipeline({ innerSize, gapSize })
+      : buildGridAlgorithmPipeline({ innerSize, gapSize });
 
   return (
-    <section className="algorithm-pipeline-shell" id="algorithm-pipeline">
-      <div className="algorithm-pipeline-intro">
-        <div>
-          <div className="eyebrow">Algorithm explorer</div>
-          <h2>{pipeline.title}</h2>
-          <p>{pipeline.summary}</p>
-        </div>
-        <p className="algorithm-boundary-note">
-          This graph explains Layout Lab&apos;s deterministic model. Browser-owned text and intrinsic measurement stay outside this graph until they are supplied as explicit inputs.
-        </p>
-      </div>
-
-      <div className="algorithm-controls">
-        <div className="algorithm-scenario-switch" role="group" aria-label="Layout algorithm">
-          <button type="button" aria-pressed={scenario === "flex"} onClick={() => selectScenario("flex")}>Flexbox</button>
-          <button type="button" aria-pressed={scenario === "grid"} onClick={() => selectScenario("grid")}>Grid</button>
-        </div>
-
-        <PrecisionRange label="Container size" value={innerSize} min={360} max={760} step={10} unit="px" onChange={setInnerSize} />
-
-        <PrecisionRange label="Gap" value={gapSize} min={0} max={40} step={2} unit="px" onChange={setGapSize} />
-      </div>
-
-      <LayoutTreeInspector scenario={scenario} innerSize={innerSize} gapSize={gapSize} />
-      <BrowserEngineComparison scenario={scenario} innerSize={innerSize} gapSize={gapSize} />
-      <AlgorithmZooExplorer />
-
+    <div id="algorithm-pipeline" className="grid grid-cols-1 gap-6">
+      <Experiment id="algorithm-pipeline">
+        <LayoutTreeInspector scenario={scenario} innerSize={innerSize} gapSize={gapSize} />
+        <Controls>
+          <div role="group" aria-label="Layout algorithm" className="flex gap-1.5">
+            <ToolButton aria-pressed={scenario === "flex"} onClick={() => setScenario("flex")}>
+              Flexbox
+            </ToolButton>
+            <ToolButton aria-pressed={scenario === "grid"} onClick={() => setScenario("grid")}>
+              Grid
+            </ToolButton>
+          </div>
+          <PrecisionRange
+            label="Container size"
+            value={innerSize}
+            min={360}
+            max={760}
+            step={10}
+            unit="px"
+            onChange={setInnerSize}
+          />
+          <PrecisionRange
+            label="Gap"
+            value={gapSize}
+            min={0}
+            max={40}
+            step={2}
+            unit="px"
+            onChange={setGapSize}
+          />
+          <Note title="Result">
+            <p className="font-mono text-xs">{pipeline.finalGeometry.join(", ")}</p>
+          </Note>
+        </Controls>
+      </Experiment>
+      <PipelineGraph key={scenario} pipeline={pipeline} />
       <AlgorithmEvidence pipeline={pipeline} />
-
-      <div className="algorithm-stepper" aria-label="Algorithm phases">
-        {pipeline.phases.map((phase, index) => (
-          <button
-            type="button"
-            key={phase.id}
-            aria-pressed={activePhase === index}
-            onClick={() => setActivePhase(index)}
-          >
-            <span>{index + 1}</span>
-            {phase.label}
-          </button>
-        ))}
-      </div>
-
-      <PipelineGraph pipeline={pipeline} activePhase={activePhase} />
-
-      <div className="algorithm-step-actions">
-        <button
-          type="button"
-          disabled={activePhase === 0}
-          onClick={() => setActivePhase((phase) => Math.max(0, phase - 1))}
-        >
-          Previous phase
-        </button>
-        <div>
-          <strong>Resolved geometry</strong>
-          <span>{pipeline.finalGeometry.join(" · ")}</span>
-        </div>
-        <button
-          type="button"
-          disabled={activePhase === pipeline.phases.length - 1}
-          onClick={() => setActivePhase((phase) => Math.min(pipeline.phases.length - 1, phase + 1))}
-        >
-          Next phase
-        </button>
-      </div>
-
+      <EngineBaselines scenario={scenario} innerSize={innerSize} gapSize={gapSize} />
+      <BrowserEngineComparison scenario={scenario} innerSize={innerSize} gapSize={gapSize} />
       <AlgorithmCorpus scenario={scenario} />
-    </section>
+      <AlgorithmZooExplorer />
+    </div>
   );
 }

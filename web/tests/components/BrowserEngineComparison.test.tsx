@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {BrowserEngineComparison} from "../../components/BrowserEngineComparison";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { BrowserEngineComparison } from "../../components/BrowserEngineComparison";
 
 describe("BrowserEngineComparison", () => {
   test("renders the reusable differential corpus and explicit conformance policy", () => {
@@ -12,7 +12,9 @@ describe("BrowserEngineComparison", () => {
     expect(markup).toContain("one reusable differential corpus");
     expect(markup).toContain("versioned per-field tolerance");
     expect(markup).toContain("layout-geometry-v1");
-    expect(markup).toContain("x 0.5px · y 0.5px · width 0.5px · height 0.5px · 4 decimal normalization");
+    expect(markup).toContain(
+      "x 0.5px · y 0.5px · width 0.5px · height 0.5px · 4 decimal normalization",
+    );
     expect(markup).toContain('data-differential-fixture="block-baseline"');
     expect(markup).toContain('data-differential-fixture="flex-engine"');
     expect(markup).toContain('data-browser-comparison-status="pending"');
@@ -26,7 +28,9 @@ describe("BrowserEngineComparison", () => {
 
     expect(markup).toContain('data-differential-fixture="grid-engine"');
     expect(markup).toContain("Fixed minimum minmax tracks, flexible fractions, explicit placement");
-    expect(markup).toContain("teaching-only explicit spanning contribution is deliberately outside this CSS conformance case");
+    expect(markup).toContain(
+      "teaching-only explicit spanning contribution is deliberately outside this CSS conformance case",
+    );
     expect(markup).toContain('data-layout-engine-node="span-ab"');
     expect(markup).not.toContain("min-width:300px");
     expect(markup).not.toContain('data-differential-fixture="flex-engine"');
