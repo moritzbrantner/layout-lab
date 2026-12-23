@@ -1,10 +1,9 @@
-// Run with the Playwright installation used by the browser conformance suite.
 import fs from "node:fs/promises";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
-import { chromium } from "playwright";
+import { chromium } from "@playwright/test";
 
 const input = path.resolve(process.argv[2] ?? "out/building-workbench.html");
 const dir = process.argv[3]
@@ -39,7 +38,10 @@ await fs.mkdir(dir, { recursive: true });
     console.log("surface", await stage.evaluate((e) => e.tagName));
     const heading = page.locator(".model-bar h2");
     assert.equal(await heading.innerText(), "Greyhaven workshop");
-    assert.match(await page.locator(".building-exports").innerText(), /4 rooms · 4 doors · 56 m²/);
+    assert.match(
+      await page.locator(".building-exports").innerText(),
+      /4 rooms, 4 doors, 56 m² floor/,
+    );
     const capture = async (name) =>
       page.locator(".building-model-panel").screenshot({ path: dir + "/" + name + ".png" });
     const width = page.getByLabel("Clear doorway width");
@@ -55,7 +57,7 @@ await fs.mkdir(dir, { recursive: true });
     await capture("workshop-roof");
     await page.getByLabel("Inspect model layer").selectOption("floor");
     const surfaceBefore = await stage.elementHandle();
-    await page.getByLabel("Rotate right").click();
+    await page.getByRole("button", { name: "Rotate right" }).click();
     const pitch = page.getByRole("slider");
     await pitch.focus();
     await pitch.press("ArrowRight");
@@ -65,7 +67,7 @@ await fs.mkdir(dir, { recursive: true });
     await pitch.press("ArrowLeft");
     await page.getByLabel("Inspect model layer").selectOption("");
     await page.getByRole("button", { name: "Fit view" }).click();
-    await page.getByLabel("Rotate right").click();
+    await page.getByRole("button", { name: "Rotate right" }).click();
     await page.getByText("Fit view", { exact: true }).click();
     await stage.click({
       position: await stage.evaluate((e) => ({ x: e.clientWidth / 2, y: e.clientHeight / 2 })),
