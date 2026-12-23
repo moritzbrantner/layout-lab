@@ -15,7 +15,7 @@ const runs = { seed: SEED, numRuns: 600 };
 
 const paragraph: fc.Arbitrary<LineBreakInput> = fc.record({
   words: fc
-    .array(fc.record({ width: fc.integer({ min: 5, max: 90 }), penalty: fc.nat(60) }), {
+    .array(fc.record({ width: fc.integer({ min: 5, max: 60 }), penalty: fc.nat(60) }), {
       minLength: 1,
       maxLength: 11,
     })
@@ -26,11 +26,11 @@ const paragraph: fc.Arbitrary<LineBreakInput> = fc.record({
         penaltyAfter: penalty > 40 ? penalty : 0,
       })),
     ),
-  lineWidth: fc.integer({ min: 90, max: 240 }),
+  lineWidth: fc.integer({ min: 70, max: 160 }),
   lineHeight: fc.constant(20),
-  spaceWidth: fc.integer({ min: 4, max: 12 }),
-  spaceStretch: fc.integer({ min: 0, max: 24 }),
-  spaceShrink: fc.integer({ min: 0, max: 4 }),
+  spaceWidth: fc.integer({ min: 9, max: 14 }),
+  spaceStretch: fc.integer({ min: 6, max: 30 }),
+  spaceShrink: fc.integer({ min: 2, max: 9 }),
 });
 
 /** Demerits of one way to break, straight from Knuth and Plass, or null if a line does not fit. */

@@ -34,11 +34,13 @@ type Edit = { node: number; field: LayoutMutationField; value: number | undefine
 const edits = (fields: readonly LayoutMutationField[]) =>
   fc.array(
     fc.record({
-      node: fc.nat(1_000),
-      field: fc.constantFrom(...fields),
-      value: fc.option(fc.integer({ min: 0, max: 300 }), { nil: undefined, freq: 4 }),
+      // Often the root, whose size reaches everything below it.
+      node: fc.oneof(fc.constant(0), fc.nat(1_000)),
+      // A width that comes and goes changes what depends on what.
+      field: fc.oneof(fc.constantFrom("width" as const, "height"), fc.constantFrom(...fields)),
+      value: fc.option(fc.integer({ min: 0, max: 300 }), { nil: undefined, freq: 2 }),
     }),
-    { minLength: 1, maxLength: 12 },
+    { minLength: 1, maxLength: 20 },
   );
 
 const ids = (node: LayoutNode): string[] => [node.id, ...node.children.flatMap(ids)];
@@ -101,7 +103,7 @@ for (const [name, trees, layout, fields] of [
           checked += 1;
         }
       }),
-      { seed: SEED, numRuns: 600 },
+      { seed: SEED, numRuns: 1_000 },
     );
     expect(checked).toBeGreaterThan(1_000);
   });
