@@ -1,6 +1,6 @@
-import {resolveAdjacentPositiveMargins} from "./flow-formatting";
-import type {MinMaxGridResolution} from "./layout-analysis";
-import type {LayoutNode} from "./layout-tree";
+import { resolveAdjacentPositiveMargins } from "./flow-formatting";
+import type { MinMaxGridResolution } from "./layout-analysis";
+import type { LayoutNode } from "./layout-tree";
 
 export type LayoutRect = {
   x: number;
@@ -22,12 +22,20 @@ function clamp(value: number, minimum = 0, maximum = Number.POSITIVE_INFINITY) {
 
 export function resolveLayoutWidth(node: LayoutNode, containingWidth: number) {
   const candidate = node.style.width ?? containingWidth;
-  return clamp(candidate, node.style.minWidth ?? 0, node.style.maxWidth ?? Number.POSITIVE_INFINITY);
+  return clamp(
+    candidate,
+    node.style.minWidth ?? 0,
+    node.style.maxWidth ?? Number.POSITIVE_INFINITY,
+  );
 }
 
 export function resolveLayoutHeight(node: LayoutNode, contentHeight: number) {
   const candidate = node.style.height ?? contentHeight;
-  return clamp(candidate, node.style.minHeight ?? 0, node.style.maxHeight ?? Number.POSITIVE_INFINITY);
+  return clamp(
+    candidate,
+    node.style.minHeight ?? 0,
+    node.style.maxHeight ?? Number.POSITIVE_INFINITY,
+  );
 }
 
 export function flattenLayoutBoxes(root: LayoutBox) {

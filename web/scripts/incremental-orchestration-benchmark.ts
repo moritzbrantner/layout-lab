@@ -1,6 +1,9 @@
-import {createIncrementalLayoutCache, recomputeIncrementalLayout} from "../lib/incremental-layout";
-import {layoutBlockTree} from "../lib/layout-engine";
-import {updateLayoutNode, type LayoutNode} from "../lib/layout-tree";
+import {
+  createIncrementalLayoutCache,
+  recomputeIncrementalLayout,
+} from "../lib/incremental-layout";
+import { layoutBlockTree } from "../lib/layout-engine";
+import { updateLayoutNode, type LayoutNode } from "../lib/layout-tree";
 
 const GROUP_COUNT = 24;
 const LEAVES_PER_GROUP = 16;
@@ -10,15 +13,15 @@ function buildTree(): LayoutNode {
   return {
     id: "orchestration-root",
     label: "Orchestration root",
-    style: {display: "block", width: 1200},
-    children: Array.from({length: GROUP_COUNT}, (_, groupIndex) => ({
+    style: { display: "block", width: 1200 },
+    children: Array.from({ length: GROUP_COUNT }, (_, groupIndex) => ({
       id: `group-${groupIndex}`,
       label: `Group ${groupIndex}`,
-      style: {display: "block", height: LEAVES_PER_GROUP * 22, marginBlockAfter: 4},
-      children: Array.from({length: LEAVES_PER_GROUP}, (_, leafIndex) => ({
+      style: { display: "block", height: LEAVES_PER_GROUP * 22, marginBlockAfter: 4 },
+      children: Array.from({ length: LEAVES_PER_GROUP }, (_, leafIndex) => ({
         id: `leaf-${groupIndex}-${leafIndex}`,
         label: `Leaf ${groupIndex}/${leafIndex}`,
-        style: {display: "block", width: 180, height: 20},
+        style: { display: "block", width: 180, height: 20 },
         children: [],
       })),
     })),
@@ -26,18 +29,14 @@ function buildTree(): LayoutNode {
 }
 
 function geometrySignature(tree: LayoutNode) {
-  return JSON.stringify(layoutBlockTree(tree).boxes.map((box) => ({id: box.id, ...box.rect})));
+  return JSON.stringify(layoutBlockTree(tree).boxes.map((box) => ({ id: box.id, ...box.rect })));
 }
 
 function geometryChecksum(boxes: ReturnType<typeof layoutBlockTree>["boxes"]) {
   let checksum = 0;
   boxes.forEach((box, index) => {
-    checksum += (index + 1) * (
-      box.rect.x * 3
-      + box.rect.y * 5
-      + box.rect.width * 7
-      + box.rect.height * 11
-    );
+    checksum +=
+      (index + 1) * (box.rect.x * 3 + box.rect.y * 5 + box.rect.width * 7 + box.rect.height * 11);
   });
   return `${boxes.length}:${checksum.toFixed(4)}`;
 }
@@ -53,12 +52,8 @@ let executorVisits = 0;
 let recomputedNodes = 0;
 let mutations = 0;
 
-function applyMutation(
-  nextTree: LayoutNode,
-  nodeId: string,
-  field: "marginBlockBefore" | "width",
-) {
-  const result = recomputeIncrementalLayout(cache, nextTree, {kind: "style", nodeId, field});
+function applyMutation(nextTree: LayoutNode, nodeId: string, field: "marginBlockBefore" | "width") {
+  const result = recomputeIncrementalLayout(cache, nextTree, { kind: "style", nodeId, field });
   boundaryNodeVisits += result.work.boundaryNodeVisits;
   provenanceComparisons += result.work.provenanceComparisons;
   invalidationPhaseVisits += result.work.invalidationPhaseVisits;
@@ -79,7 +74,7 @@ for (let mutationIndex = 0; mutationIndex < LOCAL_MUTATIONS; mutationIndex += 1)
   applyMutation(
     updateLayoutNode(tree, nodeId, (node) => ({
       ...node,
-      style: {...node.style, marginBlockBefore},
+      style: { ...node.style, marginBlockBefore },
     })),
     nodeId,
     "marginBlockBefore",
@@ -90,7 +85,7 @@ const topologyNodeId = "leaf-0-0";
 applyMutation(
   updateLayoutNode(tree, topologyNodeId, (node) => ({
     ...node,
-    style: {...node.style, width: undefined},
+    style: { ...node.style, width: undefined },
   })),
   topologyNodeId,
   "width",
@@ -98,28 +93,36 @@ applyMutation(
 applyMutation(
   updateLayoutNode(tree, topologyNodeId, (node) => ({
     ...node,
-    style: {...node.style, width: 180},
+    style: { ...node.style, width: 180 },
   })),
   topologyNodeId,
   "width",
 );
 
-const incrementalSignature = JSON.stringify(cache.boxes.map((box) => ({id: box.id, ...box.rect})));
+const incrementalSignature = JSON.stringify(
+  cache.boxes.map((box) => ({ id: box.id, ...box.rect })),
+);
 const cleanSignature = geometrySignature(tree);
 if (incrementalSignature !== cleanSignature) {
   throw new Error("incremental orchestration benchmark diverged from clean block layout");
 }
 
-console.log(JSON.stringify({
-  workload: "incremental-layout-orchestration",
-  nodes: 1 + GROUP_COUNT + GROUP_COUNT * LEAVES_PER_GROUP,
-  mutations,
-  boundaryNodeVisits,
-  provenanceComparisons,
-  invalidationPhaseVisits,
-  invalidationEdgeTraversals,
-  graphRebuilds,
-  executorVisits,
-  recomputedNodes,
-  resultSignature: geometryChecksum(cache.boxes),
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      workload: "incremental-layout-orchestration",
+      nodes: 1 + GROUP_COUNT + GROUP_COUNT * LEAVES_PER_GROUP,
+      mutations,
+      boundaryNodeVisits,
+      provenanceComparisons,
+      invalidationPhaseVisits,
+      invalidationEdgeTraversals,
+      graphRebuilds,
+      executorVisits,
+      recomputedNodes,
+      resultSignature: geometryChecksum(cache.boxes),
+    },
+    null,
+    2,
+  ),
+);

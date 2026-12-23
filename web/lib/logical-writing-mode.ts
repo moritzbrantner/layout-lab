@@ -55,8 +55,8 @@ export function resolveLogicalSize({
   const safeInlineSize = finiteNonNegative(inlineSize);
   const safeBlockSize = finiteNonNegative(blockSize);
   return writingMode === "horizontal-tb"
-    ? {width: safeInlineSize, height: safeBlockSize}
-    : {width: safeBlockSize, height: safeInlineSize};
+    ? { width: safeInlineSize, height: safeBlockSize }
+    : { width: safeBlockSize, height: safeInlineSize };
 }
 
 export function resolveLogicalPosition({
@@ -82,8 +82,8 @@ export function resolveLogicalPosition({
     width: finiteNonNegative(containerWidth),
     height: finiteNonNegative(containerHeight),
   };
-  const size = resolveLogicalSize({inlineSize, blockSize, writingMode});
-  const axes = resolveLogicalAxes({writingMode, direction});
+  const size = resolveLogicalSize({ inlineSize, blockSize, writingMode });
+  const axes = resolveLogicalAxes({ writingMode, direction });
   const safeInlineStart = finiteNonNegative(inlineStart);
   const safeBlockStart = finiteNonNegative(blockStart);
   let left = 0;

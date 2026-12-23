@@ -24,7 +24,7 @@ export type AlgorithmComparisonDefinition = {
 
 export type AlgorithmComparisonGeometryRow = {
   id: string;
-  values: readonly ({x: number; y: number; width: number; height: number} | null)[];
+  values: readonly ({ x: number; y: number; width: number; height: number } | null)[];
 };
 
 export type AlgorithmComparisonResult = {
@@ -41,7 +41,8 @@ export const algorithmComparisonDefinitions: readonly AlgorithmComparisonDefinit
   {
     id: "line-breaking",
     title: "Line breaking",
-    summary: "Greedy wrapping and global Knuth–Plass optimization consume the same pre-measured word boxes and glue limits.",
+    summary:
+      "Greedy wrapping and global Knuth–Plass optimization consume the same pre-measured word boxes and glue limits.",
     algorithmIds: ["line-greedy", "line-knuth-plass"],
     primaryMeasure: {
       label: "paragraph height",
@@ -53,7 +54,8 @@ export const algorithmComparisonDefinitions: readonly AlgorithmComparisonDefinit
   {
     id: "packing",
     title: "Packing",
-    summary: "Shortest-column masonry and deterministic first-fit consume the same ordered column-aligned rectangle fixture.",
+    summary:
+      "Shortest-column masonry and deterministic first-fit consume the same ordered column-aligned rectangle fixture.",
     algorithmIds: ["packing-shortest-column", "packing-first-fit"],
     primaryMeasure: {
       label: "packed height",
@@ -74,15 +76,24 @@ function stableInputSignature(execution: AlgorithmRegistryExecution) {
   return JSON.stringify(execution.input);
 }
 
-function primaryValue(execution: AlgorithmRegistryExecution, definition: AlgorithmComparisonDefinition) {
-  const geometry = execution.geometry.find((box) => box.id === definition.primaryMeasure.geometryId);
+function primaryValue(
+  execution: AlgorithmRegistryExecution,
+  definition: AlgorithmComparisonDefinition,
+) {
+  const geometry = execution.geometry.find(
+    (box) => box.id === definition.primaryMeasure.geometryId,
+  );
   if (!geometry) {
-    throw new Error(`${execution.algorithmId}: missing comparison geometry ${definition.primaryMeasure.geometryId}`);
+    throw new Error(
+      `${execution.algorithmId}: missing comparison geometry ${definition.primaryMeasure.geometryId}`,
+    );
   }
   return geometry[definition.primaryMeasure.field];
 }
 
-function geometryRows(executions: readonly AlgorithmRegistryExecution[]): AlgorithmComparisonGeometryRow[] {
+function geometryRows(
+  executions: readonly AlgorithmRegistryExecution[],
+): AlgorithmComparisonGeometryRow[] {
   const ids: string[] = [];
   const seen = new Set<string>();
   executions.forEach((execution) => {
@@ -98,7 +109,7 @@ function geometryRows(executions: readonly AlgorithmRegistryExecution[]): Algori
     values: executions.map((execution) => {
       const geometry = execution.geometry.find((box) => box.id === id);
       return geometry
-        ? {x: geometry.x, y: geometry.y, width: geometry.width, height: geometry.height}
+        ? { x: geometry.x, y: geometry.y, width: geometry.width, height: geometry.height }
         : null;
     }),
   }));

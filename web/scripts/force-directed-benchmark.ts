@@ -1,18 +1,18 @@
-import {layoutForceDirected, type ForceDirectedInput} from "../lib/force-directed";
+import { layoutForceDirected, type ForceDirectedInput } from "../lib/force-directed";
 
 const NODE_COUNT = 96;
 const ITERATIONS = 120;
 const RUNS = 8;
 
 function buildInput(): ForceDirectedInput {
-  const nodes = Array.from({length: NODE_COUNT}, (_, index) => ({id: `node-${index}`}));
+  const nodes = Array.from({ length: NODE_COUNT }, (_, index) => ({ id: `node-${index}` }));
   const edges = [
-    ...Array.from({length: NODE_COUNT}, (_, index) => ({
+    ...Array.from({ length: NODE_COUNT }, (_, index) => ({
       id: `ring-${index}`,
       from: `node-${index}`,
       to: `node-${(index + 1) % NODE_COUNT}`,
     })),
-    ...Array.from({length: NODE_COUNT}, (_, index) => ({
+    ...Array.from({ length: NODE_COUNT }, (_, index) => ({
       id: `chord-${index}`,
       from: `node-${index}`,
       to: `node-${(index + 7) % NODE_COUNT}`,
@@ -55,21 +55,28 @@ for (let run = 0; run < RUNS; run += 1) {
   const result = layoutForceDirected(input);
   const current = signature(result);
   expectedSignature ??= current;
-  if (current !== expectedSignature) throw new Error("force-directed benchmark became nondeterministic");
+  if (current !== expectedSignature)
+    throw new Error("force-directed benchmark became nondeterministic");
   repulsionPairs = result.repulsionPairs;
   attractionEvaluations = result.attractionEvaluations;
 }
 
 const elapsedMs = performance.now() - started;
-console.log(JSON.stringify({
-  workload: "force-directed-medium-graph",
-  nodes: input.nodes.length,
-  edges: input.edges.length,
-  iterations: input.iterations,
-  runs: RUNS,
-  repulsionPairs,
-  attractionEvaluations,
-  resultSignature: expectedSignature,
-  elapsedMs: Number(elapsedMs.toFixed(2)),
-  layoutsPerSecond: Number((RUNS / (elapsedMs / 1_000)).toFixed(2)),
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      workload: "force-directed-medium-graph",
+      nodes: input.nodes.length,
+      edges: input.edges.length,
+      iterations: input.iterations,
+      runs: RUNS,
+      repulsionPairs,
+      attractionEvaluations,
+      resultSignature: expectedSignature,
+      elapsedMs: Number(elapsedMs.toFixed(2)),
+      layoutsPerSecond: Number((RUNS / (elapsedMs / 1_000)).toFixed(2)),
+    },
+    null,
+    2,
+  ),
+);

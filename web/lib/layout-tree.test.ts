@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   adaptFlexTree,
   adaptGridTree,
@@ -16,10 +16,10 @@ describe("typed layout tree", () => {
 
     expect(validateLayoutTree(tree)).toEqual([]);
     expect(flattenLayoutTree(tree)).toEqual([
-      {id: "root", label: "Flex container", depth: 0, display: "flex", childCount: 3},
-      {id: "item-a", label: "A", depth: 1, display: "block", childCount: 0},
-      {id: "item-b", label: "B", depth: 1, display: "block", childCount: 0},
-      {id: "item-c", label: "C", depth: 1, display: "block", childCount: 0},
+      { id: "root", label: "Flex container", depth: 0, display: "flex", childCount: 3 },
+      { id: "item-a", label: "A", depth: 1, display: "block", childCount: 0 },
+      { id: "item-b", label: "B", depth: 1, display: "block", childCount: 0 },
+      { id: "item-c", label: "C", depth: 1, display: "block", childCount: 0 },
     ]);
   });
 
@@ -27,7 +27,7 @@ describe("typed layout tree", () => {
     const tree = buildFlexLayoutTree();
     const next = updateLayoutNode(tree, "item-b", (node) => ({
       ...node,
-      style: {...node.style, height: 96},
+      style: { ...node.style, height: 96 },
     }));
 
     expect(next).not.toBe(tree);
@@ -42,9 +42,9 @@ describe("typed layout tree", () => {
       innerSize: 520,
       gapSize: 16,
       items: [
-        {label: "A", basis: 120, grow: 1, shrink: 1, minSize: 80, maxSize: 220},
-        {label: "B", basis: 132, grow: 8, shrink: 1, minSize: 96, maxSize: 184},
-        {label: "C", basis: 112, grow: 2, shrink: 1, minSize: 72, maxSize: 240},
+        { label: "A", basis: 120, grow: 1, shrink: 1, minSize: 80, maxSize: 220 },
+        { label: "B", basis: 132, grow: 8, shrink: 1, minSize: 96, maxSize: 184 },
+        { label: "C", basis: 112, grow: 2, shrink: 1, minSize: 72, maxSize: 240 },
       ],
     });
   });
@@ -54,13 +54,11 @@ describe("typed layout tree", () => {
       innerSize: 560,
       gapSize: 16,
       tracks: [
-        {label: "A", minSize: 96, fr: 1},
-        {label: "B", minSize: 164, fr: 1},
-        {label: "C", minSize: 88, fr: 2},
+        { label: "A", minSize: 96, fr: 1 },
+        { label: "B", minSize: 164, fr: 1 },
+        { label: "C", minSize: 88, fr: 2 },
       ],
-      contributions: [
-        {label: "span A+B", start: 0, span: 2, minSize: 300},
-      ],
+      contributions: [{ label: "span A+B", start: 0, span: 2, minSize: 300 }],
     });
   });
 
@@ -70,7 +68,7 @@ describe("typed layout tree", () => {
       ...tree,
       style: {
         ...tree.style,
-        flexContainer: {gap: 16, direction: "column"},
+        flexContainer: { gap: 16, direction: "column" },
       },
     };
 
@@ -81,9 +79,9 @@ describe("typed layout tree", () => {
     const invalid: LayoutNode = {
       id: "root",
       label: "Root",
-      style: {display: "block", minWidth: 100, maxWidth: 50},
+      style: { display: "block", minWidth: 100, maxWidth: 50 },
       children: [
-        {id: "root", label: "Duplicate", style: {display: "block", width: -1}, children: []},
+        { id: "root", label: "Duplicate", style: { display: "block", width: -1 }, children: [] },
       ],
     };
 

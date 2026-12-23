@@ -1,36 +1,39 @@
 "use client";
 
-import {type CSSProperties, useEffect, useRef, useState} from "react";
 import {
-  measureBrowserLayout,
-  type GeometryComparison,
-} from "@/lib/browser-layout-adapter";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@moritzbrantner/ui/components/stable/table";
+import { Panel } from "./lab";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { measureBrowserLayout, type GeometryComparison } from "@/lib/browser-layout-adapter";
 import {
   compareLayoutDifferentialFixture,
   getLayoutDifferentialFixture,
   type BrowserFixtureNode,
   type LayoutDifferentialFixture,
 } from "@/lib/layout-differential-corpus";
-import type {AlgorithmScenario} from "@/lib/algorithm-pipeline";
+import type { AlgorithmScenario } from "@/lib/algorithm-pipeline";
 
 function formatNumber(value: number) {
-  if (!Number.isFinite(value)) return "—";
+  if (!Number.isFinite(value)) return "none";
   return `${Math.round(value * 10_000) / 10_000}`;
 }
 
-function summarizeGeometry(box: {x: number; y: number; width: number; height: number}) {
-  return `x ${formatNumber(box.x)} · y ${formatNumber(box.y)} · ${formatNumber(box.width)}×${formatNumber(box.height)}`;
+function summarizeGeometry(box: { x: number; y: number; width: number; height: number }) {
+  return `x ${formatNumber(box.x)}, y ${formatNumber(box.y)}, ${formatNumber(box.width)}×${formatNumber(box.height)}`;
 }
 
 function policySummary(fixture: LayoutDifferentialFixture) {
   const tolerance = fixture.policy.tolerance;
-  return `${fixture.policy.version} · x ${tolerance.x}px · y ${tolerance.y}px · width ${tolerance.width}px · height ${tolerance.height}px · ${fixture.policy.roundingDecimals} decimal normalization`;
+  return `${fixture.policy.version}, x ${tolerance.x}px, y ${tolerance.y}px, width ${tolerance.width}px, height ${tolerance.height}px, ${fixture.policy.roundingDecimals} decimal normalization`;
 }
 
-function useBrowserGeometryComparison(
-  fixture: LayoutDifferentialFixture,
-  refreshKey: string,
-) {
+function useBrowserGeometryComparison(fixture: LayoutDifferentialFixture, refreshKey: string) {
   const ref = useRef<HTMLDivElement>(null);
   const [comparisons, setComparisons] = useState<GeometryComparison[]>([]);
 
@@ -46,7 +49,9 @@ function useBrowserGeometryComparison(
     read();
     const observer = new ResizeObserver(read);
     observer.observe(root);
-    root.querySelectorAll<HTMLElement>("[data-layout-engine-node]").forEach((element) => observer.observe(element));
+    root
+      .querySelectorAll<HTMLElement>("[data-layout-engine-node]")
+      .forEach((element) => observer.observe(element));
     window.addEventListener("resize", read);
 
     return () => {
@@ -92,57 +97,60 @@ function BrowserFixtureComparison({
   const matches = measured && comparisons.every((comparison) => comparison.matches);
 
   return (
-    <article className="browser-engine-fixture" data-differential-fixture={fixture.id}>
-      <header>
-        <div>
-          <strong>{fixture.title}</strong>
-          <p>{fixture.summary}</p>
-          <p><code>{policySummary(fixture)}</code></p>
-        </div>
-        <span data-browser-comparison-status={measured ? (matches ? "match" : "mismatch") : "pending"}>
-          {measured
-            ? matches
-              ? `browser matches ${fixture.policy.version}`
-              : `browser differs from ${fixture.policy.version}`
-            : "browser measurement pending"}
-        </span>
-      </header>
+    <article className="grid min-w-0 content-start gap-3" data-differential-fixture={fixture.id}>
+      <h3 className="text-sm font-medium">{fixture.title}</h3>
+      <p className="text-sm text-muted-foreground">{fixture.summary}</p>
+      <p
+        className="text-sm"
+        data-browser-comparison-status={measured ? (matches ? "match" : "mismatch") : "pending"}
+      >
+        {measured ? (matches ? "The browser agrees" : "The browser differs") : "Not measured yet"}{" "}
+        <code className="font-mono text-xs text-muted-foreground">{policySummary(fixture)}</code>
+      </p>
 
-      <div className="browser-engine-fixture-scroll">
-        <div className="browser-engine-fixture-frame">
+      <div className="overflow-x-auto rounded-md border border-border p-4">
+        <div className="w-max [&_[data-layout-engine-node]_[data-layout-engine-node]]:outline [&_[data-layout-engine-node]_[data-layout-engine-node]]:-outline-offset-1 [&_[data-layout-engine-node]_[data-layout-engine-node]]:outline-foreground/40">
           <BrowserFixtureTree node={fixture.browserTree} rootRef={ref} isRoot />
         </div>
       </div>
 
-      <div className="browser-engine-comparison-table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Box</th>
-              <th scope="col">Engine geometry</th>
-              <th scope="col">Browser geometry</th>
-              <th scope="col">Max Δ</th>
-            </tr>
-          </thead>
-          <tbody>
-            {measured ? comparisons.map((comparison) => (
-              <tr key={comparison.id} data-match={comparison.matches ? "true" : "false"}>
-                <th scope="row"><code>{comparison.id}</code></th>
-                <td>{comparison.engine ? summarizeGeometry(comparison.engine) : "missing"}</td>
-                <td>{comparison.browser ? summarizeGeometry(comparison.browser) : "missing"}</td>
-                <td>{formatNumber(comparison.maximumDelta)}px</td>
-              </tr>
-            )) : fixture.engineBoxes.map((box) => (
-              <tr key={box.id}>
-                <th scope="row"><code>{box.id}</code></th>
-                <td>{summarizeGeometry(box.rect)}</td>
-                <td>pending</td>
-                <td>—</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">Box</TableHead>
+            <TableHead scope="col">Engine geometry</TableHead>
+            <TableHead scope="col">Browser geometry</TableHead>
+            <TableHead scope="col">Largest difference</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {measured
+            ? comparisons.map((comparison) => (
+                <TableRow key={comparison.id} data-match={comparison.matches ? "true" : "false"}>
+                  <TableHead scope="row">
+                    <code>{comparison.id}</code>
+                  </TableHead>
+                  <TableCell>
+                    {comparison.engine ? summarizeGeometry(comparison.engine) : "missing"}
+                  </TableCell>
+                  <TableCell>
+                    {comparison.browser ? summarizeGeometry(comparison.browser) : "missing"}
+                  </TableCell>
+                  <TableCell>{formatNumber(comparison.maximumDelta)}px</TableCell>
+                </TableRow>
+              ))
+            : fixture.engineBoxes.map((box) => (
+                <TableRow key={box.id}>
+                  <TableHead scope="row">
+                    <code>{box.id}</code>
+                  </TableHead>
+                  <TableCell>{summarizeGeometry(box.rect)}</TableCell>
+                  <TableCell>pending</TableCell>
+                  <TableCell>pending</TableCell>
+                </TableRow>
+              ))}
+        </TableBody>
+      </Table>
     </article>
   );
 }
@@ -169,24 +177,18 @@ export function BrowserEngineComparison({
   );
 
   return (
-    <section className="browser-engine-comparison" aria-labelledby="browser-engine-comparison-title">
-      <div className="algorithm-section-heading">
-        <div>
-          <div className="eyebrow">H9 differential corpus</div>
-          <h3 id="browser-engine-comparison-title">Engine ↔ browser geometry</h3>
-        </div>
-        <p>
-          The H5 engine and browser fixtures now come from one reusable differential corpus. Every case carries a versioned per-field tolerance and fixed numeric normalization rule so later browser-matrix CI can replay the same evidence.
-        </p>
-      </div>
-
-      <div className="browser-engine-fixtures">
+    <Panel
+      id="browser-engine-comparison-title"
+      title="Engine and browser"
+      description="The same tree laid out by the engine and by this browser."
+    >
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-2">
         <BrowserFixtureComparison fixture={block} refreshKey="block-baseline" />
         <BrowserFixtureComparison
           fixture={selected}
           refreshKey={`${selected.id}:${innerSize}:${gapSize}:${selected.policy.version}`}
         />
       </div>
-    </section>
+    </Panel>
   );
 }

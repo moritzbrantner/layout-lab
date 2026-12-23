@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {readFileSync} from "node:fs";
-import {join} from "node:path";
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 describe("flow formatting inline authority", () => {
   test("does not introduce a deterministic inline-layout solver", () => {

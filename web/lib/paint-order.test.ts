@@ -1,5 +1,5 @@
-import {describe, expect, test} from "bun:test";
-import {createPaintOrderFixture, resolvePaintOrder, topToBottomPaintIds} from "./paint-order";
+import { describe, expect, test } from "bun:test";
+import { createPaintOrderFixture, resolvePaintOrder, topToBottomPaintIds } from "./paint-order";
 
 describe("scoped paint-order model", () => {
   test("orders the supported paint phases from back to front", () => {
@@ -16,7 +16,11 @@ describe("scoped paint-order model", () => {
   });
 
   test("sorts negative and positive positioned contexts by z-index within their phase", () => {
-    expect(resolvePaintOrder(createPaintOrderFixture({negativeA: -1, negativeB: -4, positiveA: 5, positiveB: 2})).map((item) => item.id)).toEqual([
+    expect(
+      resolvePaintOrder(
+        createPaintOrderFixture({ negativeA: -1, negativeB: -4, positiveA: 5, positiveB: 2 }),
+      ).map((item) => item.id),
+    ).toEqual([
       "root",
       "negative-b",
       "negative-a",
@@ -29,7 +33,11 @@ describe("scoped paint-order model", () => {
   });
 
   test("preserves DOM order as the tie-breaker inside a paint phase", () => {
-    expect(resolvePaintOrder(createPaintOrderFixture({negativeA: -2, negativeB: -2, positiveA: 2, positiveB: 2})).map((item) => item.id)).toEqual([
+    expect(
+      resolvePaintOrder(
+        createPaintOrderFixture({ negativeA: -2, negativeB: -2, positiveA: 2, positiveB: 2 }),
+      ).map((item) => item.id),
+    ).toEqual([
       "root",
       "negative-a",
       "negative-b",

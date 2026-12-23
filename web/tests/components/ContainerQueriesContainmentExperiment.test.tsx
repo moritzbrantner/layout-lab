@@ -1,23 +1,22 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {ContainerQueriesContainmentExperiment} from "../../components/ContainerQueriesContainmentExperiment";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ContainerQueriesContainmentExperiment } from "../../components/ContainerQueriesContainmentExperiment";
+import { renderedText } from "../rendered-text";
 
 describe("ContainerQueriesContainmentExperiment", () => {
-  test("exposes query matching and intrinsic containment evidence", () => {
-    const markup = renderToStaticMarkup(<ContainerQueriesContainmentExperiment />);
+  const text = renderedText(<ContainerQueriesContainmentExperiment />);
+  const markup = renderToStaticMarkup(<ContainerQueriesContainmentExperiment />);
 
+  test("shows the query and the containment", () => {
     expect(markup).toContain('id="container-queries-containment"');
-    expect(markup).toContain("Named inline-size query container");
-    expect(markup).toContain("Intrinsic inline-size containment");
-    expect(markup).toContain("container-type: inline-size");
-    expect(markup).toContain("contain-intrinsic-inline-size");
+    expect(text).toContain("|Container query|min-width: 320px|");
+    expect(text).toContain("|Containment|contain: inline-size|");
+    expect(text).toContain("container-type: inline-size");
+    expect(text).toContain("contain-intrinsic-inline-size: 180px");
+    expect(text).toContain("|intrinsic fallback|180px|");
   });
 
-  test("states the browser-owned query and containment boundaries", () => {
-    const markup = renderToStaticMarkup(<ContainerQueriesContainmentExperiment />);
-
-    expect(markup).toContain("Container selection, query evaluation, style invalidation");
-    expect(markup).toContain("Full size/layout/style/paint containment");
-    expect(markup).toContain("remain browser-owned");
+  test("says which part the browser does", () => {
+    expect(text).toContain("Finding the container and applying the styles is done by the browser.");
   });
 });

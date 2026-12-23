@@ -130,7 +130,9 @@ function parseNumber(value: string, label: string, allowZero: boolean): number {
   const parsed = Number(value);
   const valid = Number.isFinite(parsed) && (allowZero ? parsed >= 0 : parsed > 0);
   if (!valid) {
-    throw new Error(`${label} must be ${allowZero ? "zero or a positive number" : "a positive number"}.`);
+    throw new Error(
+      `${label} must be ${allowZero ? "zero or a positive number" : "a positive number"}.`,
+    );
   }
   return parsed;
 }
@@ -157,10 +159,10 @@ function parseGapList(value: string): Grid3DGaps {
     .map((entry) => parseNumber(entry, "gap", true));
 
   if (values.length === 1) {
-    return {column: values[0], row: values[0], layer: values[0]};
+    return { column: values[0], row: values[0], layer: values[0] };
   }
   if (values.length === 3) {
-    return {column: values[0], row: values[1], layer: values[2]};
+    return { column: values[0], row: values[1], layer: values[2] };
   }
 
   throw new Error("gap accepts one value or three values: column row layer.");
@@ -169,12 +171,12 @@ function parseGapList(value: string): Grid3DGaps {
 function parsePlacement(value: string, property: string): Grid3DPlacement {
   const single = value.match(/^(\d+)$/);
   if (single) {
-    return {start: Number(single[1]), span: 1};
+    return { start: Number(single[1]), span: 1 };
   }
 
   const span = value.match(/^(\d+)\s*\/\s*span\s+(\d+)$/i);
   if (span) {
-    return {start: Number(span[1]), span: Number(span[2])};
+    return { start: Number(span[1]), span: Number(span[2]) };
   }
 
   const endLine = value.match(/^(\d+)\s*\/\s*(\d+)$/);
@@ -184,7 +186,7 @@ function parsePlacement(value: string, property: string): Grid3DPlacement {
     if (end <= start) {
       throw new Error(`${property} end line must be after its start line.`);
     }
-    return {start, span: end - start};
+    return { start, span: end - start };
   }
 
   throw new Error(`${property} must look like "2", "2 / 4", or "2 / span 2".`);
@@ -204,7 +206,7 @@ function parseScene(declarations: DeclarationMap): Omit<Grid3DDefinition, "items
     "grid-template-layers",
   );
 
-  let gaps: Grid3DGaps = {column: 0, row: 0, layer: 0};
+  let gaps: Grid3DGaps = { column: 0, row: 0, layer: 0 };
   const gap = declarations.get("gap");
   if (gap) {
     gaps = parseGapList(gap);
@@ -219,7 +221,7 @@ function parseScene(declarations: DeclarationMap): Omit<Grid3DDefinition, "items
     gaps.layer = parseNumber(requiredDeclaration(declarations, "layer-gap"), "layer-gap", true);
   }
 
-  return {columns, rows, layers, gaps};
+  return { columns, rows, layers, gaps };
 }
 
 function axisExtent(tracks: number[], gap: number): number {
@@ -233,7 +235,7 @@ function resolveAxis(
   axis: string,
   itemId: string,
 ): AxisResolution {
-  const {start, span} = placement;
+  const { start, span } = placement;
   if (!Number.isInteger(start) || start < 1 || !Number.isInteger(span) || span < 1) {
     throw new Error(`${itemId} has an invalid ${axis} placement.`);
   }
@@ -244,18 +246,21 @@ function resolveAxis(
     throw new Error(`${itemId} exceeds the ${axis} track bounds.`);
   }
 
-  const offset = tracks.slice(0, firstIndex).reduce((sum, track) => sum + track, 0) + gap * firstIndex;
-  const size = tracks.slice(firstIndex, endExclusive).reduce((sum, track) => sum + track, 0) + gap * (span - 1);
-  return {offset, size};
+  const offset =
+    tracks.slice(0, firstIndex).reduce((sum, track) => sum + track, 0) + gap * firstIndex;
+  const size =
+    tracks.slice(firstIndex, endExclusive).reduce((sum, track) => sum + track, 0) +
+    gap * (span - 1);
+  return { offset, size };
 }
 
 export function parseGrid3DSource(source: string): Grid3DDefinition {
   const normalized = source.replace(/\/\*[\s\S]*?\*\//g, "");
-  const blocks: Array<{selector: string; declarations: DeclarationMap}> = [];
+  const blocks: Array<{ selector: string; declarations: DeclarationMap }> = [];
   const blockPattern = /([.#]?[A-Za-z][\w-]*)\s*\{([^}]*)\}/g;
 
   for (const match of normalized.matchAll(blockPattern)) {
-    blocks.push({selector: match[1], declarations: parseDeclarations(match[2])});
+    blocks.push({ selector: match[1], declarations: parseDeclarations(match[2]) });
   }
 
   const sceneBlocks = blocks.filter((block) => block.selector === "scene");
@@ -273,27 +278,38 @@ export function parseGrid3DSource(source: string): Grid3DDefinition {
       }
       return {
         id,
-        column: parsePlacement(requiredDeclaration(block.declarations, "grid-column"), "grid-column"),
+        column: parsePlacement(
+          requiredDeclaration(block.declarations, "grid-column"),
+          "grid-column",
+        ),
         row: parsePlacement(requiredDeclaration(block.declarations, "grid-row"), "grid-row"),
         layer: parsePlacement(requiredDeclaration(block.declarations, "grid-layer"), "grid-layer"),
       };
     });
 
-  return {...scene, items};
+  return { ...scene, items };
 }
 
 export function resolveGrid3D(definition: Grid3DDefinition): ResolvedGrid3DScene {
-  const {columns, rows, layers, gaps, items} = definition;
+  const { columns, rows, layers, gaps, items } = definition;
   if (columns.length === 0 || rows.length === 0 || layers.length === 0) {
     throw new Error("Grid3D requires at least one column, row, and layer.");
   }
 
-  for (const [axis, tracks] of [["column", columns], ["row", rows], ["layer", layers]] as const) {
+  for (const [axis, tracks] of [
+    ["column", columns],
+    ["row", rows],
+    ["layer", layers],
+  ] as const) {
     for (const track of tracks) {
       parseNumber(String(track), `${axis} track`, false);
     }
   }
-  for (const [axis, gap] of [["column", gaps.column], ["row", gaps.row], ["layer", gaps.layer]] as const) {
+  for (const [axis, gap] of [
+    ["column", gaps.column],
+    ["row", gaps.row],
+    ["layer", gaps.layer],
+  ] as const) {
     parseNumber(String(gap), `${axis} gap`, true);
   }
 

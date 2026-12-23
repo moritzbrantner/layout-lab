@@ -15,14 +15,10 @@ import {
   resolveLayoutWidth,
   type LayoutBox,
 } from "./layout-geometry";
-import {adaptFlexTree, adaptGridTree, validateLayoutTree, type LayoutNode} from "./layout-tree";
+import { adaptFlexTree, adaptGridTree, validateLayoutTree, type LayoutNode } from "./layout-tree";
 
-export {
-  flattenLayoutBoxes,
-  resolveLayoutHeight,
-  resolveLayoutWidth,
-} from "./layout-geometry";
-export type {LayoutBox, LayoutRect} from "./layout-geometry";
+export { flattenLayoutBoxes, resolveLayoutHeight, resolveLayoutWidth } from "./layout-geometry";
+export type { LayoutBox, LayoutRect } from "./layout-geometry";
 
 export type MarginCollapseEvidence = {
   beforeId: string;
@@ -112,7 +108,7 @@ export function layoutBlockTree(root: LayoutNode): BlockLayoutResult {
     return {
       id: node.id,
       label: node.label,
-      rect: {x: originX, y: originY, width, height},
+      rect: { x: originX, y: originY, width, height },
       children,
     };
   };

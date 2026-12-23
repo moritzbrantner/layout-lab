@@ -33,15 +33,17 @@ export function resolveAutoRepeat({
   const safeGap = Math.max(0, gapSize);
   const safeMinimum = Math.max(1, minTrackSize);
   const safeItems = Math.max(0, Math.floor(itemCount));
-  const explicitTrackCount = Math.max(1, Math.floor((safeInnerSize + safeGap) / (safeMinimum + safeGap)));
+  const explicitTrackCount = Math.max(
+    1,
+    Math.floor((safeInnerSize + safeGap) / (safeMinimum + safeGap)),
+  );
   const occupiedTrackCount = Math.min(explicitTrackCount, safeItems);
   const sizingTrackCount = mode === "auto-fit" ? occupiedTrackCount : explicitTrackCount;
   const collapsedTrackCount = mode === "auto-fit" ? explicitTrackCount - occupiedTrackCount : 0;
   const emptyTrackCount = mode === "auto-fill" ? explicitTrackCount - occupiedTrackCount : 0;
   const totalGap = Math.max(0, sizingTrackCount - 1) * safeGap;
-  const distributedTrackSize = sizingTrackCount > 0
-    ? Math.max(0, safeInnerSize - totalGap) / sizingTrackCount
-    : 0;
+  const distributedTrackSize =
+    sizingTrackCount > 0 ? Math.max(0, safeInnerSize - totalGap) / sizingTrackCount : 0;
   const trackSize = sizingTrackCount > 0 ? Math.max(safeMinimum, distributedTrackSize) : 0;
   const usedSize = sizingTrackCount > 0 ? sizingTrackCount * trackSize + totalGap : 0;
 

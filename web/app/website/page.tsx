@@ -1,16 +1,16 @@
-import {EditorPageHeader} from "@/components/EditorNavigation";
-import {WebsiteRearranger} from "@/components/WebsiteRearranger";
+import type { Metadata } from "next";
+import { LabPage } from "@/components/lab";
+import { WebsiteRearranger } from "@/components/WebsiteRearranger";
 
-export default function WebsitePage() {
+export const metadata: Metadata = { title: "Website" };
+
+export default function Page() {
   return (
-    <div className="editor-page-shell website-page-shell">
-      <EditorPageHeader
-        current="website"
-        area="DOM"
-        title="Website rearranger"
-        summary="Import an inert snapshot of a website, block its own interaction, and drag visible DOM elements around without changing the source page."
-      />
+    <LabPage
+      title="Website"
+      description="Load a snapshot of a page, then drag its elements to new places. The original page does not change."
+    >
       <WebsiteRearranger />
-    </div>
+    </LabPage>
   );
 }

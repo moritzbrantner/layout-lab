@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   buildIncrementalRelayoutLessonTree,
   incrementalRelayoutBreakEven,
@@ -9,7 +9,7 @@ import {
 
 describe("incremental relayout teaching case study", () => {
   test("keeps clean parity for every state and pins the final geometry", () => {
-    const lesson = runIncrementalRelayoutLesson({archiveEntries: 0});
+    const lesson = runIncrementalRelayoutLesson({ archiveEntries: 0 });
 
     expect(lesson.steps.map((step) => step.id)).toEqual([
       "leaf-size",
@@ -33,7 +33,7 @@ describe("incremental relayout teaching case study", () => {
   });
 
   test("reuses earlier boxes for a leaf edit and everything for an identical repeat", () => {
-    const [leaf, repeat] = runIncrementalRelayoutLesson({archiveEntries: 4}).steps;
+    const [leaf, repeat] = runIncrementalRelayoutLesson({ archiveEntries: 4 }).steps;
 
     expect(leaf!.execution).toBe("incremental");
     expect(leaf!.recomputedNodeIds).toEqual(["page", "main", "card-b", "card-c", "footer"]);
@@ -46,14 +46,14 @@ describe("incremental relayout teaching case study", () => {
   });
 
   test("an ancestor constraint recomputes the whole column subtree", () => {
-    const ancestor = runIncrementalRelayoutLesson({archiveEntries: 0}).steps[2]!;
+    const ancestor = runIncrementalRelayoutLesson({ archiveEntries: 0 }).steps[2]!;
 
     expect(ancestor.recomputedNodeIds).toEqual(["main", "card-a", "card-b", "card-c"]);
     expect(ancestor.cleanGeometry.find((row) => row.id === "card-a")!.width).toBe(320);
   });
 
   test("sibling insertion takes the bounded clean fallback with a graph rebuild", () => {
-    const insertion = runIncrementalRelayoutLesson({archiveEntries: 8}).steps[3]!;
+    const insertion = runIncrementalRelayoutLesson({ archiveEntries: 8 }).steps[3]!;
 
     expect(insertion.execution).toBe("clean-fallback");
     expect(insertion.reusedNodeIds).toEqual([]);
@@ -63,12 +63,14 @@ describe("incremental relayout teaching case study", () => {
   });
 
   test("style-edit overhead stays constant while clean work grows with unrelated content", () => {
-    const small = runIncrementalRelayoutLesson({archiveEntries: 0});
-    const large = runIncrementalRelayoutLesson({archiveEntries: MAX_ARCHIVE_ENTRIES});
+    const small = runIncrementalRelayoutLesson({ archiveEntries: 0 });
+    const large = runIncrementalRelayoutLesson({ archiveEntries: MAX_ARCHIVE_ENTRIES });
 
     for (const index of [0, 1, 2]) {
       expect(large.steps[index]!.incremental).toEqual(small.steps[index]!.incremental);
-      expect(large.steps[index]!.clean.total - small.steps[index]!.clean.total).toBe(MAX_ARCHIVE_ENTRIES);
+      expect(large.steps[index]!.clean.total - small.steps[index]!.clean.total).toBe(
+        MAX_ARCHIVE_ENTRIES,
+      );
       expect(small.steps[index]!.verdict).toBe("gain-erased");
       expect(large.steps[index]!.verdict).toBe("reuse-pays");
     }
@@ -84,10 +86,11 @@ describe("incremental relayout teaching case study", () => {
     });
 
     for (let archiveEntries = 0; archiveEntries <= MAX_ARCHIVE_ENTRIES; archiveEntries += 1) {
-      const lesson = runIncrementalRelayoutLesson({archiveEntries});
+      const lesson = runIncrementalRelayoutLesson({ archiveEntries });
       for (const step of lesson.steps) {
         const threshold = breakEven[step.id];
-        const expected = threshold !== null && archiveEntries >= threshold ? "reuse-pays" : "gain-erased";
+        const expected =
+          threshold !== null && archiveEntries >= threshold ? "reuse-pays" : "gain-erased";
         expect(step.verdict).toBe(expected);
         expect(step.geometryMatchesClean).toBe(true);
       }
@@ -95,7 +98,9 @@ describe("incremental relayout teaching case study", () => {
   });
 
   test("is deterministic and rejects out-of-range inputs", () => {
-    expect(runIncrementalRelayoutLesson({archiveEntries: 12})).toEqual(runIncrementalRelayoutLesson({archiveEntries: 12}));
+    expect(runIncrementalRelayoutLesson({ archiveEntries: 12 })).toEqual(
+      runIncrementalRelayoutLesson({ archiveEntries: 12 }),
+    );
     expect(incrementalRelayoutLessonSteps).toHaveLength(4);
     expect(() => buildIncrementalRelayoutLessonTree(-1)).toThrow();
     expect(() => buildIncrementalRelayoutLessonTree(MAX_ARCHIVE_ENTRIES + 1)).toThrow();

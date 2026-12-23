@@ -1,221 +1,154 @@
 {
-  "schemaVersion": 1,
-  "suite": "layout-lab/algorithmic-work-v2",
-  "description": "Deterministic layout work contracts covering incremental orchestration, operation-level incremental scaling, layered graph layout, and paragraph line breaking. Shared-runner wall-clock timing is intentionally excluded from blocking smoke evidence.",
-  "scenarios": [
+  "schemaVersion": 2,
+  "suite": "layout-lab/counted-work-v3",
+  "description": "Exact work counts of incremental layout, flexbox, line breaking, layered graphs and packing. scripts/performance.ts counts them, checks every incremental result against a clean layout, and compares every count with .performance/results.json.",
+  "operations": [
     {
-      "id": "incremental-layout-orchestration",
-      "kind": "journey",
-      "description": "Replay 1,000 local style mutations plus two dependency-topology width transitions on a 409-node block tree while preserving clean-layout equivalence.",
-      "dimensions": {
-        "nodes": 409,
-        "mutations": 1002,
-        "local_mutations": 1000,
-        "topology_mutations": 2
-      },
-      "correctnessEvidence": [
-        "incremental geometry equals clean block layout",
-        "immutable structural-sharing mutation provenance is verified"
-      ],
+      "id": "page-edits",
+      "description": "A hundred seeded edits of a page made of sections with fifteen blocks each. 95 change a height, five let a block start or stop following the width of its parent. Once every section has its own height, once sections grow with their blocks.",
+      "publicContract": "recomputeIncrementalLayout, layoutBlockTree",
+      "dimensions": { "blocks": { "description": "sections and blocks on the page" } },
+      "scalePoints": [{ "blocks": 64 }, { "blocks": 256 }, { "blocks": 1024 }, { "blocks": 4096 }],
       "metrics": [
         {
-          "name": "boundaryNodeVisits",
-          "unit": "node-visits",
-          "direction": "lower",
+          "name": "contained-boxes-changed",
+          "unit": "boxes",
           "signal": "operation-count",
-          "blocking": true,
-          "budget": {"relativeRegressionPercent": 5}
+          "role": "useful",
+          "budget": { "max": 1600 },
+          "growth": [{ "dimension": "blocks", "bound": "constant" }],
+          "notes": "The answer when every section has its own height: at most the fifteen blocks of one section and the section."
         },
         {
-          "name": "provenanceComparisons",
+          "name": "contained-work",
+          "unit": "operations",
+          "signal": "operation-count",
+          "notes": "Checks, planning and boxes computed. It grows because every edit compares the list of sections."
+        },
+        {
+          "name": "flowing-boxes-changed",
+          "unit": "boxes",
+          "signal": "operation-count",
+          "role": "useful",
+          "notes": "The answer when sections grow: everything below the edit moves."
+        },
+        {
+          "name": "flowing-work",
+          "unit": "operations",
+          "signal": "operation-count",
+          "notes": "More than a clean layout, because half the page moves and the plan has to say so first."
+        },
+        {
+          "name": "clean-work",
+          "unit": "operations",
+          "signal": "operation-count",
+          "role": "comparison",
+          "notes": "Every box once per edit."
+        },
+        {
+          "name": "graph-rebuilds",
+          "unit": "rebuilds",
+          "signal": "operation-count",
+          "budget": { "max": 10 },
+          "growth": [{ "dimension": "blocks", "bound": "constant" }],
+          "notes": "Five edits on each of the two pages change what depends on what."
+        }
+      ]
+    },
+    {
+      "id": "flex-rows",
+      "description": "A hundred seeded rows with minimum and maximum widths.",
+      "publicContract": "resolveFlexLine",
+      "dimensions": { "items": { "description": "items in every row" } },
+      "scalePoints": [{ "items": 4 }, { "items": 8 }, { "items": 16 }, { "items": 32 }, { "items": 64 }],
+      "metrics": [
+        { "name": "items", "unit": "items", "signal": "operation-count", "role": "useful" },
+        {
+          "name": "items-computed",
+          "unit": "items",
+          "signal": "operation-count",
+          "notes": "Every pass computes the items that have not stopped at a limit."
+        },
+        { "name": "passes", "unit": "passes", "signal": "operation-count", "budget": { "max": 600 } },
+        { "name": "items-stopped", "unit": "items", "signal": "operation-count" }
+      ]
+    },
+    {
+      "id": "paragraph",
+      "description": "Seeded word widths broken into lines of 520 pixels, greedily and with Knuth and Plass.",
+      "publicContract": "breakLinesGreedy, breakLinesKnuthPlass",
+      "dimensions": { "words": { "description": "words in the paragraph" } },
+      "scalePoints": [{ "words": 50 }, { "words": 100 }, { "words": 200 }, { "words": 400 }],
+      "metrics": [
+        { "name": "greedy-lines", "unit": "lines", "signal": "operation-count", "role": "useful" },
+        { "name": "optimal-lines", "unit": "lines", "signal": "operation-count", "role": "useful" },
+        {
+          "name": "greedy-candidates",
+          "unit": "lines",
+          "signal": "operation-count",
+          "role": "comparison",
+          "notes": "One look per word."
+        },
+        {
+          "name": "optimal-candidates",
+          "unit": "lines",
+          "signal": "operation-count",
+          "notes": "Grows with the square of the words, because every start is tried with every later end."
+        },
+        { "name": "optimal-states", "unit": "states", "signal": "operation-count" }
+      ]
+    },
+    {
+      "id": "layered-graph",
+      "description": "Seeded graphs whose nodes point to two or three of the next ten, ordered in six sweeps down and up.",
+      "publicContract": "layoutSugiyama",
+      "dimensions": { "nodes": { "description": "nodes in the graph" } },
+      "scalePoints": [{ "nodes": 20 }, { "nodes": 40 }, { "nodes": 80 }, { "nodes": 160 }],
+      "metrics": [
+        {
+          "name": "crossings-before",
+          "unit": "crossings",
+          "signal": "operation-count",
+          "role": "comparison"
+        },
+        { "name": "crossings-after", "unit": "crossings", "signal": "operation-count", "role": "useful" },
+        { "name": "edges", "unit": "edges", "signal": "operation-count", "role": "useful" },
+        {
+          "name": "edge-pieces",
+          "unit": "edges",
+          "signal": "operation-count",
+          "notes": "An edge that skips layers is cut into one piece per layer."
+        },
+        {
+          "name": "comparisons",
           "unit": "comparisons",
-          "direction": "lower",
           "signal": "operation-count",
-          "blocking": true,
-          "budget": {"relativeRegressionPercent": 5}
-        },
-        {
-          "name": "invalidationPhaseVisits",
-          "unit": "phase-visits",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"relativeRegressionPercent": 5}
-        },
-        {
-          "name": "invalidationEdgeTraversals",
-          "unit": "edge-traversals",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"relativeRegressionPercent": 5}
-        },
-        {
-          "name": "graphRebuilds",
-          "unit": "rebuilds",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"max": 2}
-        },
-        {
-          "name": "executorVisits",
-          "unit": "node-visits",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"relativeRegressionPercent": 5}
-        },
-        {
-          "name": "recomputedNodes",
-          "unit": "nodes",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"relativeRegressionPercent": 5}
+          "notes": "Pairs of edges looked at to count crossings before and after every sweep."
         }
       ]
     },
     {
-      "id": "incremental-layout-scaling",
-      "kind": "scaling",
-      "description": "Measure local style, repeated identical, and dependency-topology mutations on block trees whose affected branch stays fixed while unrelated nodes grow from 33 to 1,545; local and no-op work must not depend on unrelated nodes, and full clean layout stays the linear reference.",
-      "dimensions": {
-        "smallest_total_nodes": 33,
-        "largest_total_nodes": 1545,
-        "affected_nodes": 6,
-        "affected_depth": 2,
-        "local_mutations": 8,
-        "topology_mutations": 4,
-        "topology_transitions": 2
-      },
-      "correctnessEvidence": [
-        "incremental geometry equals clean block layout after every step of every operation and population",
-        "local recomputation stays inside the fixed affected branch",
-        "each topology transition rebuilds the dependency graph exactly once",
-        "local and no-op work counters are identical across unrelated populations",
-        "a clean-layout fallback for local mutations fails the contract"
-      ],
+      "id": "box-packing",
+      "description": "Seeded boxes, one to three of six columns wide.",
+      "publicContract": "packShortestColumn, packFirstFit",
+      "dimensions": { "boxes": { "description": "boxes to place" } },
+      "scalePoints": [{ "boxes": 25 }, { "boxes": 50 }, { "boxes": 100 }, { "boxes": 200 }],
       "metrics": [
+        { "name": "shortest-height", "unit": "pixels", "signal": "operation-count", "role": "useful" },
+        { "name": "first-fit-height", "unit": "pixels", "signal": "operation-count", "role": "useful" },
         {
-          "name": "contractViolations",
-          "unit": "violations",
-          "direction": "lower",
+          "name": "shortest-candidates",
+          "unit": "places",
           "signal": "operation-count",
-          "blocking": true,
-          "budget": {"max": 0}
+          "budget": { "max": 1200 },
+          "notes": "At most the six columns per box."
         },
         {
-          "name": "localWorkGrowth",
-          "unit": "operations",
-          "direction": "lower",
+          "name": "first-fit-candidates",
+          "unit": "places",
           "signal": "operation-count",
-          "blocking": true,
-          "budget": {"max": 0}
-        },
-        {
-          "name": "localWork",
-          "unit": "operations",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"relativeRegressionPercent": 5}
-        },
-        {
-          "name": "localGraphRebuilds",
-          "unit": "rebuilds",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"max": 0}
-        },
-        {
-          "name": "noopWorkGrowth",
-          "unit": "operations",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"max": 0}
-        },
-        {
-          "name": "noopRecomputedNodes",
-          "unit": "nodes",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"max": 0}
-        },
-        {
-          "name": "noopExecutorVisits",
-          "unit": "node-visits",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"max": 0}
-        },
-        {
-          "name": "topologyGraphRebuilds",
-          "unit": "rebuilds",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"max": 2}
-        }
-      ]
-    },
-    {
-      "id": "sugiyama-layered-dag",
-      "kind": "scaling",
-      "description": "Lay out a deterministic 320-node, 600-edge layered DAG for 25 runs.",
-      "dimensions": {
-        "layers": 16,
-        "nodes_per_layer": 20,
-        "nodes": 320,
-        "edges": 600,
-        "sweeps": 6,
-        "runs": 25
-      },
-      "correctnessEvidence": [
-        "identical ranks, layer orders, crossings, and comparison counts across runs"
-      ],
-      "metrics": [
-        {
-          "name": "crossingComparisonsPerRun",
-          "unit": "comparisons",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"relativeRegressionPercent": 5}
-        }
-      ]
-    },
-    {
-      "id": "knuth-plass-box-glue",
-      "kind": "scaling",
-      "description": "Break 168 deterministic words for 20 runs while tracking dynamic-programming work.",
-      "dimensions": {
-        "words": 168,
-        "runs": 20
-      },
-      "correctnessEvidence": [
-        "identical line breaks, demerits, candidate evaluations, and dynamic states across runs"
-      ],
-      "metrics": [
-        {
-          "name": "candidateEvaluationsPerRun",
-          "unit": "evaluations",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"relativeRegressionPercent": 5}
-        },
-        {
-          "name": "dynamicStatesPerRun",
-          "unit": "states",
-          "direction": "lower",
-          "signal": "operation-count",
-          "blocking": true,
-          "budget": {"relativeRegressionPercent": 5}
+          "role": "comparison",
+          "notes": "Looks for a hole from the top for every box."
         }
       ]
     }

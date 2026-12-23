@@ -11,6 +11,16 @@
         "@types/react-dom"
       ],
       "groupName": "react"
+    },
+    {
+      "description": "ui is pinned to its dist branch; digest updates would move it to a source commit.",
+      "matchPackageNames": [
+        "@moritzbrantner/ui"
+      ],
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "enabled": false
     }
   ],
   "platformAutomerge": true

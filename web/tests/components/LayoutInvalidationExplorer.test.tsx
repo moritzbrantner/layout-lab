@@ -1,41 +1,29 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {LayoutInvalidationExplorer} from "../../components/LayoutInvalidationExplorer";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LayoutInvalidationExplorer } from "../../components/LayoutInvalidationExplorer";
+import { renderedText } from "../rendered-text";
 
 describe("LayoutInvalidationExplorer", () => {
-  test("renders block invalidation, reuse, and actual traversal evidence", () => {
-    const markup = renderToStaticMarkup(<LayoutInvalidationExplorer />);
+  const text = renderedText(<LayoutInvalidationExplorer />);
+  const markup = renderToStaticMarkup(<LayoutInvalidationExplorer />);
 
-    expect(markup).toContain("Invalidation, reuse, and partial execution");
-    expect(markup).toContain('<option value="block" selected="">Block flow</option>');
-    expect(markup).toContain("Content height changes");
-    expect(markup).toContain("content.height");
-    expect(markup).toContain("content:block-size");
-    expect(markup).toContain("3</strong><span>recomputed nodes");
-    expect(markup).toContain("1</strong><span>reused nodes");
-    expect(markup).toContain("4</strong><span>visited nodes");
-    expect(markup).toContain("0</strong><span>solver passes");
-    expect(markup).toContain("boundary visits / provenance comparisons");
-    expect(markup).toContain("dependency graph rebuilds");
-    expect(markup).toContain("Planning work:");
-    expect(markup).toContain("identical</strong><span>incremental vs clean geometry");
-    expect(markup).toContain("recomputed");
-    expect(markup).toContain("reused from cache");
-  });
-
-  test("keeps structural mutations explicit as a graph-rebuild boundary", () => {
-    const markup = renderToStaticMarkup(<LayoutInvalidationExplorer />);
-
-    expect(markup).toContain("Children reorder");
-    expect(markup).toContain("Structural insert/remove/reorder remains a fail-closed boundary");
-    expect(markup).toContain("dependency graph is rebuilt for the new tree shape");
-  });
-
-  test("offers block, Flex, and Grid mutation families on the same surface", () => {
-    const markup = renderToStaticMarkup(<LayoutInvalidationExplorer />);
-
+  test("offers block, flex and grid", () => {
     expect(markup).toContain('<option value="block" selected="">Block flow</option>');
     expect(markup).toContain('<option value="flex">Flex row</option>');
     expect(markup).toContain('<option value="grid">Grid row</option>');
+    expect(text).toContain("|Children reorder|");
+  });
+
+  test("shows what a new content height recomputes and reuses", () => {
+    expect(text).toContain("|content.height|");
+    expect(text).toContain("|phases changed directly|content:block-size|");
+    expect(text).toContain("|dirty phases|7 of 20|");
+    expect(text).toContain("|graph rebuild|not required|");
+    expect(text).toContain("|recomputed nodes|3|reused nodes|1|visited nodes|4|solver passes|0|");
+    expect(text).toContain(
+      "|boundary visits / provenance comparisons|12 / 8|dependency graph rebuilds|0|incremental vs clean geometry|identical|",
+    );
+    expect(text).toContain("|header|Header|reused from cache|x 0, y 0, 420×56|");
+    expect(text).toContain("|footer|Footer|recomputed|x 0, y 280, 280×44|");
   });
 });

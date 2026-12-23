@@ -1,53 +1,3 @@
-.visual-fixtures-page {
-  max-width: 920px;
-  margin: 0 auto;
-  padding: 56px 24px 80px;
-}
-
-.visual-fixtures-header {
-  max-width: 700px;
-  margin-bottom: 32px;
-}
-
-.visual-fixtures-header h1 {
-  margin: 8px 0 12px;
-}
-
-.visual-fixtures-header p,
-.visual-fixture header p {
-  color: var(--muted);
-  line-height: 1.6;
-}
-
-.visual-fixtures-list {
-  display: grid;
-  gap: 32px;
-}
-
-.visual-fixture {
-  display: grid;
-  grid-template-columns: minmax(220px, 1fr) 360px;
-  gap: 28px;
-  align-items: start;
-  padding-top: 28px;
-  border-top: 1px solid var(--line);
-}
-
-.visual-fixture header h2 {
-  margin: 0 0 8px;
-  font-size: 1rem;
-}
-
-.visual-fixture header p {
-  margin: 0 0 10px;
-  font-size: 0.82rem;
-}
-
-.visual-fixture header code {
-  color: var(--muted);
-  font-size: 0.72rem;
-}
-
 .visual-fixture-canvas {
   box-sizing: border-box;
   width: 360px;
@@ -154,14 +104,4 @@
   transform: translate(24px, 12px) scale(1.25);
   transform-origin: top left;
   background: #f2bd6f;
-}
-
-@media (max-width: 720px) {
-  .visual-fixture {
-    grid-template-columns: 1fr;
-  }
-
-  .visual-fixture-canvas {
-    max-width: none;
-  }
 }

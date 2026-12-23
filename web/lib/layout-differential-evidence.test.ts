@@ -1,11 +1,11 @@
-import {describe, expect, test} from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   BROWSER_CONFORMANCE_EVIDENCE_VERSION,
   corpusReplay,
   createBrowserConformanceEvidence,
   generatedReplay,
 } from "./layout-differential-evidence";
-import {getLayoutDifferentialFixture} from "./layout-differential-corpus";
+import { getLayoutDifferentialFixture } from "./layout-differential-corpus";
 import {
   createGeneratedLayoutCase,
   generateLayoutDifferentialCases,
@@ -17,19 +17,25 @@ import {
 describe("browser conformance evidence", () => {
   test("records a static corpus mismatch with enough replay information", () => {
     const fixture = getLayoutDifferentialFixture("block-baseline");
-    const browserGeometry = fixture.engineBoxes.map((box) => ({id: box.id, ...box.rect})).map((geometry) =>
-      geometry.id === "content" ? {...geometry, width: geometry.width + 0.75} : geometry,
-    );
+    const browserGeometry = fixture.engineBoxes
+      .map((box) => ({ id: box.id, ...box.rect }))
+      .map((geometry) =>
+        geometry.id === "content" ? { ...geometry, width: geometry.width + 0.75 } : geometry,
+      );
 
     const evidence = createBrowserConformanceEvidence({
       fixture,
       replay: corpusReplay(fixture),
-      browser: {engine: "webkit", version: "26.6-test"},
+      browser: { engine: "webkit", version: "26.6-test" },
       browserGeometry,
     });
 
     expect(evidence.schemaVersion).toBe(BROWSER_CONFORMANCE_EVIDENCE_VERSION);
-    expect(evidence.replay).toEqual({type: "corpus", fixtureId: "block-baseline", input: {width: 420}});
+    expect(evidence.replay).toEqual({
+      type: "corpus",
+      fixtureId: "block-baseline",
+      input: { width: 420 },
+    });
     expect(evidence.policy.version).toBe("layout-geometry-v1");
     expect(evidence.mismatches).toContainEqual({
       id: "content",
@@ -52,7 +58,7 @@ describe("browser conformance evidence", () => {
     });
     const fixture = materializeGeneratedLayoutFixture(minimized);
     const browserGeometry = replayGeneratedEngineGeometry(minimized).map((geometry) =>
-      geometry.id === "root" ? {...geometry, x: geometry.x + 1} : geometry,
+      geometry.id === "root" ? { ...geometry, x: geometry.x + 1 } : geometry,
     );
     const replay = generatedReplay(minimized, {
       originalReplayKey: original.replayKey,
@@ -62,13 +68,13 @@ describe("browser conformance evidence", () => {
     const first = createBrowserConformanceEvidence({
       fixture,
       replay,
-      browser: {engine: "chromium", version: "153.0-test"},
+      browser: { engine: "chromium", version: "153.0-test" },
       browserGeometry,
     });
     const second = createBrowserConformanceEvidence({
       fixture,
       replay,
-      browser: {engine: "chromium", version: "153.0-test"},
+      browser: { engine: "chromium", version: "153.0-test" },
       browserGeometry: [...browserGeometry].reverse(),
     });
 
@@ -87,12 +93,14 @@ describe("browser conformance evidence", () => {
 
   test("refuses to persist matching geometry as mismatch evidence", () => {
     const fixture = getLayoutDifferentialFixture("grid-engine");
-    const browserGeometry = fixture.engineBoxes.map((box) => ({id: box.id, ...box.rect}));
-    expect(() => createBrowserConformanceEvidence({
-      fixture,
-      replay: corpusReplay(fixture),
-      browser: {engine: "firefox", version: "155-test"},
-      browserGeometry,
-    })).toThrow("cannot create browser evidence without a mismatch");
+    const browserGeometry = fixture.engineBoxes.map((box) => ({ id: box.id, ...box.rect }));
+    expect(() =>
+      createBrowserConformanceEvidence({
+        fixture,
+        replay: corpusReplay(fixture),
+        browser: { engine: "firefox", version: "155-test" },
+        browserGeometry,
+      }),
+    ).toThrow("cannot create browser evidence without a mismatch");
   });
 });

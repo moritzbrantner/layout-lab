@@ -24,6 +24,14 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) before changing layout execution, invali
 - Prefer a bounded clean fallback over a clever incremental path whose equivalence or cost cannot be established.
 - Cross-revision benchmark scripts may keep tiny input-construction compatibility helpers when the current script is copied into older worktrees. Do not copy layout semantics into those shims.
 
+- `scripts/performance.ts check` compares the counts of `web/lib/workloads.ts` exactly with `.performance/results.json`. Never update them only to get a green check. Explain the change in the pull request.
+
+## Site
+
+- Use `ShowcaseShell`, components and tokens of `@moritzbrantner/ui`. Shared parts of the experiments are in `web/components/lab.tsx`. `web/app/stages.css` is only for CSS that an experiment demonstrates or measures.
+- A new page or experiment also belongs in `web/tests/journeys/model.ts`. Write the expected text there by hand.
+- `web/tests/browser` holds the Playwright tests. They end in `.pw.ts` because `bun test` runs every `*.spec.ts`.
+
 ## Portability
 
 - A Rust/WASM core must implement `contracts/layout-v1.schema.json` and run the same `contracts/fixtures` before it can become authoritative.

@@ -1,4 +1,9 @@
-import {resolveFlexLine, resolveMinMaxFractionTracks, type FlexLineResolution, type MinMaxGridResolution} from "./layout-analysis";
+import {
+  resolveFlexLine,
+  resolveMinMaxFractionTracks,
+  type FlexLineResolution,
+  type MinMaxGridResolution,
+} from "./layout-analysis";
 import {
   flattenLayoutBoxes,
   layoutBlockTree,
@@ -112,7 +117,11 @@ function sameTreeShape(
   if (left === right) return true;
   if (seen.has(right)) return false;
   seen.add(right);
-  if (left.id !== right.id || left.style.display !== right.style.display || left.children.length !== right.children.length) {
+  if (
+    left.id !== right.id ||
+    left.style.display !== right.style.display ||
+    left.children.length !== right.children.length
+  ) {
     return false;
   }
   for (let index = 0; index < left.children.length; index += 1) {
@@ -121,7 +130,11 @@ function sameTreeShape(
   return true;
 }
 
-function validateChangedLayoutNodes(previous: LayoutNode, next: LayoutNode, work: IncrementalBoundaryWork) {
+function validateChangedLayoutNodes(
+  previous: LayoutNode,
+  next: LayoutNode,
+  work: IncrementalBoundaryWork,
+) {
   const errors: string[] = [];
   const visit = (left: LayoutNode, right: LayoutNode) => {
     work.nodeVisits += 1;
@@ -158,11 +171,10 @@ function nextRetainedCache(
   previous: IncrementalLayoutCache,
   fields: Omit<IncrementalLayoutCache, "boxes">,
 ): IncrementalLayoutCache {
-  const cache = {...fields} as IncrementalLayoutCache;
+  const cache = { ...fields } as IncrementalLayoutCache;
   // An unchanged root shares the previous flat view (eager or lazy) without reading it.
-  const shared = fields.root === previous.root
-    ? Object.getOwnPropertyDescriptor(previous, "boxes")
-    : undefined;
+  const shared =
+    fields.root === previous.root ? Object.getOwnPropertyDescriptor(previous, "boxes") : undefined;
   if (shared) {
     Object.defineProperty(cache, "boxes", shared);
     return cache;
@@ -220,11 +232,16 @@ function cachedBox(
   if (path === undefined) throw new Error(`${id}: missing cached layout-box path`);
   let box: LayoutBox | undefined = root;
   for (const index of path) box = box?.children[index];
-  if (!box || box.id !== id) throw new Error(`${id}: cached layout-box order drifted from the validated tree shape`);
+  if (!box || box.id !== id)
+    throw new Error(`${id}: cached layout-box order drifted from the validated tree shape`);
   return box;
 }
 
-function dirty(dirtyPhaseIds: ReadonlySet<string>, nodeId: string, phase: Parameters<typeof invalidationPhaseId>[1]) {
+function dirty(
+  dirtyPhaseIds: ReadonlySet<string>,
+  nodeId: string,
+  phase: Parameters<typeof invalidationPhaseId>[1],
+) {
   return dirtyPhaseIds.has(invalidationPhaseId(nodeId, phase));
 }
 
@@ -253,7 +270,8 @@ function nodeSets(
 ) {
   const order = (id: string) => {
     const position = nodeOrderById.get(id);
-    if (position === undefined) throw new Error(`${id}: dirty node is missing from the invalidation graph order`);
+    if (position === undefined)
+      throw new Error(`${id}: dirty node is missing from the invalidation graph order`);
     return position;
   };
   const recomputedNodeIds = [...recomputed].sort((left, right) => order(left) - order(right));
@@ -293,12 +311,9 @@ function semanticDiffPaths(
       const leftValue = leftRecord[key];
       const rightValue = rightRecord[key];
       if (leftValue === undefined && rightValue === undefined) return;
-      differences.push(...semanticDiffPaths(
-        leftValue,
-        rightValue,
-        work,
-        path ? `${path}.${key}` : key,
-      ));
+      differences.push(
+        ...semanticDiffPaths(leftValue, rightValue, work, path ? `${path}.${key}` : key),
+      );
     });
     return differences;
   }
@@ -314,10 +329,10 @@ type ChangedLayoutNode = {
 function assertDeclaredStyleMutation(
   previous: LayoutNode,
   next: LayoutNode,
-  mutation: Extract<LayoutMutation, {kind: "style"}>,
+  mutation: Extract<LayoutMutation, { kind: "style" }>,
   work: IncrementalBoundaryWork,
 ): ChangedLayoutNode | null {
-  const changes: Array<{nodeId: string; field: string}> = [];
+  const changes: Array<{ nodeId: string; field: string }> = [];
   let changedNode: ChangedLayoutNode | null = null;
 
   const visit = (left: LayoutNode, right: LayoutNode) => {
@@ -327,9 +342,9 @@ function assertDeclaredStyleMutation(
       throw new Error(`${right.id}: incremental layout does not support undeclared label changes`);
     }
     const styleChanges = semanticDiffPaths(left.style, right.style, work);
-    if (styleChanges.length > 0) changedNode = {previous: left, next: right};
+    if (styleChanges.length > 0) changedNode = { previous: left, next: right };
     styleChanges.forEach((field) => {
-      changes.push({nodeId: right.id, field});
+      changes.push({ nodeId: right.id, field });
     });
     for (let index = 0; index < left.children.length; index += 1) {
       visit(left.children[index]!, right.children[index]!);
@@ -338,7 +353,11 @@ function assertDeclaredStyleMutation(
   visit(previous, next);
 
   if (changes.length === 0) return null;
-  if (changes.length === 1 && changes[0]!.nodeId === mutation.nodeId && changes[0]!.field === mutation.field) {
+  if (
+    changes.length === 1 &&
+    changes[0]!.nodeId === mutation.nodeId &&
+    changes[0]!.field === mutation.field
+  ) {
     return changedNode;
   }
 
@@ -350,7 +369,7 @@ function assertDeclaredStyleMutation(
 
 function invalidationGraphNeedsRefresh(
   graph: LayoutInvalidationGraph,
-  mutation: Extract<LayoutMutation, {kind: "style"}>,
+  mutation: Extract<LayoutMutation, { kind: "style" }>,
   changedNode: ChangedLayoutNode | null,
 ) {
   if (!changedNode) return false;
@@ -359,25 +378,28 @@ function invalidationGraphNeedsRefresh(
 
   if (mutation.field === "width") {
     const parentId = graph.parentByNodeId[changedNode.next.id];
-    const parentDisplay = parentId === null || parentId === undefined
-      ? undefined
-      : graph.displayByNodeId[parentId];
-    return parentDisplay === "block"
-      && (previousStyle.width === undefined) !== (nextStyle.width === undefined);
+    const parentDisplay =
+      parentId === null || parentId === undefined ? undefined : graph.displayByNodeId[parentId];
+    return (
+      parentDisplay === "block" &&
+      (previousStyle.width === undefined) !== (nextStyle.width === undefined)
+    );
   }
   if (mutation.field === "height") {
     return (previousStyle.height === undefined) !== (nextStyle.height === undefined);
   }
   if (mutation.field === "gridItem.minContribution") {
-    return (previousStyle.gridItem?.minContribution === undefined)
-      !== (nextStyle.gridItem?.minContribution === undefined);
+    return (
+      (previousStyle.gridItem?.minContribution === undefined) !==
+      (nextStyle.gridItem?.minContribution === undefined)
+    );
   }
   return false;
 }
 
 function unchangedStylePlan(
   graph: LayoutInvalidationGraph,
-  mutation: Extract<LayoutMutation, {kind: "style"}>,
+  mutation: Extract<LayoutMutation, { kind: "style" }>,
 ): LayoutInvalidationPlan {
   assertValidLayoutMutation(graph, mutation);
   return {
@@ -385,7 +407,7 @@ function unchangedStylePlan(
     seedPhaseIds: [],
     dirtyPhaseIds: [],
     requiresGraphRebuild: false,
-    work: {phaseVisits: 0, edgeTraversals: 0},
+    work: { phaseVisits: 0, edgeTraversals: 0 },
   };
 }
 
@@ -395,7 +417,7 @@ export function createIncrementalLayoutCache(tree: LayoutNode): IncrementalLayou
 
   if (context === "block") {
     const result = layoutBlockTree(tree);
-    cache = {context, tree, root: result.root, boxes: result.boxes};
+    cache = { context, tree, root: result.root, boxes: result.boxes };
   } else if (context === "flex") {
     const result = layoutFlexTree(tree);
     cache = {
@@ -421,15 +443,21 @@ export function createIncrementalLayoutCache(tree: LayoutNode): IncrementalLayou
   return cache;
 }
 
-function assertIncrementalBoundary(cache: IncrementalLayoutCache, nextTree: LayoutNode, mutation: LayoutMutation) {
-  const work: IncrementalBoundaryWork = {nodeVisits: 0, provenanceComparisons: 0};
+function assertIncrementalBoundary(
+  cache: IncrementalLayoutCache,
+  nextTree: LayoutNode,
+  mutation: LayoutMutation,
+) {
+  const work: IncrementalBoundaryWork = { nodeVisits: 0, provenanceComparisons: 0 };
   const shapeMatches = sameTreeShape(cache.tree, nextTree, work);
   const errors = shapeMatches
     ? validateChangedLayoutNodes(cache.tree, nextTree, work)
     : validateLayoutTree(nextTree);
   if (errors.length > 0) throw new Error(errors.join("; "));
   if (mutation.kind === "children") {
-    throw new Error("structural mutations require rebuilding the invalidation graph before incremental execution");
+    throw new Error(
+      "structural mutations require rebuilding the invalidation graph before incremental execution",
+    );
   }
   if (contextForTree(nextTree) !== cache.context) {
     throw new Error("incremental layout cannot change the root formatting context");
@@ -438,7 +466,7 @@ function assertIncrementalBoundary(cache: IncrementalLayoutCache, nextTree: Layo
     throw new Error("incremental style execution requires an unchanged layout-tree shape");
   }
   const changedNode = assertDeclaredStyleMutation(cache.tree, nextTree, mutation, work);
-  return {work, changedNode};
+  return { work, changedNode };
 }
 
 function recomputeBlock(
@@ -450,7 +478,7 @@ function recomputeBlock(
   boxPathById: ReadonlyMap<string, readonly number[]>,
 ) {
   if (dirtyPhaseIds.size === 0) {
-    return {root: cache.root, solverPasses: 0, visitedNodes: 0, retainedEntryWrites: 0};
+    return { root: cache.root, solverPasses: 0, visitedNodes: 0, retainedEntryWrites: 0 };
   }
 
   const dirtySubtree = new Set(dirtyNodes);
@@ -486,13 +514,13 @@ function recomputeBlock(
 
     node.children.forEach((child, index) => {
       const before = child.style.marginBlockBefore ?? 0;
-      const gap = index === 0
-        ? before
-        : resolveBlockSiblingGap(previousAfter, before);
+      const gap = index === 0 ? before : resolveBlockSiblingGap(previousAfter, before);
       const childY = cursor + gap;
       const oldChild = cachedBox(cache.root, boxPathById, child.id);
       const childX = dirty(dirtyPhaseIds, child.id, "position") ? x : oldChild.rect.x;
-      const childOriginY = dirty(dirtyPhaseIds, child.id, "position") ? y + childY : oldChild.rect.y;
+      const childOriginY = dirty(dirtyPhaseIds, child.id, "position")
+        ? y + childY
+        : oldChild.rect.y;
       const childBox = visit(child, width, childX, childOriginY);
       children.push(childBox);
       cursor = childBox.rect.y - y + childBox.rect.height;
@@ -508,7 +536,7 @@ function recomputeBlock(
     return {
       id: node.id,
       label: node.label,
-      rect: {x, y, width, height},
+      rect: { x, y, width, height },
       children,
     };
   };
@@ -545,9 +573,7 @@ function recomputeFlex(
 
   const lineDirty = dirty(dirtyPhaseIds, nextTree.id, "flex-line");
   const input = lineDirty ? adaptFlexTree(nextTree) : undefined;
-  const resolution = lineDirty
-    ? resolveFlexLine(input!)
-    : cache.flexResolution;
+  const resolution = lineDirty ? resolveFlexLine(input!) : cache.flexResolution;
   if (!resolution) throw new Error("missing cached Flex resolution");
   const gap = lineDirty ? input!.gapSize : nextTree.style.flexContainer!.gap;
 
@@ -564,7 +590,12 @@ function recomputeFlex(
     const geometryDirty = dirty(dirtyPhaseIds, child.id, "geometry");
     if (geometryDirty) retainedEntryWrites += 1;
     const box = geometryDirty
-      ? {id: child.id, label: child.label, rect: {x, y: 0, width, height}, children: [] as const}
+      ? {
+          id: child.id,
+          label: child.label,
+          rect: { x, y: 0, width, height },
+          children: [] as const,
+        }
       : old;
     cursor += width + gap;
     return box;
@@ -580,7 +611,7 @@ function recomputeFlex(
   const root: LayoutBox = {
     id: nextTree.id,
     label: nextTree.label,
-    rect: {x: oldRoot.rect.x, y: oldRoot.rect.y, width: rootWidth, height: rootHeight},
+    rect: { x: oldRoot.rect.x, y: oldRoot.rect.y, width: rootWidth, height: rootHeight },
     children,
   };
 
@@ -600,7 +631,8 @@ function recomputeGrid(
   boxPathById: ReadonlyMap<string, readonly number[]>,
 ) {
   if (dirtyPhaseIds.size === 0) {
-    if (!cache.gridResolution || !cache.gridTrackStarts) throw new Error("missing cached Grid evidence");
+    if (!cache.gridResolution || !cache.gridTrackStarts)
+      throw new Error("missing cached Grid evidence");
     return {
       root: cache.root,
       resolution: cache.gridResolution,
@@ -613,21 +645,18 @@ function recomputeGrid(
 
   const tracksDirty = dirty(dirtyPhaseIds, nextTree.id, "grid-tracks");
   const input = tracksDirty ? adaptGridTree(nextTree) : undefined;
-  const resolution = tracksDirty
-    ? resolveMinMaxFractionTracks(input!)
-    : cache.gridResolution;
+  const resolution = tracksDirty ? resolveMinMaxFractionTracks(input!) : cache.gridResolution;
   if (!resolution) throw new Error("missing cached Grid resolution");
   const gap = tracksDirty ? input!.gapSize : nextTree.style.gridContainer!.gap;
-  const trackStarts = tracksDirty
-    ? resolveGridTrackStarts(resolution, gap)
-    : cache.gridTrackStarts;
+  const trackStarts = tracksDirty ? resolveGridTrackStarts(resolution, gap) : cache.gridTrackStarts;
   if (!trackStarts) throw new Error("missing cached Grid track starts");
 
   let retainedEntryWrites = 1;
   const children = nextTree.children.map((child): LayoutBox => {
     const old = cachedBox(cache.root, boxPathById, child.id);
     const item = child.style.gridItem;
-    if (!item) throw new Error(`${child.id}: Grid incremental execution requires explicit placement`);
+    if (!item)
+      throw new Error(`${child.id}: Grid incremental execution requires explicit placement`);
     const desired = resolveGridItemRect(child, resolution, trackStarts, gap);
     const width = dirty(dirtyPhaseIds, child.id, "inline-size") ? desired.width : old.rect.width;
     const x = dirty(dirtyPhaseIds, child.id, "position") ? desired.x : old.rect.x;
@@ -635,7 +664,7 @@ function recomputeGrid(
 
     if (!dirty(dirtyPhaseIds, child.id, "geometry")) return old;
     retainedEntryWrites += 1;
-    return {id: child.id, label: child.label, rect: {x, y: 0, width, height}, children: []};
+    return { id: child.id, label: child.label, rect: { x, y: 0, width, height }, children: [] };
   });
 
   const oldRoot = cachedBox(cache.root, boxPathById, nextTree.id);
@@ -648,7 +677,7 @@ function recomputeGrid(
   const root: LayoutBox = {
     id: nextTree.id,
     label: nextTree.label,
-    rect: {x: oldRoot.rect.x, y: oldRoot.rect.y, width: rootWidth, height: rootHeight},
+    rect: { x: oldRoot.rect.x, y: oldRoot.rect.y, width: rootWidth, height: rootHeight },
     children,
   };
 
@@ -672,11 +701,14 @@ export function recomputeIncrementalLayout(
   const graph = indexes.graph;
   // A declared style mutation whose snapshot carries no semantic change (for
   // example a repeated identical value) dirties nothing, so it skips planning.
-  const plan = mutation.kind === "style" && boundary.changedNode === null
-    ? unchangedStylePlan(graph, mutation)
-    : planLayoutInvalidation(graph, mutation);
+  const plan =
+    mutation.kind === "style" && boundary.changedNode === null
+      ? unchangedStylePlan(graph, mutation)
+      : planLayoutInvalidation(graph, mutation);
   if (plan.requiresGraphRebuild) {
-    throw new Error("structural mutations require rebuilding the invalidation graph before incremental execution");
+    throw new Error(
+      "structural mutations require rebuilding the invalidation graph before incremental execution",
+    );
   }
 
   const dirtyPhaseIds = new Set(plan.dirtyPhaseIds);
@@ -688,8 +720,15 @@ export function recomputeIncrementalLayout(
   let retainedEntryWrites: number;
 
   if (cache.context === "block") {
-    const partial = recomputeBlock(cache, nextTree, graph, dirtyPhaseIds, dirtyNodes, indexes.boxPathById);
-    nextCache = nextRetainedCache(cache, {context: "block", tree: nextTree, root: partial.root});
+    const partial = recomputeBlock(
+      cache,
+      nextTree,
+      graph,
+      dirtyPhaseIds,
+      dirtyNodes,
+      indexes.boxPathById,
+    );
+    nextCache = nextRetainedCache(cache, { context: "block", tree: nextTree, root: partial.root });
     solverPasses = partial.solverPasses;
     visitedNodes = partial.visitedNodes;
     retainedEntryWrites = partial.retainedEntryWrites;
@@ -718,18 +757,18 @@ export function recomputeIncrementalLayout(
     retainedEntryWrites = partial.retainedEntryWrites;
   }
 
-  const nextGraph = mutation.kind === "style"
-    && invalidationGraphNeedsRefresh(graph, mutation, boundary.changedNode)
-    ? buildLayoutInvalidationGraph(nextTree)
-    : graph;
+  const nextGraph =
+    mutation.kind === "style" &&
+    invalidationGraphNeedsRefresh(graph, mutation, boundary.changedNode)
+      ? buildLayoutInvalidationGraph(nextTree)
+      : graph;
   const graphRebuilds = nextGraph === graph ? 0 : 1;
   cacheIndexes.set(nextCache, {
     graph: nextGraph,
     nodeIds: indexes.nodeIds,
     nodeOrderById: indexes.nodeOrderById,
-    layoutNodeIdByPhaseId: nextGraph === graph
-      ? indexes.layoutNodeIdByPhaseId
-      : indexLayoutNodesByPhase(nextGraph),
+    layoutNodeIdByPhaseId:
+      nextGraph === graph ? indexes.layoutNodeIdByPhaseId : indexLayoutNodesByPhase(nextGraph),
     boxPathById: indexes.boxPathById,
   });
 
@@ -753,6 +792,6 @@ export function recomputeIncrementalLayout(
       reportingNodeVisits: sets.reportingNodeVisits,
     },
   };
-  Object.defineProperty(result, "reusedNodeIds", {enumerable: true, get: sets.reusedNodeIds});
+  Object.defineProperty(result, "reusedNodeIds", { enumerable: true, get: sets.reusedNodeIds });
   return result;
 }

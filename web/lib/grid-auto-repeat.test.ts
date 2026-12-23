@@ -1,5 +1,5 @@
-import {describe, expect, test} from "bun:test";
-import {resolveAutoRepeat} from "./grid-auto-repeat";
+import { describe, expect, test } from "bun:test";
+import { resolveAutoRepeat } from "./grid-auto-repeat";
 
 describe("resolveAutoRepeat", () => {
   test("auto-fill keeps empty explicit tracks participating in sizing", () => {

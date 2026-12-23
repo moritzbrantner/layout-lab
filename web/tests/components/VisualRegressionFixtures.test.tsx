@@ -1,7 +1,7 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {VisualRegressionFixtures} from "../../components/VisualRegressionFixtures";
-import {VISUAL_FIXTURE_SUITE, visualFixtures} from "../../lib/visual-fixtures";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { VisualRegressionFixtures } from "../../components/VisualRegressionFixtures";
+import { VISUAL_FIXTURE_SUITE, visualFixtures } from "../../lib/visual-fixtures";
 
 describe("VisualRegressionFixtures", () => {
   test("publishes a versioned deterministic fixture manifest", () => {
@@ -12,7 +12,9 @@ describe("VisualRegressionFixtures", () => {
       "positioned-transform",
     ]);
     expect(new Set(visualFixtures.map((fixture) => fixture.id)).size).toBe(visualFixtures.length);
-    expect(visualFixtures.every((fixture) => fixture.width === 360 && fixture.height === 180)).toBe(true);
+    expect(visualFixtures.every((fixture) => fixture.width === 360 && fixture.height === 180)).toBe(
+      true,
+    );
   });
 
   test("renders stable selectors and capture dimensions for every fixture", () => {
@@ -28,7 +30,9 @@ describe("VisualRegressionFixtures", () => {
 
   test("keeps fixture canvases free of text-dependent layout content", () => {
     const markup = renderToStaticMarkup(<VisualRegressionFixtures />);
-    const canvases = [...markup.matchAll(/<div class="visual-fixture-canvas[\s\S]*?<\/div><\/article>/g)];
+    const canvases = [
+      ...markup.matchAll(/<div class="visual-fixture-canvas[\s\S]*?<\/div><\/article>/g),
+    ];
 
     expect(canvases).toHaveLength(3);
     for (const match of canvases) {

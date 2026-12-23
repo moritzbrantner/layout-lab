@@ -35,7 +35,7 @@ export type ForceConvergenceSample = {
 };
 
 export type ForceDirectedResult = {
-  geometry: readonly {id: string; x: number; y: number; width: number; height: number}[];
+  geometry: readonly { id: string; x: number; y: number; width: number; height: number }[];
   initialPositions: readonly ForcePoint[];
   finalPositions: readonly ForcePoint[];
   samples: readonly ForceConvergenceSample[];
@@ -53,7 +53,7 @@ function round(value: number) {
 function makeRandom(seed: number) {
   let state = seed >>> 0;
   return () => {
-    state = (state + 0x6D2B79F5) >>> 0;
+    state = (state + 0x6d2b79f5) >>> 0;
     let value = state;
     value = Math.imul(value ^ (value >>> 15), value | 1);
     value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
@@ -69,12 +69,17 @@ function validateInput(input: ForceDirectedInput) {
     ["nodeSize", input.nodeSize],
     ["initialTemperature", input.initialTemperature],
   ] as const) {
-    if (!Number.isFinite(value) || value <= 0) throw new Error(`${name} must be finite and positive`);
+    if (!Number.isFinite(value) || value <= 0)
+      throw new Error(`${name} must be finite and positive`);
   }
   if (!Number.isInteger(input.iterations) || input.iterations < 1 || input.iterations > 2_000) {
     throw new Error("iterations must be an integer between 1 and 2000");
   }
-  if (!Number.isInteger(input.sampleEvery) || input.sampleEvery < 1 || input.sampleEvery > input.iterations) {
+  if (
+    !Number.isInteger(input.sampleEvery) ||
+    input.sampleEvery < 1 ||
+    input.sampleEvery > input.iterations
+  ) {
     throw new Error("sampleEvery must be an integer between 1 and iterations");
   }
   if (!Number.isInteger(input.seed) || input.seed < 0 || input.seed > 0xffff_ffff) {
@@ -97,7 +102,8 @@ function validateInput(input: ForceDirectedInput) {
     if (!edge.id.trim()) throw new Error("force-directed edge ids must be non-empty");
     if (edgeIds.has(edge.id)) throw new Error(`duplicate force-directed edge id: ${edge.id}`);
     edgeIds.add(edge.id);
-    if (!nodeIds.has(edge.from) || !nodeIds.has(edge.to)) throw new Error(`${edge.id}: edge endpoints must reference known nodes`);
+    if (!nodeIds.has(edge.from) || !nodeIds.has(edge.to))
+      throw new Error(`${edge.id}: edge endpoints must reference known nodes`);
     if (edge.from === edge.to) throw new Error(`${edge.id}: self edges are not supported`);
     const pair = [edge.from, edge.to].sort().join("--");
     if (pairs.has(pair)) throw new Error(`${edge.id}: parallel undirected edges are not supported`);
@@ -155,7 +161,7 @@ export function layoutForceDirected(input: ForceDirectedInput): ForceDirectedRes
 
   const area = usableWidth * usableHeight;
   const k = Math.sqrt(area / nodeCount);
-  const pairCount = nodeCount * (nodeCount - 1) / 2;
+  const pairCount = (nodeCount * (nodeCount - 1)) / 2;
   let repulsionPairs = 0;
   let attractionEvaluations = 0;
   const samples: ForceConvergenceSample[] = [];
@@ -178,8 +184,8 @@ export function layoutForceDirected(input: ForceDirectedInput): ForceDirectedRes
           length = 1e-6;
         }
         const force = (k * k) / length;
-        const fx = dx / length * force;
-        const fy = dy / length * force;
+        const fx = (dx / length) * force;
+        const fy = (dy / length) * force;
         displacementX[first] += fx;
         displacementY[first] += fy;
         displacementX[second] -= fx;
@@ -195,8 +201,8 @@ export function layoutForceDirected(input: ForceDirectedInput): ForceDirectedRes
       const dy = pointY[left]! - pointY[right]!;
       const length = Math.max(1e-9, Math.hypot(dx, dy));
       const force = (length * length) / k;
-      const fx = dx / length * force;
-      const fy = dy / length * force;
+      const fx = (dx / length) * force;
+      const fy = (dy / length) * force;
       displacementX[left] -= fx;
       displacementY[left] -= fy;
       displacementX[right] += fx;
@@ -215,8 +221,8 @@ export function layoutForceDirected(input: ForceDirectedInput): ForceDirectedRes
       const magnitude = Math.hypot(dx, dy);
       const move = Math.min(magnitude, temperature);
       if (magnitude > 1e-9 && move > 0) {
-        pointX[index] += dx / magnitude * move;
-        pointY[index] += dy / magnitude * move;
+        pointX[index] += (dx / magnitude) * move;
+        pointY[index] += (dy / magnitude) * move;
       }
       pointX[index] = Math.max(margin, Math.min(input.width - margin, pointX[index]!));
       pointY[index] = Math.max(margin, Math.min(input.height - margin, pointY[index]!));
@@ -249,12 +255,18 @@ export function layoutForceDirected(input: ForceDirectedInput): ForceDirectedRes
   }));
 
   if (repulsionPairs !== pairCount * input.iterations) {
-    throw new Error("force-directed repulsion work accounting drifted from the deterministic pair contract");
+    throw new Error(
+      "force-directed repulsion work accounting drifted from the deterministic pair contract",
+    );
   }
 
   return {
     geometry,
-    initialPositions: initialPositions.map((point) => ({id: point.id, x: round(point.x), y: round(point.y)})),
+    initialPositions: initialPositions.map((point) => ({
+      id: point.id,
+      x: round(point.x),
+      y: round(point.y),
+    })),
     finalPositions,
     samples,
     repulsionPairs,
@@ -274,21 +286,27 @@ export function buildForceDirectedFixture(seed = 20260912): ForceDirectedInput {
     initialTemperature: 54,
     sampleEvery: 20,
     nodes: [
-      {id: "A"}, {id: "B"}, {id: "C"}, {id: "D"},
-      {id: "E"}, {id: "F"}, {id: "G"}, {id: "H"},
+      { id: "A" },
+      { id: "B" },
+      { id: "C" },
+      { id: "D" },
+      { id: "E" },
+      { id: "F" },
+      { id: "G" },
+      { id: "H" },
     ],
     edges: [
-      {id: "a-b", from: "A", to: "B"},
-      {id: "b-c", from: "B", to: "C"},
-      {id: "c-d", from: "C", to: "D"},
-      {id: "d-a", from: "D", to: "A"},
-      {id: "a-c", from: "A", to: "C"},
-      {id: "e-f", from: "E", to: "F"},
-      {id: "f-g", from: "F", to: "G"},
-      {id: "g-h", from: "G", to: "H"},
-      {id: "h-e", from: "H", to: "E"},
-      {id: "e-g", from: "E", to: "G"},
-      {id: "d-e", from: "D", to: "E"},
+      { id: "a-b", from: "A", to: "B" },
+      { id: "b-c", from: "B", to: "C" },
+      { id: "c-d", from: "C", to: "D" },
+      { id: "d-a", from: "D", to: "A" },
+      { id: "a-c", from: "A", to: "C" },
+      { id: "e-f", from: "E", to: "F" },
+      { id: "f-g", from: "F", to: "G" },
+      { id: "g-h", from: "G", to: "H" },
+      { id: "h-e", from: "H", to: "E" },
+      { id: "e-g", from: "E", to: "G" },
+      { id: "d-e", from: "D", to: "E" },
     ],
   };
 }

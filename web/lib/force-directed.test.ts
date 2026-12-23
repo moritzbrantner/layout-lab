@@ -1,5 +1,5 @@
-import {describe, expect, test} from "bun:test";
-import {buildForceDirectedFixture, layoutForceDirected} from "./force-directed";
+import { describe, expect, test } from "bun:test";
+import { buildForceDirectedFixture, layoutForceDirected } from "./force-directed";
 
 describe("seeded force-directed graph layout", () => {
   test("replays identical geometry and convergence evidence for the same seed", () => {
@@ -24,16 +24,25 @@ describe("seeded force-directed graph layout", () => {
   test("records bounded cooling and convergence samples", () => {
     const result = layoutForceDirected(buildForceDirectedFixture());
 
-    expect(result.samples.map((sample) => sample.iteration)).toEqual([1, 20, 40, 60, 80, 100, 120, 140, 160]);
+    expect(result.samples.map((sample) => sample.iteration)).toEqual([
+      1, 20, 40, 60, 80, 100, 120, 140, 160,
+    ]);
     for (let index = 1; index < result.samples.length; index += 1) {
-      expect(result.samples[index]!.temperature).toBeLessThan(result.samples[index - 1]!.temperature);
+      expect(result.samples[index]!.temperature).toBeLessThan(
+        result.samples[index - 1]!.temperature,
+      );
     }
     result.samples.forEach((sample) => {
       expect(sample.maxDisplacement).toBeLessThanOrEqual(sample.temperature + 1e-4);
       expect(sample.totalDisplacement).toBeGreaterThanOrEqual(sample.maxDisplacement);
       expect(sample.meanEdgeLength).toBeGreaterThan(0);
     });
-    expect(result.samples.at(-1)).toMatchObject({iteration: 160, temperature: 0, maxDisplacement: 0, totalDisplacement: 0});
+    expect(result.samples.at(-1)).toMatchObject({
+      iteration: 160,
+      temperature: 0,
+      maxDisplacement: 0,
+      totalDisplacement: 0,
+    });
   });
 
   test("accounts for every pairwise repulsion and edge attraction evaluation", () => {
@@ -60,8 +69,10 @@ describe("seeded force-directed graph layout", () => {
 
   test("fails closed for invalid graph boundaries", () => {
     const input = buildForceDirectedFixture();
-    expect(() => layoutForceDirected({...input, seed: -1})).toThrow("uint32");
-    expect(() => layoutForceDirected({...input, edges: [{id: "bad", from: "A", to: "missing"}]})).toThrow("known nodes");
-    expect(() => layoutForceDirected({...input, sampleEvery: 0})).toThrow("sampleEvery");
+    expect(() => layoutForceDirected({ ...input, seed: -1 })).toThrow("uint32");
+    expect(() =>
+      layoutForceDirected({ ...input, edges: [{ id: "bad", from: "A", to: "missing" }] }),
+    ).toThrow("known nodes");
+    expect(() => layoutForceDirected({ ...input, sampleEvery: 0 })).toThrow("sampleEvery");
   });
 });

@@ -1,6 +1,6 @@
-import {describe, expect, test} from "bun:test";
-import {editorCollectionById} from "../lib/editor-pages";
-import {experiments} from "../lib/experiments";
+import { describe, expect, test } from "bun:test";
+import { editorCollectionById } from "../lib/editor-pages";
+import { experiments } from "../lib/experiments";
 
 describe("aspect and overflow route", () => {
   test("registers the roadmap slice as a first-class sizing experiment", () => {

@@ -1,0 +1,274 @@
+[
+  {
+    "id": "page-edits",
+    "samples": [
+      {
+        "dimensions": {
+          "blocks": 64
+        },
+        "metrics": {
+          "contained-boxes-changed": 789,
+          "contained-work": 12490,
+          "flowing-boxes-changed": 3007,
+          "flowing-work": 27963,
+          "clean-work": 6500,
+          "graph-rebuilds": 10
+        }
+      },
+      {
+        "dimensions": {
+          "blocks": 256
+        },
+        "metrics": {
+          "contained-boxes-changed": 789,
+          "contained-work": 17270,
+          "flowing-boxes-changed": 11839,
+          "flowing-work": 96196,
+          "clean-work": 25700,
+          "graph-rebuilds": 10
+        }
+      },
+      {
+        "dimensions": {
+          "blocks": 1024
+        },
+        "metrics": {
+          "contained-boxes-changed": 776,
+          "contained-work": 36230,
+          "flowing-boxes-changed": 47712,
+          "flowing-work": 373088,
+          "clean-work": 102500,
+          "graph-rebuilds": 10
+        }
+      },
+      {
+        "dimensions": {
+          "blocks": 4096
+        },
+        "metrics": {
+          "contained-boxes-changed": 776,
+          "contained-work": 112454,
+          "flowing-boxes-changed": 184928,
+          "flowing-work": 1435552,
+          "clean-work": 409700,
+          "graph-rebuilds": 10
+        }
+      }
+    ]
+  },
+  {
+    "id": "flex-rows",
+    "samples": [
+      {
+        "dimensions": {
+          "items": 4
+        },
+        "metrics": {
+          "items": 400,
+          "items-computed": 542,
+          "passes": 163,
+          "items-stopped": 110
+        }
+      },
+      {
+        "dimensions": {
+          "items": 8
+        },
+        "metrics": {
+          "items": 800,
+          "items-computed": 1280,
+          "passes": 194,
+          "items-stopped": 208
+        }
+      },
+      {
+        "dimensions": {
+          "items": 16
+        },
+        "metrics": {
+          "items": 1600,
+          "items-computed": 2988,
+          "passes": 221,
+          "items-stopped": 344
+        }
+      },
+      {
+        "dimensions": {
+          "items": 32
+        },
+        "metrics": {
+          "items": 3200,
+          "items-computed": 6604,
+          "passes": 254,
+          "items-stopped": 826
+        }
+      },
+      {
+        "dimensions": {
+          "items": 64
+        },
+        "metrics": {
+          "items": 6400,
+          "items-computed": 14123,
+          "passes": 280,
+          "items-stopped": 1609
+        }
+      }
+    ]
+  },
+  {
+    "id": "paragraph",
+    "samples": [
+      {
+        "dimensions": {
+          "words": 50
+        },
+        "metrics": {
+          "greedy-lines": 6,
+          "optimal-lines": 6,
+          "greedy-candidates": 49,
+          "optimal-candidates": 580,
+          "optimal-states": 34
+        }
+      },
+      {
+        "dimensions": {
+          "words": 100
+        },
+        "metrics": {
+          "greedy-lines": 11,
+          "optimal-lines": 11,
+          "greedy-candidates": 99,
+          "optimal-candidates": 4260,
+          "optimal-states": 114
+        }
+      },
+      {
+        "dimensions": {
+          "words": 200
+        },
+        "metrics": {
+          "greedy-lines": 22,
+          "optimal-lines": 21,
+          "greedy-candidates": 199,
+          "optimal-candidates": 24376,
+          "optimal-states": 292
+        }
+      },
+      {
+        "dimensions": {
+          "words": 400
+        },
+        "metrics": {
+          "greedy-lines": 45,
+          "optimal-lines": 44,
+          "greedy-candidates": 399,
+          "optimal-candidates": 115624,
+          "optimal-states": 623
+        }
+      }
+    ]
+  },
+  {
+    "id": "layered-graph",
+    "samples": [
+      {
+        "dimensions": {
+          "nodes": 20
+        },
+        "metrics": {
+          "crossings-before": 86,
+          "crossings-after": 27,
+          "edges": 33,
+          "edge-pieces": 56,
+          "comparisons": 4380
+        }
+      },
+      {
+        "dimensions": {
+          "nodes": 40
+        },
+        "metrics": {
+          "crossings-before": 335,
+          "crossings-after": 89,
+          "edges": 81,
+          "edge-pieces": 171,
+          "comparisons": 20000
+        }
+      },
+      {
+        "dimensions": {
+          "nodes": 80
+        },
+        "metrics": {
+          "crossings-before": 828,
+          "crossings-after": 247,
+          "edges": 177,
+          "edge-pieces": 544,
+          "comparisons": 100800
+        }
+      },
+      {
+        "dimensions": {
+          "nodes": 160
+        },
+        "metrics": {
+          "crossings-before": 1762,
+          "crossings-after": 597,
+          "edges": 363,
+          "edge-pieces": 1324,
+          "comparisons": 336340
+        }
+      }
+    ]
+  },
+  {
+    "id": "box-packing",
+    "samples": [
+      {
+        "dimensions": {
+          "boxes": 25
+        },
+        "metrics": {
+          "shortest-height": 1378,
+          "first-fit-height": 1510,
+          "shortest-candidates": 134,
+          "first-fit-candidates": 1312
+        }
+      },
+      {
+        "dimensions": {
+          "boxes": 50
+        },
+        "metrics": {
+          "shortest-height": 3442,
+          "first-fit-height": 3419,
+          "shortest-candidates": 260,
+          "first-fit-candidates": 5509
+        }
+      },
+      {
+        "dimensions": {
+          "boxes": 100
+        },
+        "metrics": {
+          "shortest-height": 6414,
+          "first-fit-height": 6048,
+          "shortest-candidates": 527,
+          "first-fit-candidates": 22746
+        }
+      },
+      {
+        "dimensions": {
+          "boxes": 200
+        },
+        "metrics": {
+          "shortest-height": 13536,
+          "first-fit-height": 12657,
+          "shortest-candidates": 1041,
+          "first-fit-candidates": 95688
+        }
+      }
+    ]
+  }
+]

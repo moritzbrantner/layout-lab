@@ -1,4 +1,4 @@
-import type {FlexItemInput, GridSpanContribution, GridTrackInput} from "./layout-analysis";
+import type { FlexItemInput, GridSpanContribution, GridTrackInput } from "./layout-analysis";
 
 export type LayoutDisplay = "block" | "flex" | "grid";
 
@@ -91,7 +91,7 @@ export function updateLayoutNode(
     return next;
   });
 
-  return changed ? {...root, children} : root;
+  return changed ? { ...root, children } : root;
 }
 
 function finiteNonNegative(value: number | undefined) {
@@ -112,21 +112,30 @@ function validateMinMax(
 
 function validateNodeStyle(node: LayoutNode, errors: string[]) {
   const path = node.id || "<missing-id>";
-  const {style} = node;
+  const { style } = node;
 
-  if (!finiteNonNegative(style.width)) errors.push(`${path}: width must be finite and non-negative`);
-  if (!finiteNonNegative(style.minWidth)) errors.push(`${path}: minWidth must be finite and non-negative`);
-  if (!finiteNonNegative(style.maxWidth)) errors.push(`${path}: maxWidth must be finite and non-negative`);
-  if (!finiteNonNegative(style.height)) errors.push(`${path}: height must be finite and non-negative`);
-  if (!finiteNonNegative(style.minHeight)) errors.push(`${path}: minHeight must be finite and non-negative`);
-  if (!finiteNonNegative(style.maxHeight)) errors.push(`${path}: maxHeight must be finite and non-negative`);
-  if (!finiteNonNegative(style.marginBlockBefore)) errors.push(`${path}: marginBlockBefore must be finite and non-negative`);
-  if (!finiteNonNegative(style.marginBlockAfter)) errors.push(`${path}: marginBlockAfter must be finite and non-negative`);
+  if (!finiteNonNegative(style.width))
+    errors.push(`${path}: width must be finite and non-negative`);
+  if (!finiteNonNegative(style.minWidth))
+    errors.push(`${path}: minWidth must be finite and non-negative`);
+  if (!finiteNonNegative(style.maxWidth))
+    errors.push(`${path}: maxWidth must be finite and non-negative`);
+  if (!finiteNonNegative(style.height))
+    errors.push(`${path}: height must be finite and non-negative`);
+  if (!finiteNonNegative(style.minHeight))
+    errors.push(`${path}: minHeight must be finite and non-negative`);
+  if (!finiteNonNegative(style.maxHeight))
+    errors.push(`${path}: maxHeight must be finite and non-negative`);
+  if (!finiteNonNegative(style.marginBlockBefore))
+    errors.push(`${path}: marginBlockBefore must be finite and non-negative`);
+  if (!finiteNonNegative(style.marginBlockAfter))
+    errors.push(`${path}: marginBlockAfter must be finite and non-negative`);
   validateMinMax(path, style.minWidth, style.maxWidth, "Width", errors);
   validateMinMax(path, style.minHeight, style.maxHeight, "Height", errors);
 
   if (style.display === "flex") {
-    if (!style.flexContainer) errors.push(`${path}: flex containers require flexContainer settings`);
+    if (!style.flexContainer)
+      errors.push(`${path}: flex containers require flexContainer settings`);
   } else if (style.flexContainer) {
     errors.push(`${path}: flexContainer settings require display:flex`);
   }
@@ -136,23 +145,31 @@ function validateNodeStyle(node: LayoutNode, errors: string[]) {
   }
 
   if (style.flexItem) {
-    if (!finiteNonNegative(style.flexItem.basis)) errors.push(`${path}: flex basis must be finite and non-negative`);
-    if (!finiteNonNegative(style.flexItem.grow)) errors.push(`${path}: flex grow must be finite and non-negative`);
-    if (!finiteNonNegative(style.flexItem.shrink)) errors.push(`${path}: flex shrink must be finite and non-negative`);
+    if (!finiteNonNegative(style.flexItem.basis))
+      errors.push(`${path}: flex basis must be finite and non-negative`);
+    if (!finiteNonNegative(style.flexItem.grow))
+      errors.push(`${path}: flex grow must be finite and non-negative`);
+    if (!finiteNonNegative(style.flexItem.shrink))
+      errors.push(`${path}: flex shrink must be finite and non-negative`);
   }
 
   if (style.display === "grid") {
-    if (!style.gridContainer) errors.push(`${path}: grid containers require gridContainer settings`);
+    if (!style.gridContainer)
+      errors.push(`${path}: grid containers require gridContainer settings`);
   } else if (style.gridContainer) {
     errors.push(`${path}: gridContainer settings require display:grid`);
   }
 
   if (style.gridContainer) {
-    if (!finiteNonNegative(style.gridContainer.gap)) errors.push(`${path}: grid gap must be finite and non-negative`);
-    if (style.gridContainer.columns.length === 0) errors.push(`${path}: grid containers require at least one column`);
+    if (!finiteNonNegative(style.gridContainer.gap))
+      errors.push(`${path}: grid gap must be finite and non-negative`);
+    if (style.gridContainer.columns.length === 0)
+      errors.push(`${path}: grid containers require at least one column`);
     style.gridContainer.columns.forEach((track, index) => {
-      if (!finiteNonNegative(track.minSize)) errors.push(`${path}: grid column ${index} minSize must be finite and non-negative`);
-      if (!finiteNonNegative(track.fr)) errors.push(`${path}: grid column ${index} fr must be finite and non-negative`);
+      if (!finiteNonNegative(track.minSize))
+        errors.push(`${path}: grid column ${index} minSize must be finite and non-negative`);
+      if (!finiteNonNegative(track.fr))
+        errors.push(`${path}: grid column ${index} fr must be finite and non-negative`);
     });
   }
 
@@ -184,7 +201,9 @@ export function validateLayoutTree(root: LayoutNode): string[] {
 
   const visit = (node: LayoutNode) => {
     if (objects.has(node)) {
-      errors.push(`${node.id || "<missing-id>"}: layout tree contains a cycle or repeated node object`);
+      errors.push(
+        `${node.id || "<missing-id>"}: layout tree contains a cycle or repeated node object`,
+      );
       return;
     }
     objects.add(node);
@@ -192,7 +211,8 @@ export function validateLayoutTree(root: LayoutNode): string[] {
     if (!node.id.trim()) errors.push("layout nodes require a non-empty id");
     if (ids.has(node.id)) errors.push(`duplicate layout node id: ${node.id}`);
     ids.add(node.id);
-    if (!node.label.trim()) errors.push(`${node.id || "<missing-id>"}: layout nodes require a label`);
+    if (!node.label.trim())
+      errors.push(`${node.id || "<missing-id>"}: layout nodes require a label`);
 
     validateNodeStyle(node, errors);
     node.children.forEach(visit);
@@ -219,8 +239,14 @@ export function flattenLayoutTree(root: LayoutNode): LayoutTreeSnapshot[] {
 }
 
 function requireTreeWidth(root: LayoutNode) {
-  if (root.style.width === undefined || !Number.isFinite(root.style.width) || root.style.width < 0) {
-    throw new Error(`${root.id}: current numeric resolver adapter requires an explicit finite container width`);
+  if (
+    root.style.width === undefined ||
+    !Number.isFinite(root.style.width) ||
+    root.style.width < 0
+  ) {
+    throw new Error(
+      `${root.id}: current numeric resolver adapter requires an explicit finite container width`,
+    );
   }
   return root.style.width;
 }
@@ -239,7 +265,8 @@ export function adaptFlexTree(root: LayoutNode): FlexTreeAdapterResult {
     innerSize: requireTreeWidth(root),
     gapSize: root.style.flexContainer.gap,
     items: root.children.map((child): FlexItemInput => {
-      if (!child.style.flexItem) throw new Error(`${child.id}: flex children require flexItem settings`);
+      if (!child.style.flexItem)
+        throw new Error(`${child.id}: flex children require flexItem settings`);
       return {
         label: child.label,
         basis: child.style.flexItem.basis,
@@ -286,25 +313,40 @@ export function buildFlexLayoutTree(innerSize = 520, gapSize = 16): LayoutNode {
     style: {
       display: "flex",
       width: innerSize,
-      flexContainer: {gap: gapSize, direction: "row"},
+      flexContainer: { gap: gapSize, direction: "row" },
     },
     children: [
       {
         id: "item-a",
         label: "A",
-        style: {display: "block", minWidth: 80, maxWidth: 220, flexItem: {basis: 120, grow: 1, shrink: 1}},
+        style: {
+          display: "block",
+          minWidth: 80,
+          maxWidth: 220,
+          flexItem: { basis: 120, grow: 1, shrink: 1 },
+        },
         children: [],
       },
       {
         id: "item-b",
         label: "B",
-        style: {display: "block", minWidth: 96, maxWidth: 184, flexItem: {basis: 132, grow: 8, shrink: 1}},
+        style: {
+          display: "block",
+          minWidth: 96,
+          maxWidth: 184,
+          flexItem: { basis: 132, grow: 8, shrink: 1 },
+        },
         children: [],
       },
       {
         id: "item-c",
         label: "C",
-        style: {display: "block", minWidth: 72, maxWidth: 240, flexItem: {basis: 112, grow: 2, shrink: 1}},
+        style: {
+          display: "block",
+          minWidth: 72,
+          maxWidth: 240,
+          flexItem: { basis: 112, grow: 2, shrink: 1 },
+        },
         children: [],
       },
     ],
@@ -321,9 +363,9 @@ export function buildGridLayoutTree(innerSize = 560, gapSize = 16): LayoutNode {
       gridContainer: {
         gap: gapSize,
         columns: [
-          {label: "A", minSize: 96, fr: 1},
-          {label: "B", minSize: 164, fr: 1},
-          {label: "C", minSize: 88, fr: 2},
+          { label: "A", minSize: 96, fr: 1 },
+          { label: "B", minSize: 164, fr: 1 },
+          { label: "C", minSize: 88, fr: 2 },
         ],
       },
     },
@@ -331,7 +373,10 @@ export function buildGridLayoutTree(innerSize = 560, gapSize = 16): LayoutNode {
       {
         id: "span-ab",
         label: "span A+B",
-        style: {display: "block", gridItem: {columnStart: 0, columnSpan: 2, minContribution: 300}},
+        style: {
+          display: "block",
+          gridItem: { columnStart: 0, columnSpan: 2, minContribution: 300 },
+        },
         children: [],
       },
     ],
@@ -342,24 +387,31 @@ export function buildBlockLayoutTree(width = 420): LayoutNode {
   return {
     id: "block-root",
     label: "Block root",
-    style: {display: "block", width},
+    style: { display: "block", width },
     children: [
       {
         id: "header",
         label: "Header",
-        style: {display: "block", height: 56, marginBlockAfter: 20},
+        style: { display: "block", height: 56, marginBlockAfter: 20 },
         children: [],
       },
       {
         id: "content",
         label: "Content",
-        style: {display: "block", minWidth: 240, maxWidth: 360, height: 132, marginBlockBefore: 12, marginBlockAfter: 18},
+        style: {
+          display: "block",
+          minWidth: 240,
+          maxWidth: 360,
+          height: 132,
+          marginBlockBefore: 12,
+          marginBlockAfter: 18,
+        },
         children: [],
       },
       {
         id: "footer",
         label: "Footer",
-        style: {display: "block", width: 280, height: 44, marginBlockBefore: 24},
+        style: { display: "block", width: 280, height: 44, marginBlockBefore: 24 },
         children: [],
       },
     ],

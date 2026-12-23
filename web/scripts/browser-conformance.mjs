@@ -1,6 +1,6 @@
-import {mkdir, writeFile} from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import {chromium, firefox, webkit} from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 import {
   compareLayoutDifferentialFixture,
   createLayoutDifferentialCorpus,
@@ -15,10 +15,10 @@ import {
   createBrowserConformanceEvidence,
   generatedReplay,
 } from "../lib/layout-differential-evidence.ts";
-import {createPaintOrderFixture, topToBottomPaintIds} from "../lib/paint-order.ts";
+import { createPaintOrderFixture, topToBottomPaintIds } from "../lib/paint-order.ts";
 
 const browserName = process.env.BROWSER ?? "chromium";
-const browserTypes = {chromium, firefox, webkit};
+const browserTypes = { chromium, firefox, webkit };
 if (!(browserName in browserTypes)) {
   throw new Error(`unsupported browser conformance engine: ${browserName}`);
 }
@@ -28,8 +28,8 @@ const generatedCount = Number(process.env.LAYOUT_CONFORMANCE_CASES ?? "16");
 if (!Number.isInteger(generatedCount) || generatedCount < 0 || generatedCount > 128) {
   throw new Error("LAYOUT_CONFORMANCE_CASES must be an integer between 0 and 128");
 }
-const evidenceDirectory = process.env.LAYOUT_CONFORMANCE_EVIDENCE_DIR
-  ?? path.join("browser-evidence", browserName);
+const evidenceDirectory =
+  process.env.LAYOUT_CONFORMANCE_EVIDENCE_DIR ?? path.join("browser-evidence", browserName);
 
 const unitlessProperties = new Set([
   "gridColumn",
@@ -73,15 +73,17 @@ function fixtureHtml(fixture) {
 }
 
 async function measureFixture(page, fixture) {
-  await page.setContent(fixtureHtml(fixture), {waitUntil: "load"});
+  await page.setContent(fixtureHtml(fixture), { waitUntil: "load" });
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
   return page.evaluate((rootId) => {
-    const root = [...document.querySelectorAll("[data-layout-engine-node]")]
-      .find((element) => element.getAttribute("data-layout-engine-node") === rootId);
+    const root = [...document.querySelectorAll("[data-layout-engine-node]")].find(
+      (element) => element.getAttribute("data-layout-engine-node") === rootId,
+    );
     if (!(root instanceof HTMLElement)) throw new Error(`missing browser fixture root: ${rootId}`);
     const origin = root.getBoundingClientRect();
     return [...document.querySelectorAll("[data-layout-engine-node]")].map((element) => {
-      if (!(element instanceof HTMLElement)) throw new Error("layout fixture contains a non-HTMLElement node");
+      if (!(element instanceof HTMLElement))
+        throw new Error("layout fixture contains a non-HTMLElement node");
       const rect = element.getBoundingClientRect();
       return {
         id: element.dataset.layoutEngineNode ?? "",
@@ -121,14 +123,15 @@ function paintOrderHtml(fixture) {
 }
 
 async function measurePaintOrder(page, fixture) {
-  await page.setContent(paintOrderHtml(fixture), {waitUntil: "load"});
+  await page.setContent(paintOrderHtml(fixture), { waitUntil: "load" });
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
   return page.evaluate(() => {
     const root = document.getElementById("root");
     if (!(root instanceof HTMLElement)) throw new Error("missing paint-order root");
     const rect = root.getBoundingClientRect();
     const seen = new Set();
-    return document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+    return document
+      .elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
       .map((element) => element.closest("[data-paint-id]")?.getAttribute("data-paint-id"))
       .filter((id) => Boolean(id))
       .filter((id) => {
@@ -142,21 +145,30 @@ async function measurePaintOrder(page, fixture) {
 function summarizeComparisons(comparisons) {
   return {
     matches: comparisons.every((comparison) => comparison.matches),
-    maximumDelta: comparisons.reduce((maximum, comparison) => Math.max(maximum, comparison.maximumDelta), 0),
-    mismatchingIds: comparisons.filter((comparison) => !comparison.matches).map((comparison) => comparison.id),
+    maximumDelta: comparisons.reduce(
+      (maximum, comparison) => Math.max(maximum, comparison.maximumDelta),
+      0,
+    ),
+    mismatchingIds: comparisons
+      .filter((comparison) => !comparison.matches)
+      .map((comparison) => comparison.id),
   };
 }
 
 async function writeJson(fileName, value) {
-  await mkdir(evidenceDirectory, {recursive: true});
-  await writeFile(path.join(evidenceDirectory, fileName), `${JSON.stringify(value, null, 2)}\n`, "utf8");
+  await mkdir(evidenceDirectory, { recursive: true });
+  await writeFile(
+    path.join(evidenceDirectory, fileName),
+    `${JSON.stringify(value, null, 2)}\n`,
+    "utf8",
+  );
 }
 
 const browserType = browserTypes[browserName];
-const browser = await browserType.launch({headless: true});
+const browser = await browserType.launch({ headless: true });
 const browserVersion = browser.version();
-const page = await browser.newPage({viewport: {width: 1280, height: 720}});
-const browserIdentity = {engine: browserName, version: browserVersion};
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const browserIdentity = { engine: browserName, version: browserVersion };
 const results = [];
 let mismatchCount = 0;
 
@@ -165,7 +177,7 @@ try {
     const browserGeometry = await measureFixture(page, fixture);
     const comparisons = compareLayoutDifferentialFixture(fixture, browserGeometry);
     const summary = summarizeComparisons(comparisons);
-    results.push({type: "corpus", id: fixture.id, input: fixture.input, ...summary});
+    results.push({ type: "corpus", id: fixture.id, input: fixture.input, ...summary });
     if (!summary.matches) {
       mismatchCount += 1;
       const evidence = createBrowserConformanceEvidence({
@@ -181,8 +193,9 @@ try {
   const paintFixture = createPaintOrderFixture();
   const expectedPaintStack = topToBottomPaintIds(paintFixture);
   const browserPaintStack = await measurePaintOrder(page, paintFixture);
-  const paintMatches = expectedPaintStack.length === browserPaintStack.length
-    && expectedPaintStack.every((id, index) => id === browserPaintStack[index]);
+  const paintMatches =
+    expectedPaintStack.length === browserPaintStack.length &&
+    expectedPaintStack.every((id, index) => id === browserPaintStack[index]);
   results.push({
     type: "paint-order",
     id: "scoped-paint-order",
@@ -210,7 +223,7 @@ try {
       type: "generated",
       id: layoutCase.id,
       replayKey: layoutCase.replayKey,
-      input: {innerSize: layoutCase.innerSize, gapSize: layoutCase.gapSize},
+      input: { innerSize: layoutCase.innerSize, gapSize: layoutCase.gapSize },
       ...summary,
     });
     if (summary.matches) continue;
@@ -219,8 +232,9 @@ try {
     const minimized = await minimizeGeneratedLayoutMismatchAsync(layoutCase, async (candidate) => {
       const candidateFixture = materializeGeneratedLayoutFixture(candidate);
       const candidateGeometry = await measureFixture(page, candidateFixture);
-      return !compareLayoutDifferentialFixture(candidateFixture, candidateGeometry)
-        .every((comparison) => comparison.matches);
+      return !compareLayoutDifferentialFixture(candidateFixture, candidateGeometry).every(
+        (comparison) => comparison.matches,
+      );
     });
     const minimizedFixture = materializeGeneratedLayoutFixture(minimized.minimized);
     const minimizedGeometry = await measureFixture(page, minimizedFixture);
@@ -254,6 +268,8 @@ await writeJson(`summary-${browserName}.json`, runSummary);
 
 console.log(JSON.stringify(runSummary, null, 2));
 if (mismatchCount > 0) {
-  console.error(`${browserName}: ${mismatchCount} layout conformance mismatch(es); replay evidence written to ${evidenceDirectory}`);
+  console.error(
+    `${browserName}: ${mismatchCount} layout conformance mismatch(es); replay evidence written to ${evidenceDirectory}`,
+  );
   process.exitCode = 1;
 }

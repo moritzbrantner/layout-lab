@@ -1,0 +1,120 @@
+import { type Page, expect, test } from "@playwright/test";
+import { addresses } from "../journeys/model";
+
+const problems = new WeakMap<Page, string[]>();
+
+test.beforeEach(({ page }) => {
+  const found: string[] = [];
+  problems.set(page, found);
+  page.on("pageerror", (error) => found.push(error.message));
+  page.on("console", (message) => {
+    // Playwright's trace recorder runs a script in every frame. The copy of a page allows none.
+    if (/^Blocked script execution in 'about:srcdoc'/.test(message.text())) return;
+    if (message.type() === "error") found.push(message.text());
+  });
+});
+
+async function expectNoOverflow(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, page.url()).toBeLessThanOrEqual(0);
+}
+
+test.afterEach(async ({ page }) => {
+  expect(problems.get(page)).toEqual([]);
+  await expectNoOverflow(page);
+});
+
+test("every page opens without errors and fits the screen", async ({ page }) => {
+  for (const [address, { heading }] of Object.entries(addresses)) {
+    await page.goto(`.${address}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
+    await page.waitForLoadState("networkidle");
+    await expectNoOverflow(page);
+  }
+});
+
+/** The value next to a term, as a number. */
+async function measured(page: Page, term: string) {
+  const value = page
+    .getByRole("main")
+    .locator("div:has(> dt)")
+    .filter({ has: page.getByText(term, { exact: true }) })
+    .locator("dd")
+    .first();
+  await expect(value).toHaveText(/^-?[\d.]+px/);
+  return Number.parseFloat(await value.innerText());
+}
+
+for (const [id, pairs] of [
+  ["flow-formatting", [["model gap", "browser gap"]]],
+  [
+    "logical-writing-modes",
+    [
+      ["model width", "browser width"],
+      ["model left", "browser left"],
+      ["model top", "browser top"],
+    ],
+  ],
+  ["positioning-boundaries", [["model top", "browser top"]]],
+] as const) {
+  test(`${id}: the model and this browser measure the same`, async ({ page }) => {
+    await page.goto(`editors/${id}/`);
+    for (const [model, browser] of pairs)
+      await expect
+        .poll(async () => Math.abs((await measured(page, model)) - (await measured(page, browser))))
+        .toBeLessThan(0.6);
+  });
+}
+
+test("the engine and this browser agree at a narrow width", async ({ page }) => {
+  await page.goto("editors/algorithm-pipeline/?algorithm-pipeline.width=410");
+  const comparisons = page.locator("[data-browser-comparison-status]");
+  await expect(comparisons).toHaveCount(2);
+  for (const comparison of await comparisons.all())
+    await expect(comparison).toHaveAttribute("data-browser-comparison-status", "match");
+});
+
+test("a deleted child leaves the workbench and comes back with a reset", async ({ page }) => {
+  await page.goto("workbench/");
+  const child = page.getByRole("treeitem", { name: /^C, Inspector/ });
+  await page.getByRole("button", { name: "Delete C, Inspector" }).click();
+  await expect(child).toHaveCount(0);
+  await page
+    .getByRole("group", { name: "Examples" })
+    .getByRole("button", { name: "Reset" })
+    .click();
+  await expect(child).toHaveCount(1);
+});
+
+test("the 3D grid can be drawn with WebGL and as SVG", async ({ page }) => {
+  await page.goto("grid-3d/");
+  const editor = page.getByRole("region", { name: "3D grid layout editor" });
+  await expect(editor.locator("canvas")).toBeVisible();
+  await editor.getByRole("button", { name: "SVG" }).click();
+  await expect(editor.locator("canvas")).toHaveCount(0);
+  await expect(editor.getByRole("button", { name: "SVG" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a pasted page can be rearranged without running its scripts", async ({ page }) => {
+  await page.goto("website/");
+  await page
+    .getByLabel("Or paste HTML")
+    .fill(
+      "<title>Notes</title><h1>Notes</h1><script>document.title='ran'</script><p>One line.</p>",
+    );
+  await page.getByRole("button", { name: "Load pasted HTML" }).click();
+  const copy = page.frameLocator("main iframe");
+  await expect(copy.getByText("One line.")).toBeVisible();
+  await expect(copy.locator("script")).toHaveCount(0);
+  await expect(page).toHaveTitle("Website | Layout Lab");
+});
+
+test("the page links to the other labs", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "Labs" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Labs" }).getByRole("link", { name: /3D Lab/ }),
+  ).toHaveAttribute("href", "https://moritzbrantner.github.io/3d-lab/");
+});

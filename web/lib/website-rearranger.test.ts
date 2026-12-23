@@ -1,5 +1,5 @@
-import {describe, expect, test} from "bun:test";
-import {normalizeWebsiteUrl} from "./website-rearranger";
+import { describe, expect, test } from "bun:test";
+import { normalizeWebsiteUrl } from "./website-rearranger";
 
 describe("normalizeWebsiteUrl", () => {
   test("adds https when the user enters a bare host", () => {
@@ -11,7 +11,9 @@ describe("normalizeWebsiteUrl", () => {
   });
 
   test("rejects non-web protocols", () => {
-    expect(() => normalizeWebsiteUrl("file:///tmp/page.html")).toThrow("Only HTTP and HTTPS websites can be imported.");
+    expect(() => normalizeWebsiteUrl("file:///tmp/page.html")).toThrow(
+      "Only HTTP and HTTPS websites can be imported.",
+    );
   });
 
   test("rejects empty input", () => {

@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { finishNumericDraft, nudgeNumericValue, parseNumericValue, quantizeCoarseValue } from "./precision-value";
+import {
+  finishNumericDraft,
+  nudgeNumericValue,
+  parseNumericValue,
+  quantizeCoarseValue,
+} from "./precision-value";
 
 const angles = { min: -180, max: 180 };
 
@@ -30,9 +35,14 @@ test("bounds are inclusive and integer constraints are explicit", () => {
 });
 
 test("drafts commit exactly once and stale drafts cannot overwrite external state", () => {
-  assert.deepEqual(finishNumericDraft({ baseline: 34, text: "34.125" }, 34, angles), { kind: "commit", value: 34.125 });
+  assert.deepEqual(finishNumericDraft({ baseline: 34, text: "34.125" }, 34, angles), {
+    kind: "commit",
+    value: 34.125,
+  });
   assert.deepEqual(finishNumericDraft(null, 34.125, angles), { kind: "idle" });
-  assert.deepEqual(finishNumericDraft({ baseline: 34, text: "-12.75" }, 45, angles), { kind: "stale" });
+  assert.deepEqual(finishNumericDraft({ baseline: 34, text: "-12.75" }, 45, angles), {
+    kind: "stale",
+  });
 });
 
 test("keyboard nudges retain off-grid fractions and stop at bounds", () => {

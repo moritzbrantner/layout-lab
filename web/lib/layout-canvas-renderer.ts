@@ -1,4 +1,4 @@
-import type {LayoutBox, LayoutRect} from "./layout-geometry";
+import type { LayoutBox, LayoutRect } from "./layout-geometry";
 
 export type LayoutCanvasViewport = {
   width: number;
@@ -28,10 +28,10 @@ function assertFiniteRect(id: string, rect: LayoutRect) {
 }
 
 function flattenWithDepth(root: LayoutBox) {
-  const entries: {box: LayoutBox; depth: number}[] = [];
+  const entries: { box: LayoutBox; depth: number }[] = [];
   const visit = (box: LayoutBox, depth: number) => {
     assertFiniteRect(box.id, box.rect);
-    entries.push({box, depth});
+    entries.push({ box, depth });
     box.children.forEach((child) => visit(child, depth + 1));
   };
   visit(root, 0);
@@ -43,21 +43,23 @@ export function createLayoutCanvasScene(
   viewport: LayoutCanvasViewport,
 ): LayoutCanvasScene {
   if (
-    !Number.isFinite(viewport.width)
-    || !Number.isFinite(viewport.height)
-    || !Number.isFinite(viewport.padding)
-    || viewport.width <= 0
-    || viewport.height <= 0
-    || viewport.padding < 0
+    !Number.isFinite(viewport.width) ||
+    !Number.isFinite(viewport.height) ||
+    !Number.isFinite(viewport.padding) ||
+    viewport.width <= 0 ||
+    viewport.height <= 0 ||
+    viewport.padding < 0
   ) {
-    throw new Error("canvas viewport must have finite positive dimensions and non-negative padding");
+    throw new Error(
+      "canvas viewport must have finite positive dimensions and non-negative padding",
+    );
   }
 
   const entries = flattenWithDepth(root);
-  const minX = Math.min(...entries.map(({box}) => box.rect.x));
-  const minY = Math.min(...entries.map(({box}) => box.rect.y));
-  const maxX = Math.max(...entries.map(({box}) => box.rect.x + box.rect.width));
-  const maxY = Math.max(...entries.map(({box}) => box.rect.y + box.rect.height));
+  const minX = Math.min(...entries.map(({ box }) => box.rect.x));
+  const minY = Math.min(...entries.map(({ box }) => box.rect.y));
+  const maxX = Math.max(...entries.map(({ box }) => box.rect.x + box.rect.width));
+  const maxY = Math.max(...entries.map(({ box }) => box.rect.y + box.rect.height));
   const contentWidth = Math.max(1, maxX - minX);
   const contentHeight = Math.max(1, maxY - minY);
   const availableWidth = Math.max(1, viewport.width - viewport.padding * 2);
@@ -77,7 +79,7 @@ export function createLayoutCanvasScene(
       height: maxY - minY,
     },
     scale,
-    commands: entries.map(({box, depth}) => ({
+    commands: entries.map(({ box, depth }) => ({
       id: box.id,
       label: box.label,
       depth,

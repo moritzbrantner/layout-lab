@@ -1,4 +1,5 @@
-import type {AlgorithmTraceStep} from "@/lib/algorithm-zoo";
+import type { AlgorithmTraceStep } from "@/lib/algorithm-zoo";
+import { ToolButton } from "./lab";
 
 export function AlgorithmTraceStepper({
   trace,
@@ -11,9 +12,8 @@ export function AlgorithmTraceStepper({
 }) {
   if (trace.length === 0) {
     return (
-      <section className="algorithm-zoo-trace" aria-label="Algorithm trace step-through">
-        <h4>Shared step-through</h4>
-        <p>No intermediate trace steps for this fixture.</p>
+      <section aria-label="Algorithm trace step-through" className="text-sm">
+        No intermediate trace steps for this fixture.
       </section>
     );
   }
@@ -22,47 +22,40 @@ export function AlgorithmTraceStepper({
   const step = trace[index]!;
 
   return (
-    <section className="algorithm-zoo-trace" aria-label="Algorithm trace step-through">
-      <div className="algorithm-zoo-step-heading">
-        <h4>Shared step-through</h4>
-        <span>Step {index + 1} of {trace.length}</span>
-      </div>
-
-      <div className="algorithm-zoo-step-tabs" role="group" aria-label="Algorithm intermediate states">
+    <section
+      aria-label="Algorithm trace step-through"
+      className="grid min-w-0 content-start gap-3 text-sm"
+    >
+      <h3 className="font-medium">
+        Step {index + 1} of {trace.length}
+      </h3>
+      <div
+        role="group"
+        aria-label="Algorithm intermediate states"
+        className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto"
+      >
         {trace.map((candidate, candidateIndex) => (
-          <button
+          <ToolButton
             key={candidate.id}
-            type="button"
             aria-pressed={candidateIndex === index}
             onClick={() => onStepChange(candidateIndex)}
           >
-            <span>{candidateIndex + 1}</span>
-            {candidate.label}
-          </button>
+            {candidateIndex + 1}. {candidate.label}
+          </ToolButton>
         ))}
       </div>
-
-      <article className="algorithm-zoo-active-step" aria-live="polite">
-        <strong>{step.label}</strong>
-        <p>{step.summary}</p>
-      </article>
-
-      <div className="algorithm-zoo-step-actions">
-        <button
-          type="button"
-          disabled={index === 0}
-          onClick={() => onStepChange(index - 1)}
-        >
+      <p aria-live="polite" className="leading-6">
+        <strong className="font-medium">{step.label}</strong>
+        <br />
+        <span className="text-muted-foreground">{step.summary}</span>
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <ToolButton disabled={index === 0} onClick={() => onStepChange(index - 1)}>
           Previous step
-        </button>
-        <span>{step.id}</span>
-        <button
-          type="button"
-          disabled={index === trace.length - 1}
-          onClick={() => onStepChange(index + 1)}
-        >
+        </ToolButton>
+        <ToolButton disabled={index === trace.length - 1} onClick={() => onStepChange(index + 1)}>
           Next step
-        </button>
+        </ToolButton>
       </div>
     </section>
   );

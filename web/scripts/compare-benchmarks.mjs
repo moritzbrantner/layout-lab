@@ -1,11 +1,12 @@
-import {mkdtempSync, readFileSync, rmSync, writeFileSync} from "node:fs";
-import {tmpdir} from "node:os";
-import {join, resolve} from "node:path";
-import {performance} from "node:perf_hooks";
-import {spawnSync} from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { performance } from "node:perf_hooks";
+import { spawnSync } from "node:child_process";
 
 const baselineDir = resolve(process.argv[2] ?? "");
-if (!process.argv[2]) throw new Error("usage: node scripts/compare-benchmarks.mjs <baseline-web-dir>");
+if (!process.argv[2])
+  throw new Error("usage: node scripts/compare-benchmarks.mjs <baseline-web-dir>");
 
 const RUNS = Number.parseInt(process.env.BENCHMARK_RUNS ?? "7", 10);
 if (!Number.isInteger(RUNS) || RUNS < 3) throw new Error("BENCHMARK_RUNS must be an integer >= 3");
@@ -30,9 +31,7 @@ const benchmarks = [
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0
-    ? (sorted[middle - 1] + sorted[middle]) / 2
-    : sorted[middle];
+  return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
 }
 
 function parseJsonOutput(stdout) {
@@ -44,7 +43,9 @@ function parseJsonOutput(stdout) {
 
 function semanticEvidence(sample) {
   return Object.fromEntries(
-    Object.entries(sample).filter(([key]) => key !== "elapsedMs" && !key.toLowerCase().includes("persecond")),
+    Object.entries(sample).filter(
+      ([key]) => key !== "elapsedMs" && !key.toLowerCase().includes("persecond"),
+    ),
   );
 }
 
@@ -53,8 +54,8 @@ function assertEquivalentEvidence(benchmark, baselineSample, optimizedSample) {
   const optimizedEvidence = JSON.stringify(semanticEvidence(optimizedSample));
   if (baselineEvidence !== optimizedEvidence) {
     throw new Error(
-      `${benchmark} changed deterministic workload evidence between baseline and optimized revisions:\n`
-      + `baseline ${baselineEvidence}\noptimized ${optimizedEvidence}`,
+      `${benchmark} changed deterministic workload evidence between baseline and optimized revisions:\n` +
+        `baseline ${baselineEvidence}\noptimized ${optimizedEvidence}`,
     );
   }
 }
@@ -71,7 +72,7 @@ function execute(cwd, script) {
     {
       cwd,
       encoding: "utf8",
-      env: {...process.env, NO_COLOR: "1"},
+      env: { ...process.env, NO_COLOR: "1" },
       maxBuffer: 16 * 1024 * 1024,
     },
   );
@@ -120,9 +121,16 @@ try {
     const baselineRuns = [];
     const optimizedRuns = [];
     for (let iteration = 0; iteration < RUNS; iteration += 1) {
-      const order = iteration % 2 === 0
-        ? [[baselineDir, baselineRuns], [currentDir, optimizedRuns]]
-        : [[currentDir, optimizedRuns], [baselineDir, baselineRuns]];
+      const order =
+        iteration % 2 === 0
+          ? [
+              [baselineDir, baselineRuns],
+              [currentDir, optimizedRuns],
+            ]
+          : [
+              [currentDir, optimizedRuns],
+              [baselineDir, baselineRuns],
+            ];
       for (const [cwd, target] of order) target.push(execute(cwd, benchmark));
     }
 
@@ -135,20 +143,25 @@ try {
       baseline,
       optimized,
       comparison: {
-        wallSpeedup: optimized.wallMsMedian === 0 ? null : baseline.wallMsMedian / optimized.wallMsMedian,
+        wallSpeedup:
+          optimized.wallMsMedian === 0 ? null : baseline.wallMsMedian / optimized.wallMsMedian,
         wallDeltaPercent: percentageDelta(baseline.wallMsMedian, optimized.wallMsMedian),
-        userCpuDeltaPercent: percentageDelta(baseline.userSecondsMedian, optimized.userSecondsMedian),
+        userCpuDeltaPercent: percentageDelta(
+          baseline.userSecondsMedian,
+          optimized.userSecondsMedian,
+        ),
         maxRssDeltaPercent: percentageDelta(baseline.maxRssKbMedian, optimized.maxRssKbMedian),
-        workloadSpeedup: baseline.workloadElapsedMsMedian !== null && optimized.workloadElapsedMsMedian
-          ? baseline.workloadElapsedMsMedian / optimized.workloadElapsedMsMedian
-          : null,
+        workloadSpeedup:
+          baseline.workloadElapsedMsMedian !== null && optimized.workloadElapsedMsMedian
+            ? baseline.workloadElapsedMsMedian / optimized.workloadElapsedMsMedian
+            : null,
       },
       baselineRuns,
       optimizedRuns,
     });
   }
 } finally {
-  rmSync(scratch, {recursive: true, force: true});
+  rmSync(scratch, { recursive: true, force: true });
 }
 
 const report = {
@@ -177,7 +190,7 @@ const markdown = [
   "",
   "| Workload | Baseline wall median | Optimized wall median | Wall speedup | Baseline RSS | Optimized RSS |",
   "| --- | ---: | ---: | ---: | ---: | ---: |",
-  ...results.map(({benchmark, baseline, optimized, comparison}) => {
+  ...results.map(({ benchmark, baseline, optimized, comparison }) => {
     const speedup = comparison.wallSpeedup === null ? "—" : `${comparison.wallSpeedup.toFixed(2)}×`;
     return `| ${benchmark.replace("-benchmark.ts", "")} | ${baseline.wallMsMedian.toFixed(2)} ms | ${optimized.wallMsMedian.toFixed(2)} ms | ${speedup} | ${(baseline.maxRssKbMedian / 1024).toFixed(1)} MiB | ${(optimized.maxRssKbMedian / 1024).toFixed(1)} MiB |`;
   }),

@@ -1,7 +1,11 @@
 "use client";
 
-import {useEffect, useRef, useState} from "react";
-import type {ChangeEvent, FormEvent} from "react";
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+import { Label } from "@moritzbrantner/ui/components/stable/label";
+import { Textarea } from "@moritzbrantner/ui/components/stable/textarea";
+import { Board, Controls, InputField, ToolButton } from "./lab";
+import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import {
   describeImportedElement,
   normalizeWebsiteUrl,
@@ -42,7 +46,9 @@ export function WebsiteRearranger() {
   const [snapshotHtml, setSnapshotHtml] = useState<string | null>(null);
   const [loadedFrom, setLoadedFrom] = useState("No page loaded");
   const [selection, setSelection] = useState<SelectionState | null>(null);
-  const [status, setStatus] = useState("Load a URL, HTML file, or pasted document to start rearranging it.");
+  const [status, setStatus] = useState(
+    "Load a URL, HTML file, or pasted document to start rearranging it.",
+  );
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => () => detachFrameListenersRef.current?.(), []);
@@ -71,7 +77,12 @@ export function WebsiteRearranger() {
 
     const handlePointerDown = (event: PointerEvent) => {
       const element = event.target as Element | null;
-      if (!element || element === document.documentElement || element === document.body || !("style" in element)) {
+      if (
+        !element ||
+        element === document.documentElement ||
+        element === document.body ||
+        !("style" in element)
+      ) {
         return;
       }
 
@@ -159,14 +170,18 @@ export function WebsiteRearranger() {
     document.addEventListener("pointermove", handlePointerMove, true);
     document.addEventListener("pointerup", finishDrag, true);
     document.addEventListener("pointercancel", finishDrag, true);
-    blockedEvents.forEach((eventName) => document.addEventListener(eventName, blockInteraction, true));
+    blockedEvents.forEach((eventName) =>
+      document.addEventListener(eventName, blockInteraction, true),
+    );
 
     detachFrameListenersRef.current = () => {
       document.removeEventListener("pointerdown", handlePointerDown, true);
       document.removeEventListener("pointermove", handlePointerMove, true);
       document.removeEventListener("pointerup", finishDrag, true);
       document.removeEventListener("pointercancel", finishDrag, true);
-      blockedEvents.forEach((eventName) => document.removeEventListener(eventName, blockInteraction, true));
+      blockedEvents.forEach((eventName) =>
+        document.removeEventListener(eventName, blockInteraction, true),
+      );
     };
   }
 
@@ -179,7 +194,9 @@ export function WebsiteRearranger() {
     setSnapshotHtml(prepareImportedHtml(html, sourceUrl));
     setLoadedFrom(label);
     setSelection(null);
-    setStatus("Snapshot loaded. Click and drag any visible element; links, forms, typing, and page scripts are blocked.");
+    setStatus(
+      "Snapshot loaded. Click and drag any visible element; links, forms, typing, and page scripts are blocked.",
+    );
   }
 
   async function handleUrlSubmit(event: FormEvent<HTMLFormElement>) {
@@ -203,7 +220,9 @@ export function WebsiteRearranger() {
       loadSnapshot(html, resolvedUrl, resolvedUrl);
     } catch (error) {
       const detail = error instanceof Error ? error.message : "The browser rejected the request.";
-      setStatus(`${detail} Many websites block cross-origin HTML reads; paste the page HTML or load a saved HTML file instead.`);
+      setStatus(
+        `${detail} Many websites block cross-origin HTML reads; paste the page HTML or load a saved HTML file instead.`,
+      );
     } finally {
       setIsLoading(false);
     }
@@ -231,96 +250,97 @@ export function WebsiteRearranger() {
       return;
     }
 
-    document.querySelectorAll("[data-layout-lab-moved], [data-layout-lab-selected], [data-layout-lab-dragging]").forEach((element) => {
-      element.removeAttribute("data-layout-lab-moved");
-      element.removeAttribute("data-layout-lab-selected");
-      element.removeAttribute("data-layout-lab-dragging");
-      element.removeAttribute("data-layout-lab-x");
-      element.removeAttribute("data-layout-lab-y");
-      if ("style" in element) {
-        styleFor(element).removeProperty("--layout-lab-x");
-        styleFor(element).removeProperty("--layout-lab-y");
-      }
-    });
+    document
+      .querySelectorAll(
+        "[data-layout-lab-moved], [data-layout-lab-selected], [data-layout-lab-dragging]",
+      )
+      .forEach((element) => {
+        element.removeAttribute("data-layout-lab-moved");
+        element.removeAttribute("data-layout-lab-selected");
+        element.removeAttribute("data-layout-lab-dragging");
+        element.removeAttribute("data-layout-lab-x");
+        element.removeAttribute("data-layout-lab-y");
+        if ("style" in element) {
+          styleFor(element).removeProperty("--layout-lab-x");
+          styleFor(element).removeProperty("--layout-lab-y");
+        }
+      });
     setSelection(null);
     setStatus("All drag offsets were reset to the imported layout.");
   }
 
   return (
-    <div className="website-rearranger">
-      <aside className="website-source-panel" aria-label="Website import controls">
-        <section>
-          <div className="eyebrow">Source</div>
-          <h2>Load a page</h2>
-          <form className="website-url-form" onSubmit={handleUrlSubmit}>
-            <label htmlFor="website-url">Website URL</label>
-            <div className="website-url-row">
-              <input
-                id="website-url"
-                type="text"
-                inputMode="url"
-                value={urlInput}
-                onChange={(event) => setUrlInput(event.target.value)}
-                placeholder="https://example.com"
-              />
-              <button type="submit" disabled={isLoading}>{isLoading ? "Loading…" : "Load"}</button>
-            </div>
-          </form>
-        </section>
-
-        <section className="website-import-fallbacks">
-          <label className="website-file-input">
-            <span>Saved HTML file</span>
-            <input type="file" accept="text/html,.html,.htm" onChange={handleFileChange} />
-          </label>
-
-          <form onSubmit={handlePastedHtmlSubmit}>
-            <label htmlFor="website-html">Or paste HTML</label>
-            <textarea
-              id="website-html"
-              value={pastedHtml}
-              onChange={(event) => setPastedHtml(event.target.value)}
-              placeholder="<!doctype html>…"
-              rows={8}
-            />
-            <button type="submit">Load pasted HTML</button>
-          </form>
-        </section>
-
-        <p className="website-import-status" role="status">{status}</p>
-        <p className="website-import-boundary">
-          Layout Lab is a static GitHub Pages app, so it cannot bypass a site&apos;s CORS policy. Imported documents run without scripts or form/navigation privileges.
-        </p>
-      </aside>
-
-      <section className="website-stage" aria-label="Rearrange imported website">
-        <div className="website-stage-toolbar">
-          <div>
-            <strong>{loadedFrom}</strong>
-            <span>
-              {selection ? `${selection.label} · x ${selection.x}px · y ${selection.y}px` : "No element selected"}
-            </span>
-          </div>
-          <button type="button" onClick={resetPositions} disabled={!snapshotHtml}>Reset positions</button>
+    <Board aria-label="Website" className="lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <section aria-label="Rearrange imported website" className="grid min-w-0 content-start gap-3">
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span className="font-medium">{loadedFrom}</span>
+          <span className="mr-auto text-muted-foreground">
+            {selection ? `${selection.label}, x ${selection.x}px, y ${selection.y}px` : ""}
+          </span>
+          <ToolButton onClick={resetPositions} disabled={!snapshotHtml}>
+            Reset positions
+          </ToolButton>
         </div>
-
-        <div className="website-frame-shell">
+        <div className="h-[60dvh] overflow-hidden rounded-md border border-border bg-muted/40 lg:h-[min(68dvh,42rem)]">
           {snapshotHtml ? (
             <iframe
               ref={frameRef}
               title="Imported website snapshot"
+              className="h-full w-full bg-white"
               srcDoc={snapshotHtml}
               sandbox="allow-same-origin"
               referrerPolicy="no-referrer"
               onLoad={attachFrameEditor}
             />
           ) : (
-            <div className="website-frame-empty">
-              Load a page to create an inert snapshot. Its own controls will not activate; dragging belongs to Layout Lab.
-            </div>
+            <p className="grid h-full place-content-center p-6 text-center text-sm text-muted-foreground">
+              Load a page to start.
+            </p>
           )}
         </div>
       </section>
-    </div>
+
+      <Controls aria-label="Website import controls">
+        <form className="flex items-end gap-2" onSubmit={handleUrlSubmit}>
+          <InputField
+            label="Website URL"
+            className="flex-1"
+            type="text"
+            inputMode="url"
+            value={urlInput}
+            onChange={(event) => setUrlInput(event.target.value)}
+            placeholder="https://example.com"
+          />
+          <Button type="submit" variant="outline" disabled={isLoading}>
+            {isLoading ? "Loading…" : "Load"}
+          </Button>
+        </form>
+        <InputField
+          label="Saved HTML file"
+          type="file"
+          accept="text/html,.html,.htm"
+          onChange={handleFileChange}
+        />
+        <form className="grid justify-items-start gap-2" onSubmit={handlePastedHtmlSubmit}>
+          <Label htmlFor="website-html">Or paste HTML</Label>
+          <Textarea
+            id="website-html"
+            className="font-mono text-xs"
+            value={pastedHtml}
+            onChange={(event) => setPastedHtml(event.target.value)}
+            placeholder="<!doctype html>…"
+            rows={8}
+          />
+          <ToolButton type="submit">Load pasted HTML</ToolButton>
+        </form>
+        <p className="text-sm" role="status">
+          {status}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Many sites do not allow other pages to read them. Save such a page as a file and open it
+          here. Scripts, forms and links in the snapshot stay off.
+        </p>
+      </Controls>
+    </Board>
   );
 }

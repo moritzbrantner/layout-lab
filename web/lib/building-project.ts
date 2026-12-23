@@ -1,8 +1,14 @@
-import {roomNeighbors, type Program} from "./room-layout";
+import { roomNeighbors, type Program } from "./room-layout";
 
-export type BuildingProject = {name: string; roomNames: string[]; program: Program};
+export type BuildingProject = { name: string; roomNames: string[]; program: Program };
 
-export const buildingProjectLimits = {rooms: 6, width: 12, depth: 8, nameLength: 80, fileBytes: 32_768};
+export const buildingProjectLimits = {
+  rooms: 6,
+  width: 12,
+  depth: 8,
+  nameLength: 80,
+  fileBytes: 32_768,
+};
 
 const fileKind = "layout-lab-room-program";
 const fileVersion = 1;
@@ -22,7 +28,11 @@ function integer(value: unknown, min: number, max: number, label: string): numbe
 }
 
 function name(value: unknown, label: string): string {
-  if (typeof value !== "string" || !value.trim() || value.length > buildingProjectLimits.nameLength) {
+  if (
+    typeof value !== "string" ||
+    !value.trim() ||
+    value.length > buildingProjectLimits.nameLength
+  ) {
     throw new Error(`${label} must contain 1–${buildingProjectLimits.nameLength} characters.`);
   }
   return value;
@@ -35,13 +45,19 @@ export function validateBuildingProject(value: unknown): BuildingProject {
   const width = integer(source.width, 1, buildingProjectLimits.width, "Envelope width");
   const depth = integer(source.depth, 1, buildingProjectLimits.depth, "Envelope depth");
   const entranceY = integer(source.entranceY, 0, depth - 1, "West entrance row");
-  if (!Array.isArray(source.rooms) || source.rooms.length < 1 || source.rooms.length > buildingProjectLimits.rooms) {
+  if (
+    !Array.isArray(source.rooms) ||
+    source.rooms.length < 1 ||
+    source.rooms.length > buildingProjectLimits.rooms
+  ) {
     throw new Error(`The program must contain 1–${buildingProjectLimits.rooms} rooms.`);
   }
   if (!Array.isArray(input.roomNames) || input.roomNames.length !== source.rooms.length) {
     throw new Error("Provide one name for each room.");
   }
-  const roomNames = Array.from(input.roomNames, (value: unknown, index) => name(value, `Room ${index + 1} name`));
+  const roomNames = Array.from(input.roomNames, (value: unknown, index) =>
+    name(value, `Room ${index + 1} name`),
+  );
   const rooms = Array.from(source.rooms, (value: unknown, index) => {
     const room = record(value);
     const target = record(room.target);
@@ -54,7 +70,7 @@ export function validateBuildingProject(value: unknown): BuildingProject {
       },
     };
   });
-  const maxDoors = rooms.length * (rooms.length - 1) / 2;
+  const maxDoors = (rooms.length * (rooms.length - 1)) / 2;
   if (!Array.isArray(source.passages) || source.passages.length > maxDoors) {
     throw new Error(`Provide a list of up to ${maxDoors} required doors.`);
   }
@@ -63,15 +79,24 @@ export function validateBuildingProject(value: unknown): BuildingProject {
       throw new Error(`Door ${index + 1} must name two room indices.`);
     }
     const label = `Door ${index + 1} room index`;
-    return [integer(value[0], 0, rooms.length - 1, label), integer(value[1], 0, rooms.length - 1, label)];
+    return [
+      integer(value[0], 0, rooms.length - 1, label),
+      integer(value[1], 0, rooms.length - 1, label),
+    ];
   });
-  const program = {width, depth, entranceY, rooms, passages};
+  const program = { width, depth, entranceY, rooms, passages };
   roomNeighbors(program);
-  return {name: title, roomNames, program};
+  return { name: title, roomNames, program };
 }
 
 export function serializeBuildingProject(project: BuildingProject): string {
-  return JSON.stringify({kind: fileKind, version: fileVersion, ...validateBuildingProject(project)}, null, 2) + "\n";
+  return (
+    JSON.stringify(
+      { kind: fileKind, version: fileVersion, ...validateBuildingProject(project) },
+      null,
+      2,
+    ) + "\n"
+  );
 }
 
 export function parseBuildingProject(json: string): BuildingProject {

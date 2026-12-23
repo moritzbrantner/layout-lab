@@ -1,8 +1,4 @@
-import type {
-  Grid3DDefinition,
-  Grid3DItem,
-  Grid3DPlacement,
-} from "./grid-3d-model";
+import type { Grid3DDefinition, Grid3DItem, Grid3DPlacement } from "./grid-3d-model";
 
 export type Grid3DAxis = "column" | "row" | "layer";
 
@@ -63,13 +59,15 @@ export function serializeGrid3DDefinition(definition: Grid3DDefinition): string 
     "}",
   ].join("\n");
 
-  const items = definition.items.map((item) => [
-    `.${item.id} {`,
-    `  grid-column: ${placementSource(item.column)};`,
-    `  grid-row: ${placementSource(item.row)};`,
-    `  grid-layer: ${placementSource(item.layer)};`,
-    "}",
-  ].join("\n"));
+  const items = definition.items.map((item) =>
+    [
+      `.${item.id} {`,
+      `  grid-column: ${placementSource(item.column)};`,
+      `  grid-row: ${placementSource(item.row)};`,
+      `  grid-layer: ${placementSource(item.layer)};`,
+      "}",
+    ].join("\n"),
+  );
 
   return [scene, ...items].join("\n\n");
 }
@@ -87,9 +85,9 @@ export function updateGrid3DTrack(
   }
   tracks[index] = value;
 
-  if (axis === "column") return {...definition, columns: tracks};
-  if (axis === "row") return {...definition, rows: tracks};
-  return {...definition, layers: tracks};
+  if (axis === "column") return { ...definition, columns: tracks };
+  if (axis === "row") return { ...definition, rows: tracks };
+  return { ...definition, layers: tracks };
 }
 
 export function updateGrid3DGap(
@@ -100,7 +98,7 @@ export function updateGrid3DGap(
   assertGapValue(value);
   return {
     ...definition,
-    gaps: {...definition.gaps, [axis]: value},
+    gaps: { ...definition.gaps, [axis]: value },
   };
 }
 
@@ -135,21 +133,15 @@ export function updateGrid3DItemPlacement(
 
   return {
     ...definition,
-    items: definition.items.map((candidate) => candidate.id === itemId
-      ? {...candidate, [axis]: {start, span}}
-      : candidate),
+    items: definition.items.map((candidate) =>
+      candidate.id === itemId ? { ...candidate, [axis]: { start, span } } : candidate,
+    ),
   };
 }
 
-function cellOccupied(
-  item: Grid3DItem,
-  column: number,
-  row: number,
-  layer: number,
-): boolean {
-  const within = (placement: Grid3DPlacement, line: number) => (
-    line >= placement.start && line < placement.start + placement.span
-  );
+function cellOccupied(item: Grid3DItem, column: number, row: number, layer: number): boolean {
+  const within = (placement: Grid3DPlacement, line: number) =>
+    line >= placement.start && line < placement.start + placement.span;
   return within(item.column, column) && within(item.row, row) && within(item.layer, layer);
 }
 
@@ -161,7 +153,7 @@ function nextItemId(definition: Grid3DDefinition): string {
 }
 
 export function addGrid3DItem(definition: Grid3DDefinition): Grid3DDefinition {
-  let placement = {column: 1, row: 1, layer: 1};
+  let placement = { column: 1, row: 1, layer: 1 };
   let found = false;
 
   for (let layer = 1; layer <= definition.layers.length && !found; layer += 1) {
@@ -169,7 +161,7 @@ export function addGrid3DItem(definition: Grid3DDefinition): Grid3DDefinition {
       for (let column = 1; column <= definition.columns.length; column += 1) {
         const occupied = definition.items.some((item) => cellOccupied(item, column, row, layer));
         if (!occupied) {
-          placement = {column, row, layer};
+          placement = { column, row, layer };
           found = true;
           break;
         }
@@ -183,18 +175,15 @@ export function addGrid3DItem(definition: Grid3DDefinition): Grid3DDefinition {
       ...definition.items,
       {
         id: nextItemId(definition),
-        column: {start: placement.column, span: 1},
-        row: {start: placement.row, span: 1},
-        layer: {start: placement.layer, span: 1},
+        column: { start: placement.column, span: 1 },
+        row: { start: placement.row, span: 1 },
+        layer: { start: placement.layer, span: 1 },
       },
     ],
   };
 }
 
-export function removeGrid3DItem(
-  definition: Grid3DDefinition,
-  itemId: string,
-): Grid3DDefinition {
+export function removeGrid3DItem(definition: Grid3DDefinition, itemId: string): Grid3DDefinition {
   if (!definition.items.some((item) => item.id === itemId)) {
     throw new Error(`Unknown Grid3D item: ${itemId}`);
   }

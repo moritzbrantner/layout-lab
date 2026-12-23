@@ -1,4 +1,4 @@
-import type {BrowserLayoutGeometry, GeometryComparison} from "./browser-layout-adapter";
+import type { BrowserLayoutGeometry, GeometryComparison } from "./browser-layout-adapter";
 import {
   compareLayoutDifferentialFixture,
   engineGeometryForDifferentialFixture,
@@ -76,7 +76,13 @@ function hexSeed(seed: number) {
   return normalizeSeed(seed).toString(16).padStart(8, "0");
 }
 
-function caseId(kind: GeneratedLayoutKind, seed: number, index: number, innerSize: number, gapSize: number) {
+function caseId(
+  kind: GeneratedLayoutKind,
+  seed: number,
+  index: number,
+  innerSize: number,
+  gapSize: number,
+) {
   return `${kind}-${hexSeed(seed)}-${String(index).padStart(3, "0")}-${innerSize}-${gapSize}`;
 }
 
@@ -97,9 +103,22 @@ function makeCase({
   innerSize: number;
   gapSize: number;
 }): GeneratedLayoutCase {
-  if (!Number.isInteger(index) || index < 0) throw new Error("generated layout case index must be a non-negative integer");
-  assertStep(innerSize, GENERATED_WIDTH_MIN, GENERATED_WIDTH_MAX, GENERATED_WIDTH_STEP, "generated layout innerSize");
-  assertStep(gapSize, GENERATED_GAP_MIN, GENERATED_GAP_MAX, GENERATED_GAP_STEP, "generated layout gapSize");
+  if (!Number.isInteger(index) || index < 0)
+    throw new Error("generated layout case index must be a non-negative integer");
+  assertStep(
+    innerSize,
+    GENERATED_WIDTH_MIN,
+    GENERATED_WIDTH_MAX,
+    GENERATED_WIDTH_STEP,
+    "generated layout innerSize",
+  );
+  assertStep(
+    gapSize,
+    GENERATED_GAP_MIN,
+    GENERATED_GAP_MAX,
+    GENERATED_GAP_STEP,
+    "generated layout gapSize",
+  );
   const safeSeed = normalizeSeed(seed);
   return {
     id: caseId(kind, safeSeed, index, innerSize, gapSize),
@@ -141,17 +160,25 @@ function pickStepped(random: () => number, minimum: number, maximum: number, ste
   return minimum + index * step;
 }
 
-export function generateLayoutDifferentialCases(seed: number, count: number): readonly GeneratedLayoutCase[] {
+export function generateLayoutDifferentialCases(
+  seed: number,
+  count: number,
+): readonly GeneratedLayoutCase[] {
   if (!Number.isInteger(count) || count < 0 || count > 512) {
     throw new Error("generated layout case count must be an integer between 0 and 512");
   }
   const safeSeed = normalizeSeed(seed);
   const random = createRandom(safeSeed);
-  return Array.from({length: count}, (_, index) => {
+  return Array.from({ length: count }, (_, index) => {
     const kind: GeneratedLayoutKind = random() < 0.5 ? "flex" : "grid";
-    const innerSize = pickStepped(random, GENERATED_WIDTH_MIN, GENERATED_WIDTH_MAX, GENERATED_WIDTH_STEP);
+    const innerSize = pickStepped(
+      random,
+      GENERATED_WIDTH_MIN,
+      GENERATED_WIDTH_MAX,
+      GENERATED_WIDTH_STEP,
+    );
     const gapSize = pickStepped(random, GENERATED_GAP_MIN, GENERATED_GAP_MAX, GENERATED_GAP_STEP);
-    return makeCase({seed: safeSeed, index, kind, innerSize, gapSize});
+    return makeCase({ seed: safeSeed, index, kind, innerSize, gapSize });
   });
 }
 
@@ -162,14 +189,19 @@ export function replayGeneratedLayoutCase(seed: number, index: number): Generate
   return generateLayoutDifferentialCases(seed, index + 1)[index]!;
 }
 
-export function materializeGeneratedLayoutFixture(layoutCase: GeneratedLayoutCase): LayoutDifferentialFixture {
-  const options = layoutCase.kind === "flex"
-    ? {flexInnerSize: layoutCase.innerSize, flexGapSize: layoutCase.gapSize}
-    : {gridInnerSize: layoutCase.innerSize, gridGapSize: layoutCase.gapSize};
+export function materializeGeneratedLayoutFixture(
+  layoutCase: GeneratedLayoutCase,
+): LayoutDifferentialFixture {
+  const options =
+    layoutCase.kind === "flex"
+      ? { flexInnerSize: layoutCase.innerSize, flexGapSize: layoutCase.gapSize }
+      : { gridInnerSize: layoutCase.innerSize, gridGapSize: layoutCase.gapSize };
   return getLayoutDifferentialFixture(layoutCase.fixtureId, options);
 }
 
-export function replayGeneratedEngineGeometry(layoutCase: GeneratedLayoutCase): readonly BrowserLayoutGeometry[] {
+export function replayGeneratedEngineGeometry(
+  layoutCase: GeneratedLayoutCase,
+): readonly BrowserLayoutGeometry[] {
   return engineGeometryForDifferentialFixture(materializeGeneratedLayoutFixture(layoutCase));
 }
 
@@ -178,12 +210,14 @@ function mismatchFields(comparisons: readonly GeometryComparison[]): Differentia
   comparisons.forEach((comparison) => {
     if (comparison.matches) return;
     if (!comparison.engine || !comparison.browser) {
-      mismatches.push({id: comparison.id, field: "missing", delta: null});
+      mismatches.push({ id: comparison.id, field: "missing", delta: null });
       return;
     }
-    comparison.fields.filter((field) => !field.matches).forEach((field) => {
-      mismatches.push({id: comparison.id, field: field.field, delta: field.delta});
-    });
+    comparison.fields
+      .filter((field) => !field.matches)
+      .forEach((field) => {
+        mismatches.push({ id: comparison.id, field: field.field, delta: field.delta });
+      });
   });
   return mismatches;
 }
@@ -199,12 +233,14 @@ function fnv1a(value: string) {
 
 export function createDifferentialMismatchEvidence(
   layoutCase: GeneratedLayoutCase,
-  browser: {engine: DifferentialBrowserEngine; version: string},
+  browser: { engine: DifferentialBrowserEngine; version: string },
   browserGeometry: readonly BrowserLayoutGeometry[],
 ): DifferentialMismatchEvidence {
   if (!browser.version.trim()) throw new Error("browser evidence requires a version");
   const fixture = materializeGeneratedLayoutFixture(layoutCase);
-  const sortedBrowserGeometry = [...browserGeometry].sort((left, right) => left.id.localeCompare(right.id));
+  const sortedBrowserGeometry = [...browserGeometry].sort((left, right) =>
+    left.id.localeCompare(right.id),
+  );
   const comparisons = compareLayoutDifferentialFixture(fixture, sortedBrowserGeometry);
   const mismatches = mismatchFields(comparisons);
   if (mismatches.length === 0) {
@@ -221,30 +257,44 @@ export function createDifferentialMismatchEvidence(
     mismatches,
   } as const;
   const fingerprint = fnv1a(JSON.stringify(evidenceWithoutFingerprint));
-  return {...evidenceWithoutFingerprint, fingerprint};
+  return { ...evidenceWithoutFingerprint, fingerprint };
 }
 
 function candidateCases(original: GeneratedLayoutCase) {
   const candidates: GeneratedLayoutCase[] = [];
-  for (let innerSize = GENERATED_WIDTH_MIN; innerSize <= original.innerSize; innerSize += GENERATED_WIDTH_STEP) {
-    for (let gapSize = GENERATED_GAP_MIN; gapSize <= original.gapSize; gapSize += GENERATED_GAP_STEP) {
-      candidates.push(makeCase({
-        seed: original.seed,
-        index: original.index,
-        kind: original.kind,
-        innerSize,
-        gapSize,
-      }));
+  for (
+    let innerSize = GENERATED_WIDTH_MIN;
+    innerSize <= original.innerSize;
+    innerSize += GENERATED_WIDTH_STEP
+  ) {
+    for (
+      let gapSize = GENERATED_GAP_MIN;
+      gapSize <= original.gapSize;
+      gapSize += GENERATED_GAP_STEP
+    ) {
+      candidates.push(
+        makeCase({
+          seed: original.seed,
+          index: original.index,
+          kind: original.kind,
+          innerSize,
+          gapSize,
+        }),
+      );
     }
   }
   return candidates.sort((left, right) => {
-    const leftComplexity = (left.innerSize - GENERATED_WIDTH_MIN) / GENERATED_WIDTH_STEP
-      + (left.gapSize - GENERATED_GAP_MIN) / GENERATED_GAP_STEP;
-    const rightComplexity = (right.innerSize - GENERATED_WIDTH_MIN) / GENERATED_WIDTH_STEP
-      + (right.gapSize - GENERATED_GAP_MIN) / GENERATED_GAP_STEP;
-    return leftComplexity - rightComplexity
-      || left.innerSize - right.innerSize
-      || left.gapSize - right.gapSize;
+    const leftComplexity =
+      (left.innerSize - GENERATED_WIDTH_MIN) / GENERATED_WIDTH_STEP +
+      (left.gapSize - GENERATED_GAP_MIN) / GENERATED_GAP_STEP;
+    const rightComplexity =
+      (right.innerSize - GENERATED_WIDTH_MIN) / GENERATED_WIDTH_STEP +
+      (right.gapSize - GENERATED_GAP_MIN) / GENERATED_GAP_STEP;
+    return (
+      leftComplexity - rightComplexity ||
+      left.innerSize - right.innerSize ||
+      left.gapSize - right.gapSize
+    );
   });
 }
 
@@ -252,30 +302,34 @@ export function minimizeGeneratedLayoutMismatch(
   original: GeneratedLayoutCase,
   mismatchOracle: (candidate: GeneratedLayoutCase) => boolean,
 ): DifferentialMinimizationResult {
-  if (!mismatchOracle(original)) throw new Error(`${original.id}: original case does not reproduce the mismatch`);
+  if (!mismatchOracle(original))
+    throw new Error(`${original.id}: original case does not reproduce the mismatch`);
   let attemptedCases = 1;
   for (const candidate of candidateCases(original)) {
-    if (candidate.innerSize === original.innerSize && candidate.gapSize === original.gapSize) continue;
+    if (candidate.innerSize === original.innerSize && candidate.gapSize === original.gapSize)
+      continue;
     attemptedCases += 1;
     if (mismatchOracle(candidate)) {
-      return {original, minimized: candidate, attemptedCases};
+      return { original, minimized: candidate, attemptedCases };
     }
   }
-  return {original, minimized: original, attemptedCases};
+  return { original, minimized: original, attemptedCases };
 }
 
 export async function minimizeGeneratedLayoutMismatchAsync(
   original: GeneratedLayoutCase,
   mismatchOracle: (candidate: GeneratedLayoutCase) => Promise<boolean>,
 ): Promise<DifferentialMinimizationResult> {
-  if (!(await mismatchOracle(original))) throw new Error(`${original.id}: original case does not reproduce the mismatch`);
+  if (!(await mismatchOracle(original)))
+    throw new Error(`${original.id}: original case does not reproduce the mismatch`);
   let attemptedCases = 1;
   for (const candidate of candidateCases(original)) {
-    if (candidate.innerSize === original.innerSize && candidate.gapSize === original.gapSize) continue;
+    if (candidate.innerSize === original.innerSize && candidate.gapSize === original.gapSize)
+      continue;
     attemptedCases += 1;
     if (await mismatchOracle(candidate)) {
-      return {original, minimized: candidate, attemptedCases};
+      return { original, minimized: candidate, attemptedCases };
     }
   }
-  return {original, minimized: original, attemptedCases};
+  return { original, minimized: original, attemptedCases };
 }

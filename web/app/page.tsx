@@ -1,41 +1,79 @@
 import Link from "next/link";
-import {experiments} from "@/lib/experiments";
+import { LabPage } from "@/components/lab";
+import { editorCollections, experimentsIn } from "@/lib/editor-pages";
+
+const tools = [
+  {
+    href: "/workbench/",
+    title: "Workbench",
+    summary: "Build a tree of boxes and see its layout in 2D and 3D.",
+  },
+  {
+    href: "/grid-3d/",
+    title: "3D grid",
+    summary: "Place boxes in columns, rows and layers.",
+  },
+  {
+    href: "/building-layout/",
+    title: "Building",
+    summary: "Arrange rooms, doors and windows with a bounded search.",
+  },
+  {
+    href: "/website/",
+    title: "Website",
+    summary: "Drag the elements of a page to new places.",
+  },
+  {
+    href: "/costs/",
+    title: "Costs",
+    summary: "Counted work of the layout algorithms as the input grows.",
+  },
+  {
+    href: "/fixtures/",
+    title: "Fixtures",
+    summary: "Small layouts at a fixed size for screenshot comparison.",
+  },
+];
+
+const groups = [
+  { id: "tools", title: "Tools", links: tools },
+  ...editorCollections.map(({ id, title }) => ({
+    id,
+    title,
+    links: experimentsIn(id).map((experiment) => ({
+      href: `/editors/${experiment.id}/`,
+      title: experiment.title,
+      summary: experiment.summary,
+    })),
+  })),
+];
 
 export default function Home() {
   return (
-    <main className="editor-index-page">
-      <section className="editor-index-intro">
-        <div className="eyebrow">layout lab</div>
-        <h1>Choose one editor.</h1>
-        <p>
-          Each layout experiment now has its own page so the controls, explanation, and viewport can stay focused on one layout problem at a time.
-        </p>
-      </section>
-
-      <nav className="editor-directory" aria-label="Layout Lab editor directory">
-        <Link href="/workbench">
-          <strong>Object workbench</strong>
-          <span>Build one object tree, edit properties directly inside its elements, and switch between 2D and 3D views.</span>
-        </Link>
-        <Link href="/building-layout">
-          <strong>Building layout</strong>
-          <span>Compare room and window assignments, inspect doors and structural bays, and replay a bounded search.</span>
-        </Link>
-        <Link href="/grid-3d">
-          <strong>3D Grid</strong>
-          <span>Codify boxes with CSS Grid-like columns, rows, layers, gaps, and spans, then inspect the resolved spatial layout.</span>
-        </Link>
-        <Link href="/website">
-          <strong>Website rearranger</strong>
-          <span>Import an inert website snapshot, block its own interactions, and drag visible DOM elements into new positions.</span>
-        </Link>
-        {experiments.map((experiment) => (
-          <Link key={experiment.id} href={`/editors/${experiment.id}`}>
-            <strong>{experiment.title}</strong>
-            <span>{experiment.summary}</span>
-          </Link>
-        ))}
-      </nav>
-    </main>
+    <LabPage
+      title="Layout Lab"
+      description="Change a layout rule and see the boxes the browser makes of it, next to a small model that explains the numbers."
+    >
+      {groups.map((group) => (
+        <section key={group.id} aria-labelledby={group.id} className="grid gap-3">
+          <h2 id={group.id} className="text-lg font-semibold">
+            {group.title}
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {group.links.map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  className="grid h-full content-start gap-1 rounded-lg border border-border bg-card p-4 outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <span className="font-medium">{link.title}</span>
+                  <span className="text-sm leading-6 text-muted-foreground">{link.summary}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </LabPage>
   );
 }

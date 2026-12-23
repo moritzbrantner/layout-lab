@@ -1,17 +1,22 @@
-import {describe, expect, test} from "bun:test";
-import {buildFlexEngineTree, buildGridEngineTree} from "./layout-engine-fixtures";
-import {layoutBlockTree, layoutFlexTree, layoutGridTree, type LayoutBox} from "./layout-engine";
+import { describe, expect, test } from "bun:test";
+import { buildFlexEngineTree, buildGridEngineTree } from "./layout-engine-fixtures";
+import { layoutBlockTree, layoutFlexTree, layoutGridTree, type LayoutBox } from "./layout-engine";
 import {
   createIncrementalLayoutCache,
   recomputeIncrementalLayout,
   type IncrementalLayoutCache,
   type IncrementalLayoutResult,
 } from "./incremental-layout";
-import {buildLayoutInvalidationGraph, type LayoutMutation} from "./layout-invalidation";
-import {buildBlockLayoutTree, buildFlexLayoutTree, updateLayoutNode, type LayoutNode} from "./layout-tree";
+import { buildLayoutInvalidationGraph, type LayoutMutation } from "./layout-invalidation";
+import {
+  buildBlockLayoutTree,
+  buildFlexLayoutTree,
+  updateLayoutNode,
+  type LayoutNode,
+} from "./layout-tree";
 
 function geometry(boxes: readonly LayoutBox[]) {
-  return boxes.map((box) => ({id: box.id, ...box.rect}));
+  return boxes.map((box) => ({ id: box.id, ...box.rect }));
 }
 
 describe("incremental layout execution", () => {
@@ -20,7 +25,7 @@ describe("incremental layout execution", () => {
     const cache = createIncrementalLayoutCache(before);
     const next = updateLayoutNode(before, "content", (node) => ({
       ...node,
-      style: {...node.style, height: 180},
+      style: { ...node.style, height: 180 },
     }));
 
     const incremental = recomputeIncrementalLayout(cache, next, {
@@ -49,7 +54,7 @@ describe("incremental layout execution", () => {
     const cache = createIncrementalLayoutCache(before);
     const next = updateLayoutNode(before, "content", (node) => ({
       ...node,
-      style: {...node.style, width: 300},
+      style: { ...node.style, width: 300 },
     }));
 
     const incremental = recomputeIncrementalLayout(cache, next, {
@@ -71,7 +76,7 @@ describe("incremental layout execution", () => {
     const cache = createIncrementalLayoutCache(before);
     const next = updateLayoutNode(before, "item-b", (node) => ({
       ...node,
-      style: {...node.style, flexItem: {...node.style.flexItem!, grow: 3}},
+      style: { ...node.style, flexItem: { ...node.style.flexItem!, grow: 3 } },
     }));
 
     const incremental = recomputeIncrementalLayout(cache, next, {
@@ -94,7 +99,7 @@ describe("incremental layout execution", () => {
     const cache = createIncrementalLayoutCache(before);
     const next = updateLayoutNode(before, "item-b", (node) => ({
       ...node,
-      style: {...node.style, height: 104},
+      style: { ...node.style, height: 104 },
     }));
 
     const incremental = recomputeIncrementalLayout(cache, next, {
@@ -116,7 +121,7 @@ describe("incremental layout execution", () => {
     const cache = createIncrementalLayoutCache(before);
     const next = updateLayoutNode(before, "item-b", (node) => ({
       ...node,
-      style: {...node.style, width: 999},
+      style: { ...node.style, width: 999 },
     }));
 
     const incremental = recomputeIncrementalLayout(cache, next, {
@@ -143,7 +148,7 @@ describe("incremental layout execution", () => {
       ...node,
       style: {
         ...node.style,
-        gridItem: {...node.style.gridItem!, minContribution: 340},
+        gridItem: { ...node.style.gridItem!, minContribution: 340 },
       },
     }));
 
@@ -165,14 +170,14 @@ describe("incremental layout execution", () => {
   test("accepts a declared Grid track-list mutation as one semantic field", () => {
     const before = buildGridEngineTree();
     const cache = createIncrementalLayoutCache(before);
-    const columns = before.style.gridContainer!.columns.map((track, index) => (
-      index === 0 ? {...track, minSize: track.minSize + 12} : track
-    ));
+    const columns = before.style.gridContainer!.columns.map((track, index) =>
+      index === 0 ? { ...track, minSize: track.minSize + 12 } : track,
+    );
     const next: LayoutNode = {
       ...before,
       style: {
         ...before.style,
-        gridContainer: {...before.style.gridContainer!, columns},
+        gridContainer: { ...before.style.gridContainer!, columns },
       },
     };
 
@@ -194,7 +199,7 @@ describe("incremental layout execution", () => {
       ...node,
       style: {
         ...node.style,
-        gridItem: {...node.style.gridItem!, columnStart: 1},
+        gridItem: { ...node.style.gridItem!, columnStart: 1 },
       },
     }));
 
@@ -217,18 +222,18 @@ describe("incremental layout execution", () => {
     const before: LayoutNode = {
       id: "root",
       label: "Root",
-      style: {display: "block", width: 320},
+      style: { display: "block", width: 320 },
       children: [
         {
           id: "child",
           label: "Child",
-          style: {display: "block", height: 20},
+          style: { display: "block", height: 20 },
           children: [],
         },
       ],
     };
     const cache = createIncrementalLayoutCache(before);
-    const fixedRoot = {...before, style: {...before.style, height: 100}};
+    const fixedRoot = { ...before, style: { ...before.style, height: 100 } };
     const first = recomputeIncrementalLayout(cache, fixedRoot, {
       kind: "style",
       nodeId: "root",
@@ -236,7 +241,7 @@ describe("incremental layout execution", () => {
     });
     const resizedChild = updateLayoutNode(fixedRoot, "child", (node) => ({
       ...node,
-      style: {...node.style, height: 40},
+      style: { ...node.style, height: 40 },
     }));
 
     const second = recomputeIncrementalLayout(first.cache, resizedChild, {
@@ -258,14 +263,16 @@ describe("incremental layout execution", () => {
     const cache = createIncrementalLayoutCache(before);
     const next = updateLayoutNode(before, "content", (node) => ({
       ...node,
-      style: {...node.style, marginBlockBefore: -1},
+      style: { ...node.style, marginBlockBefore: -1 },
     }));
 
-    expect(() => recomputeIncrementalLayout(cache, next, {
-      kind: "style",
-      nodeId: "content",
-      field: "marginBlockBefore",
-    })).toThrow("marginBlockBefore must be finite and non-negative");
+    expect(() =>
+      recomputeIncrementalLayout(cache, next, {
+        kind: "style",
+        nodeId: "content",
+        field: "marginBlockBefore",
+      }),
+    ).toThrow("marginBlockBefore must be finite and non-negative");
   });
 
   test("fails closed when the declared mutation does not match the tree diff", () => {
@@ -273,50 +280,59 @@ describe("incremental layout execution", () => {
     const cache = createIncrementalLayoutCache(before);
     const next = updateLayoutNode(before, "item-b", (node) => ({
       ...node,
-      style: {...node.style, flexItem: {...node.style.flexItem!, grow: 3}},
+      style: { ...node.style, flexItem: { ...node.style.flexItem!, grow: 3 } },
     }));
 
-    expect(() => recomputeIncrementalLayout(cache, next, {
-      kind: "style",
-      nodeId: "item-b",
-      field: "height",
-    })).toThrow("declared style mutation item-b.height does not match layout-tree change: item-b.flexItem.grow");
+    expect(() =>
+      recomputeIncrementalLayout(cache, next, {
+        kind: "style",
+        nodeId: "item-b",
+        field: "height",
+      }),
+    ).toThrow(
+      "declared style mutation item-b.height does not match layout-tree change: item-b.flexItem.grow",
+    );
   });
 
   test("fails closed when a style mutation is paired with a structural change", () => {
     const before = buildFlexEngineTree();
     const cache = createIncrementalLayoutCache(before);
-    const next = {...before, children: [...before.children].reverse()};
+    const next = { ...before, children: [...before.children].reverse() };
 
-    expect(() => recomputeIncrementalLayout(cache, next, {
-      kind: "style",
-      nodeId: "item-b",
-      field: "height",
-    })).toThrow("unchanged layout-tree shape");
+    expect(() =>
+      recomputeIncrementalLayout(cache, next, {
+        kind: "style",
+        nodeId: "item-b",
+        field: "height",
+      }),
+    ).toThrow("unchanged layout-tree shape");
   });
 
   test("fails closed for structural changes until the graph is rebuilt", () => {
     const before = buildFlexEngineTree();
     const cache = createIncrementalLayoutCache(before);
-    const next = {...before, children: [...before.children].reverse()};
+    const next = { ...before, children: [...before.children].reverse() };
 
-    expect(() => recomputeIncrementalLayout(cache, next, {
-      kind: "children",
-      parentId: "root",
-      operation: "reorder",
-    })).toThrow("structural mutations require rebuilding the invalidation graph");
+    expect(() =>
+      recomputeIncrementalLayout(cache, next, {
+        kind: "children",
+        parentId: "root",
+        operation: "reorder",
+      }),
+    ).toThrow("structural mutations require rebuilding the invalidation graph");
   });
 });
 
 type ChainStep = {
-  mutation: Extract<LayoutMutation, {kind: "style"}>;
+  mutation: Extract<LayoutMutation, { kind: "style" }>;
   apply: (tree: LayoutNode) => LayoutNode;
   /** A fresh style object with unchanged semantics: no retained work allowed. */
   noop?: boolean;
 };
 
 function restyle(nodeId: string, update: (style: LayoutNode["style"]) => LayoutNode["style"]) {
-  return (tree: LayoutNode) => updateLayoutNode(tree, nodeId, (node) => ({...node, style: update(node.style)}));
+  return (tree: LayoutNode) =>
+    updateLayoutNode(tree, nodeId, (node) => ({ ...node, style: update(node.style) }));
 }
 
 function cleanLayout(tree: LayoutNode) {
@@ -329,7 +345,9 @@ function cleanLayout(tree: LayoutNode) {
 function expectedReporting(previousTree: LayoutNode, result: IncrementalLayoutResult) {
   const graph = buildLayoutInvalidationGraph(previousTree);
   const layoutNodeIdByPhase = new Map(graph.nodes.map((node) => [node.id, node.layoutNodeId]));
-  const dirty = new Set(result.plan.dirtyPhaseIds.map((phaseId) => layoutNodeIdByPhase.get(phaseId)));
+  const dirty = new Set(
+    result.plan.dirtyPhaseIds.map((phaseId) => layoutNodeIdByPhase.get(phaseId)),
+  );
   const order = [...new Set(graph.nodes.map((node) => node.layoutNodeId))];
   return {
     recomputedNodeIds: order.filter((id) => dirty.has(id)),
@@ -344,7 +362,7 @@ function changedBoxCount(previous: IncrementalLayoutCache, next: IncrementalLayo
 
 function runEquivalenceChain(initial: LayoutNode, steps: readonly ChainStep[]) {
   let cache = createIncrementalLayoutCache(initial);
-  const history: Array<{cache: IncrementalLayoutCache; boxes: readonly LayoutBox[]}> = [];
+  const history: Array<{ cache: IncrementalLayoutCache; boxes: readonly LayoutBox[] }> = [];
   steps.forEach((step, index) => {
     const label = `step ${index + 1} (${step.mutation.nodeId}.${step.mutation.field})`;
     const nextTree = step.apply(cache.tree);
@@ -354,7 +372,10 @@ function runEquivalenceChain(initial: LayoutNode, steps: readonly ChainStep[]) {
     // Observable output is exactly the clean layout, in clean pre-order flatten order.
     expect(result.cache.boxes, label).toEqual(clean.boxes);
     expect(result.cache.root, label).toEqual(clean.root);
-    expect(result.cache.boxes.map((box) => box.id), label).toEqual(clean.boxes.map((box) => box.id));
+    expect(
+      result.cache.boxes.map((box) => box.id),
+      label,
+    ).toEqual(clean.boxes.map((box) => box.id));
 
     // Reuse reporting keeps its contents and order.
     const expected = expectedReporting(cache.tree, result);
@@ -363,24 +384,32 @@ function runEquivalenceChain(initial: LayoutNode, steps: readonly ChainStep[]) {
     expect(result.work.reusedNodes, label).toBe(expected.reusedNodeIds.length);
 
     // Retained-state work is reported as deterministic evidence.
-    const {retainedEntryWrites, reportingNodeVisits} = result.work;
-    expect(Number.isInteger(retainedEntryWrites) && retainedEntryWrites >= 0, `${label} retainedEntryWrites`).toBe(true);
-    expect(Number.isInteger(reportingNodeVisits) && reportingNodeVisits >= 0, `${label} reportingNodeVisits`).toBe(true);
+    const { retainedEntryWrites, reportingNodeVisits } = result.work;
+    expect(
+      Number.isInteger(retainedEntryWrites) && retainedEntryWrites >= 0,
+      `${label} retainedEntryWrites`,
+    ).toBe(true);
+    expect(
+      Number.isInteger(reportingNodeVisits) && reportingNodeVisits >= 0,
+      `${label} reportingNodeVisits`,
+    ).toBe(true);
     if (step.noop) {
       expect(result.plan.dirtyPhaseIds, label).toEqual([]);
       expect(retainedEntryWrites, label).toBe(0);
       expect(reportingNodeVisits, label).toBe(0);
     } else {
       // Every box whose geometry changed must have been written to retained storage.
-      expect(retainedEntryWrites, label).toBeGreaterThanOrEqual(changedBoxCount(cache, result.cache));
+      expect(retainedEntryWrites, label).toBeGreaterThanOrEqual(
+        changedBoxCount(cache, result.cache),
+      );
     }
 
-    history.push({cache: result.cache, boxes: structuredClone(clean.boxes)});
+    history.push({ cache: result.cache, boxes: structuredClone(clean.boxes) });
     cache = result.cache;
   });
 
   // Retained storage shared between steps must not leak later writes into earlier caches.
-  history.forEach(({cache: earlier, boxes}, index) => {
+  history.forEach(({ cache: earlier, boxes }, index) => {
     expect(earlier.boxes, `cache of step ${index + 1} after the chain`).toEqual(boxes);
   });
 }
@@ -388,28 +417,66 @@ function runEquivalenceChain(initial: LayoutNode, steps: readonly ChainStep[]) {
 describe("retained box storage and reuse reporting stay equivalent to clean layout", () => {
   test("block mutation chain", () => {
     runEquivalenceChain(buildBlockLayoutTree(), [
-      {mutation: {kind: "style", nodeId: "content", field: "height"}, apply: restyle("content", (style) => ({...style, height: 180}))},
-      {mutation: {kind: "style", nodeId: "content", field: "width"}, apply: restyle("content", (style) => ({...style, width: 300}))},
-      {mutation: {kind: "style", nodeId: "footer", field: "marginBlockBefore"}, apply: restyle("footer", (style) => ({...style, marginBlockBefore: 8}))},
-      {mutation: {kind: "style", nodeId: "header", field: "height"}, apply: restyle("header", (style) => ({...style})), noop: true},
-      {mutation: {kind: "style", nodeId: "block-root", field: "width"}, apply: restyle("block-root", (style) => ({...style, width: 400}))},
-      {mutation: {kind: "style", nodeId: "header", field: "height"}, apply: restyle("header", (style) => ({...style, height: 30}))},
-      {mutation: {kind: "style", nodeId: "content", field: "height"}, apply: restyle("content", (style) => ({...style, height: 132}))},
+      {
+        mutation: { kind: "style", nodeId: "content", field: "height" },
+        apply: restyle("content", (style) => ({ ...style, height: 180 })),
+      },
+      {
+        mutation: { kind: "style", nodeId: "content", field: "width" },
+        apply: restyle("content", (style) => ({ ...style, width: 300 })),
+      },
+      {
+        mutation: { kind: "style", nodeId: "footer", field: "marginBlockBefore" },
+        apply: restyle("footer", (style) => ({ ...style, marginBlockBefore: 8 })),
+      },
+      {
+        mutation: { kind: "style", nodeId: "header", field: "height" },
+        apply: restyle("header", (style) => ({ ...style })),
+        noop: true,
+      },
+      {
+        mutation: { kind: "style", nodeId: "block-root", field: "width" },
+        apply: restyle("block-root", (style) => ({ ...style, width: 400 })),
+      },
+      {
+        mutation: { kind: "style", nodeId: "header", field: "height" },
+        apply: restyle("header", (style) => ({ ...style, height: 30 })),
+      },
+      {
+        mutation: { kind: "style", nodeId: "content", field: "height" },
+        apply: restyle("content", (style) => ({ ...style, height: 132 })),
+      },
     ]);
   });
 
   test("flex mutation chain", () => {
     runEquivalenceChain(buildFlexEngineTree(), [
       {
-        mutation: {kind: "style", nodeId: "item-b", field: "flexItem.grow"},
-        apply: restyle("item-b", (style) => ({...style, flexItem: {...style.flexItem!, grow: 3}})),
+        mutation: { kind: "style", nodeId: "item-b", field: "flexItem.grow" },
+        apply: restyle("item-b", (style) => ({
+          ...style,
+          flexItem: { ...style.flexItem!, grow: 3 },
+        })),
       },
-      {mutation: {kind: "style", nodeId: "item-b", field: "height"}, apply: restyle("item-b", (style) => ({...style, height: 90}))},
-      {mutation: {kind: "style", nodeId: "item-a", field: "height"}, apply: restyle("item-a", (style) => ({...style})), noop: true},
-      {mutation: {kind: "style", nodeId: "item-a", field: "height"}, apply: restyle("item-a", (style) => ({...style, height: 60}))},
       {
-        mutation: {kind: "style", nodeId: "item-b", field: "flexItem.grow"},
-        apply: restyle("item-b", (style) => ({...style, flexItem: {...style.flexItem!, grow: 1}})),
+        mutation: { kind: "style", nodeId: "item-b", field: "height" },
+        apply: restyle("item-b", (style) => ({ ...style, height: 90 })),
+      },
+      {
+        mutation: { kind: "style", nodeId: "item-a", field: "height" },
+        apply: restyle("item-a", (style) => ({ ...style })),
+        noop: true,
+      },
+      {
+        mutation: { kind: "style", nodeId: "item-a", field: "height" },
+        apply: restyle("item-a", (style) => ({ ...style, height: 60 })),
+      },
+      {
+        mutation: { kind: "style", nodeId: "item-b", field: "flexItem.grow" },
+        apply: restyle("item-b", (style) => ({
+          ...style,
+          flexItem: { ...style.flexItem!, grow: 1 },
+        })),
       },
     ]);
   });
@@ -417,24 +484,37 @@ describe("retained box storage and reuse reporting stay equivalent to clean layo
   test("grid mutation chain", () => {
     runEquivalenceChain(buildGridEngineTree(), [
       {
-        mutation: {kind: "style", nodeId: "span-ab", field: "gridItem.minContribution"},
-        apply: restyle("span-ab", (style) => ({...style, gridItem: {...style.gridItem!, minContribution: 340}})),
+        mutation: { kind: "style", nodeId: "span-ab", field: "gridItem.minContribution" },
+        apply: restyle("span-ab", (style) => ({
+          ...style,
+          gridItem: { ...style.gridItem!, minContribution: 340 },
+        })),
       },
       {
-        mutation: {kind: "style", nodeId: "item-c", field: "gridItem.columnStart"},
-        apply: restyle("item-c", (style) => ({...style, gridItem: {...style.gridItem!, columnStart: 1}})),
+        mutation: { kind: "style", nodeId: "item-c", field: "gridItem.columnStart" },
+        apply: restyle("item-c", (style) => ({
+          ...style,
+          gridItem: { ...style.gridItem!, columnStart: 1 },
+        })),
       },
-      {mutation: {kind: "style", nodeId: "item-c", field: "height"}, apply: restyle("item-c", (style) => ({...style})), noop: true},
-      {mutation: {kind: "style", nodeId: "item-c", field: "height"}, apply: restyle("item-c", (style) => ({...style, height: 50}))},
       {
-        mutation: {kind: "style", nodeId: "root", field: "gridContainer.columns"},
+        mutation: { kind: "style", nodeId: "item-c", field: "height" },
+        apply: restyle("item-c", (style) => ({ ...style })),
+        noop: true,
+      },
+      {
+        mutation: { kind: "style", nodeId: "item-c", field: "height" },
+        apply: restyle("item-c", (style) => ({ ...style, height: 50 })),
+      },
+      {
+        mutation: { kind: "style", nodeId: "root", field: "gridContainer.columns" },
         apply: restyle("root", (style) => ({
           ...style,
           gridContainer: {
             ...style.gridContainer!,
-            columns: style.gridContainer!.columns.map((track, index) => (
-              index === 0 ? {...track, minSize: track.minSize + 12} : track
-            )),
+            columns: style.gridContainer!.columns.map((track, index) =>
+              index === 0 ? { ...track, minSize: track.minSize + 12 } : track,
+            ),
           },
         })),
       },

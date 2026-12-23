@@ -1,4 +1,4 @@
-import {describe, expect, test} from "bun:test";
+import { describe, expect, test } from "bun:test";
 import {
   resolveEqualFractionTracks,
   resolveFitContentSize,
@@ -12,8 +12,8 @@ describe("resolveFlexLine", () => {
       innerSize: 360,
       gapSize: 10,
       items: [
-        {label: "A", basis: 100, grow: 1, shrink: 1},
-        {label: "B", basis: 100, grow: 2, shrink: 1},
+        { label: "A", basis: 100, grow: 1, shrink: 1 },
+        { label: "B", basis: 100, grow: 2, shrink: 1 },
       ],
     });
 
@@ -28,8 +28,8 @@ describe("resolveFlexLine", () => {
       innerSize: 150,
       gapSize: 10,
       items: [
-        {label: "A", basis: 100, grow: 0, shrink: 1},
-        {label: "B", basis: 100, grow: 0, shrink: 1},
+        { label: "A", basis: 100, grow: 0, shrink: 1 },
+        { label: "B", basis: 100, grow: 0, shrink: 1 },
       ],
     });
 
@@ -44,8 +44,8 @@ describe("resolveFlexLine", () => {
       innerSize: 300,
       gapSize: 20,
       items: [
-        {label: "A", basis: 80, grow: 0, shrink: 1},
-        {label: "B", basis: 80, grow: 0, shrink: 1},
+        { label: "A", basis: 80, grow: 0, shrink: 1 },
+        { label: "B", basis: 80, grow: 0, shrink: 1 },
       ],
     });
 
@@ -59,8 +59,8 @@ describe("resolveFlexLine", () => {
       innerSize: 500,
       gapSize: 0,
       items: [
-        {label: "A", basis: 100, grow: 1, shrink: 1, maxSize: 120},
-        {label: "B", basis: 100, grow: 1, shrink: 1},
+        { label: "A", basis: 100, grow: 1, shrink: 1, maxSize: 120 },
+        { label: "B", basis: 100, grow: 1, shrink: 1 },
       ],
     });
 
@@ -79,8 +79,8 @@ describe("resolveFlexLine", () => {
       innerSize: 180,
       gapSize: 0,
       items: [
-        {label: "A", basis: 120, grow: 0, shrink: 1, minSize: 100},
-        {label: "B", basis: 120, grow: 0, shrink: 1, minSize: 40},
+        { label: "A", basis: 120, grow: 0, shrink: 1, minSize: 100 },
+        { label: "B", basis: 120, grow: 0, shrink: 1, minSize: 40 },
       ],
     });
 
@@ -95,7 +95,7 @@ describe("resolveFlexLine", () => {
 
 describe("resolveEqualFractionTracks", () => {
   test("subtracts gaps before dividing equal fraction tracks", () => {
-    const result = resolveEqualFractionTracks({innerSize: 500, count: 3, gapSize: 20});
+    const result = resolveEqualFractionTracks({ innerSize: 500, count: 3, gapSize: 20 });
 
     expect(result.totalGap).toBe(40);
     expect(result.distributableSize).toBe(460);
@@ -109,22 +109,24 @@ describe("resolveMinMaxFractionTracks", () => {
       innerSize: 600,
       gapSize: 20,
       tracks: [
-        {label: "1", minSize: 80, fr: 1},
-        {label: "2", minSize: 140, fr: 1},
-        {label: "3", minSize: 80, fr: 1},
+        { label: "1", minSize: 80, fr: 1 },
+        { label: "2", minSize: 140, fr: 1 },
+        { label: "3", minSize: 80, fr: 1 },
       ],
     });
 
     expect(result.availableForTracks).toBe(560);
     expect(result.flexFraction).toBeCloseTo(186.666667, 5);
-    expect(result.flexIterations).toEqual([{
-      iteration: 1,
-      activeTracks: ["1", "2", "3"],
-      fixedSize: 0,
-      factorSum: 3,
-      flexFraction: result.flexFraction,
-      newlyFrozen: [],
-    }]);
+    expect(result.flexIterations).toEqual([
+      {
+        iteration: 1,
+        activeTracks: ["1", "2", "3"],
+        fixedSize: 0,
+        factorSum: 3,
+        flexFraction: result.flexFraction,
+        newlyFrozen: [],
+      },
+    ]);
     expect(result.tracks.map((track) => track.targetSize)).toEqual([
       result.flexFraction,
       result.flexFraction,
@@ -137,9 +139,9 @@ describe("resolveMinMaxFractionTracks", () => {
       innerSize: 400,
       gapSize: 10,
       tracks: [
-        {label: "1", minSize: 80, fr: 1},
-        {label: "2", minSize: 220, fr: 1},
-        {label: "3", minSize: 80, fr: 1},
+        { label: "1", minSize: 80, fr: 1 },
+        { label: "2", minSize: 220, fr: 1 },
+        { label: "3", minSize: 80, fr: 1 },
       ],
     });
 
@@ -159,11 +161,11 @@ describe("resolveMinMaxFractionTracks", () => {
       innerSize: 400,
       gapSize: 20,
       tracks: [
-        {label: "1", minSize: 80, fr: 1},
-        {label: "2", minSize: 80, fr: 1},
-        {label: "3", minSize: 80, fr: 1},
+        { label: "1", minSize: 80, fr: 1 },
+        { label: "2", minSize: 80, fr: 1 },
+        { label: "3", minSize: 80, fr: 1 },
       ],
-      contributions: [{label: "span 1-2", start: 0, span: 2, minSize: 300}],
+      contributions: [{ label: "span 1-2", start: 0, span: 2, minSize: 300 }],
     });
 
     expect(result.contributionSteps[0]?.deficit).toBe(120);
@@ -177,8 +179,8 @@ describe("resolveMinMaxFractionTracks", () => {
 
 describe("resolveFitContentSize", () => {
   test("clamps the available size between intrinsic bounds", () => {
-    expect(resolveFitContentSize({minContent: 80, maxContent: 320, available: 40})).toBe(80);
-    expect(resolveFitContentSize({minContent: 80, maxContent: 320, available: 200})).toBe(200);
-    expect(resolveFitContentSize({minContent: 80, maxContent: 320, available: 400})).toBe(320);
+    expect(resolveFitContentSize({ minContent: 80, maxContent: 320, available: 40 })).toBe(80);
+    expect(resolveFitContentSize({ minContent: 80, maxContent: 320, available: 200 })).toBe(200);
+    expect(resolveFitContentSize({ minContent: 80, maxContent: 320, available: 400 })).toBe(320);
   });
 });

@@ -1,4 +1,4 @@
-import {validateLayoutTree, type LayoutNode} from "./layout-tree";
+import { validateLayoutTree, type LayoutNode } from "./layout-tree";
 
 export type InvalidationPhase =
   | "inline-size"
@@ -53,8 +53,8 @@ export type LayoutMutationField =
   | "gridItem.minContribution";
 
 export type LayoutMutation =
-  | {kind: "style"; nodeId: string; field: LayoutMutationField}
-  | {kind: "children"; parentId: string; operation: "insert" | "remove" | "reorder"};
+  | { kind: "style"; nodeId: string; field: LayoutMutationField }
+  | { kind: "children"; parentId: string; operation: "insert" | "remove" | "reorder" };
 
 export type LayoutInvalidationWork = {
   phaseVisits: number;
@@ -123,7 +123,7 @@ export function buildLayoutInvalidationGraph(root: LayoutNode): LayoutInvalidati
     const id = invalidationPhaseId(node.id, phase);
     if (nodeIds.has(id)) return;
     nodeIds.add(id);
-    nodes.push({id, layoutNodeId: node.id, phase, label});
+    nodes.push({ id, layoutNodeId: node.id, phase, label });
   };
 
   const addEdge = (from: string, to: string, reason: string) => {
@@ -133,7 +133,7 @@ export function buildLayoutInvalidationGraph(root: LayoutNode): LayoutInvalidati
     const id = `${from}->${to}`;
     if (edgeIds.has(id)) return;
     edgeIds.add(id);
-    edges.push({from, to, reason});
+    edges.push({ from, to, reason });
   };
 
   const indexTree = (node: LayoutNode, parentId: string | null) => {
@@ -156,9 +156,21 @@ export function buildLayoutInvalidationGraph(root: LayoutNode): LayoutInvalidati
   indexTree(root, null);
 
   for (const node of sourceById.values()) {
-    addEdge(invalidationPhaseId(node.id, "inline-size"), invalidationPhaseId(node.id, "geometry"), "inline size contributes to the final box");
-    addEdge(invalidationPhaseId(node.id, "block-size"), invalidationPhaseId(node.id, "geometry"), "block size contributes to the final box");
-    addEdge(invalidationPhaseId(node.id, "position"), invalidationPhaseId(node.id, "geometry"), "position contributes to the final box");
+    addEdge(
+      invalidationPhaseId(node.id, "inline-size"),
+      invalidationPhaseId(node.id, "geometry"),
+      "inline size contributes to the final box",
+    );
+    addEdge(
+      invalidationPhaseId(node.id, "block-size"),
+      invalidationPhaseId(node.id, "geometry"),
+      "block size contributes to the final box",
+    );
+    addEdge(
+      invalidationPhaseId(node.id, "position"),
+      invalidationPhaseId(node.id, "geometry"),
+      "position contributes to the final box",
+    );
 
     const parentId = parentByNodeId[node.id];
     if (parentId !== null) {
@@ -172,7 +184,11 @@ export function buildLayoutInvalidationGraph(root: LayoutNode): LayoutInvalidati
     if (node.style.display === "block") {
       const flow = invalidationPhaseId(node.id, "flow");
       if (node.style.height === undefined) {
-        addEdge(flow, invalidationPhaseId(node.id, "block-size"), "auto block height derives from child flow");
+        addEdge(
+          flow,
+          invalidationPhaseId(node.id, "block-size"),
+          "auto block height derives from child flow",
+        );
       }
 
       node.children.forEach((child, index) => {
@@ -183,8 +199,16 @@ export function buildLayoutInvalidationGraph(root: LayoutNode): LayoutInvalidati
             "auto block width uses the containing inline size",
           );
         }
-        addEdge(invalidationPhaseId(child.id, "position"), flow, "child position contributes to block flow extent");
-        addEdge(invalidationPhaseId(child.id, "block-size"), flow, "child block size contributes to block flow extent");
+        addEdge(
+          invalidationPhaseId(child.id, "position"),
+          flow,
+          "child position contributes to block flow extent",
+        );
+        addEdge(
+          invalidationPhaseId(child.id, "block-size"),
+          flow,
+          "child block size contributes to block flow extent",
+        );
 
         if (index > 0) {
           const previous = node.children[index - 1]!;
@@ -204,10 +228,22 @@ export function buildLayoutInvalidationGraph(root: LayoutNode): LayoutInvalidati
 
     if (node.style.display === "flex") {
       const line = invalidationPhaseId(node.id, "flex-line");
-      addEdge(invalidationPhaseId(node.id, "inline-size"), line, "available main-axis size feeds flex resolution");
+      addEdge(
+        invalidationPhaseId(node.id, "inline-size"),
+        line,
+        "available main-axis size feeds flex resolution",
+      );
       node.children.forEach((child) => {
-        addEdge(line, invalidationPhaseId(child.id, "inline-size"), "flex resolution assigns the item main size");
-        addEdge(line, invalidationPhaseId(child.id, "position"), "flex resolution and item order assign the item main position");
+        addEdge(
+          line,
+          invalidationPhaseId(child.id, "inline-size"),
+          "flex resolution assigns the item main size",
+        );
+        addEdge(
+          line,
+          invalidationPhaseId(child.id, "position"),
+          "flex resolution and item order assign the item main position",
+        );
         if (node.style.height === undefined) {
           addEdge(
             invalidationPhaseId(child.id, "block-size"),
@@ -220,10 +256,22 @@ export function buildLayoutInvalidationGraph(root: LayoutNode): LayoutInvalidati
 
     if (node.style.display === "grid") {
       const tracks = invalidationPhaseId(node.id, "grid-tracks");
-      addEdge(invalidationPhaseId(node.id, "inline-size"), tracks, "available inline size feeds Grid track resolution");
+      addEdge(
+        invalidationPhaseId(node.id, "inline-size"),
+        tracks,
+        "available inline size feeds Grid track resolution",
+      );
       node.children.forEach((child) => {
-        addEdge(tracks, invalidationPhaseId(child.id, "inline-size"), "resolved tracks determine Grid item width");
-        addEdge(tracks, invalidationPhaseId(child.id, "position"), "resolved track starts determine Grid item position");
+        addEdge(
+          tracks,
+          invalidationPhaseId(child.id, "inline-size"),
+          "resolved tracks determine Grid item width",
+        );
+        addEdge(
+          tracks,
+          invalidationPhaseId(child.id, "position"),
+          "resolved track starts determine Grid item position",
+        );
         if (node.style.height === undefined) {
           addEdge(
             invalidationPhaseId(child.id, "block-size"),
@@ -257,7 +305,8 @@ function blockMarginSeeds(
   field: "marginBlockBefore" | "marginBlockAfter",
 ) {
   const parentId = graph.parentByNodeId[nodeId];
-  if (parentId === null || parentId === undefined || graph.displayByNodeId[parentId] !== "block") return [];
+  if (parentId === null || parentId === undefined || graph.displayByNodeId[parentId] !== "block")
+    return [];
   const siblings = graph.childIdsByNodeId[parentId] ?? [];
   const index = siblings.indexOf(nodeId);
   if (index < 0) return [];
@@ -271,10 +320,15 @@ function blockMarginSeeds(
     : [invalidationPhaseId(parentId, "flow")];
 }
 
-function styleMutationSeeds(graph: LayoutInvalidationGraph, nodeId: string, field: LayoutMutationField) {
+function styleMutationSeeds(
+  graph: LayoutInvalidationGraph,
+  nodeId: string,
+  field: LayoutMutationField,
+) {
   requireNode(graph, nodeId);
   const parentId = graph.parentByNodeId[nodeId];
-  const parentDisplay = parentId === null || parentId === undefined ? undefined : graph.displayByNodeId[parentId];
+  const parentDisplay =
+    parentId === null || parentId === undefined ? undefined : graph.displayByNodeId[parentId];
   const ownDisplay = graph.displayByNodeId[nodeId];
 
   if (field === "height" || field === "minHeight" || field === "maxHeight") {
@@ -284,7 +338,8 @@ function styleMutationSeeds(graph: LayoutInvalidationGraph, nodeId: string, fiel
     return blockMarginSeeds(graph, nodeId, field);
   }
   if (field === "flexContainer.gap") {
-    if (ownDisplay !== "flex") throw new Error(`${nodeId}: flexContainer.gap requires a flex container`);
+    if (ownDisplay !== "flex")
+      throw new Error(`${nodeId}: flexContainer.gap requires a flex container`);
     return [invalidationPhaseId(nodeId, "flex-line")];
   }
   if (field === "gridContainer.gap" || field === "gridContainer.columns") {
@@ -292,15 +347,18 @@ function styleMutationSeeds(graph: LayoutInvalidationGraph, nodeId: string, fiel
     return [invalidationPhaseId(nodeId, "grid-tracks")];
   }
   if (field === "flexItem.basis" || field === "flexItem.grow" || field === "flexItem.shrink") {
-    if (parentDisplay !== "flex") throw new Error(`${nodeId}: ${field} requires a flex-item parent context`);
+    if (parentDisplay !== "flex")
+      throw new Error(`${nodeId}: ${field} requires a flex-item parent context`);
     return [invalidationPhaseId(parentId!, "flex-line")];
   }
   if (field === "gridItem.minContribution") {
-    if (parentDisplay !== "grid") throw new Error(`${nodeId}: ${field} requires a grid-item parent context`);
+    if (parentDisplay !== "grid")
+      throw new Error(`${nodeId}: ${field} requires a grid-item parent context`);
     return [invalidationPhaseId(parentId!, "grid-tracks")];
   }
   if (field === "gridItem.columnStart" || field === "gridItem.columnSpan") {
-    if (parentDisplay !== "grid") throw new Error(`${nodeId}: ${field} requires a grid-item parent context`);
+    if (parentDisplay !== "grid")
+      throw new Error(`${nodeId}: ${field} requires a grid-item parent context`);
     if (graph.gridContributionByNodeId[nodeId]) {
       return [invalidationPhaseId(parentId!, "grid-tracks")];
     }
@@ -328,23 +386,27 @@ function childMutationSeeds(graph: LayoutInvalidationGraph, parentId: string) {
   const display = graph.displayByNodeId[parentId];
   if (display === "flex") {
     const seeds = [invalidationPhaseId(parentId, "flex-line")];
-    if (graph.autoBlockSizeByNodeId[parentId]) seeds.push(invalidationPhaseId(parentId, "block-size"));
+    if (graph.autoBlockSizeByNodeId[parentId])
+      seeds.push(invalidationPhaseId(parentId, "block-size"));
     return seeds;
   }
   if (display === "grid") {
     const seeds = [invalidationPhaseId(parentId, "grid-tracks")];
-    if (graph.autoBlockSizeByNodeId[parentId]) seeds.push(invalidationPhaseId(parentId, "block-size"));
+    if (graph.autoBlockSizeByNodeId[parentId])
+      seeds.push(invalidationPhaseId(parentId, "block-size"));
     return seeds;
   }
 
   return [
     invalidationPhaseId(parentId, "flow"),
-    ...(graph.childIdsByNodeId[parentId] ?? []).map((childId) => invalidationPhaseId(childId, "position")),
+    ...(graph.childIdsByNodeId[parentId] ?? []).map((childId) =>
+      invalidationPhaseId(childId, "position"),
+    ),
   ];
 }
 
 function downstream(graph: LayoutInvalidationGraph, seedIds: readonly string[]) {
-  const {phaseIds, outgoingByPhaseId} = traversalIndex(graph);
+  const { phaseIds, outgoingByPhaseId } = traversalIndex(graph);
   const dirty: string[] = [];
   const seen = new Set<string>();
   const queue = [...seedIds];
@@ -365,7 +427,7 @@ function downstream(graph: LayoutInvalidationGraph, seedIds: readonly string[]) 
   }
   return {
     dirtyPhaseIds: dirty,
-    work: {phaseVisits, edgeTraversals},
+    work: { phaseVisits, edgeTraversals },
   };
 }
 
@@ -374,15 +436,22 @@ function downstream(graph: LayoutInvalidationGraph, seedIds: readonly string[]) 
  * planning its downstream work; for declared mutations that turn out to carry
  * no semantic change.
  */
-export function assertValidLayoutMutation(graph: LayoutInvalidationGraph, mutation: LayoutMutation) {
+export function assertValidLayoutMutation(
+  graph: LayoutInvalidationGraph,
+  mutation: LayoutMutation,
+) {
   if (mutation.kind === "style") styleMutationSeeds(graph, mutation.nodeId, mutation.field);
   else childMutationSeeds(graph, mutation.parentId);
 }
 
-export function planLayoutInvalidation(graph: LayoutInvalidationGraph, mutation: LayoutMutation): LayoutInvalidationPlan {
-  const seedPhaseIds = mutation.kind === "style"
-    ? styleMutationSeeds(graph, mutation.nodeId, mutation.field)
-    : childMutationSeeds(graph, mutation.parentId);
+export function planLayoutInvalidation(
+  graph: LayoutInvalidationGraph,
+  mutation: LayoutMutation,
+): LayoutInvalidationPlan {
+  const seedPhaseIds =
+    mutation.kind === "style"
+      ? styleMutationSeeds(graph, mutation.nodeId, mutation.field)
+      : childMutationSeeds(graph, mutation.parentId);
   const downstreamResult = downstream(graph, seedPhaseIds);
 
   return {

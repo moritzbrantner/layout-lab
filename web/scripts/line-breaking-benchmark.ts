@@ -1,4 +1,4 @@
-import {breakLinesKnuthPlass, type LineBreakInput} from "../lib/line-breaking";
+import { breakLinesKnuthPlass, type LineBreakInput } from "../lib/line-breaking";
 
 const WORD_COUNT = 168;
 const RUNS = 20;
@@ -10,10 +10,10 @@ function buildInput(): LineBreakInput {
     spaceWidth: 8,
     spaceStretch: 20,
     spaceShrink: 8,
-    words: Array.from({length: WORD_COUNT}, (_, index) => ({
+    words: Array.from({ length: WORD_COUNT }, (_, index) => ({
       id: `word-${index}`,
       width: 56,
-      penaltyAfter: index % 17 === 16 ? -20 : (index % 11 === 10 ? 15 : 0),
+      penaltyAfter: index % 17 === 16 ? -20 : index % 11 === 10 ? 15 : 0,
     })),
   };
 }
@@ -33,18 +33,25 @@ for (let run = 0; run < RUNS; run += 1) {
     dynamicStates: result.dynamicStates,
   });
   expectedSignature ??= signature;
-  if (signature !== expectedSignature) throw new Error("line-breaking benchmark became nondeterministic");
+  if (signature !== expectedSignature)
+    throw new Error("line-breaking benchmark became nondeterministic");
   candidateEvaluations = result.candidateEvaluations;
   dynamicStates = result.dynamicStates;
 }
 
 const elapsedMs = performance.now() - started;
-console.log(JSON.stringify({
-  workload: "knuth-plass-box-glue",
-  words: input.words.length,
-  runs: RUNS,
-  candidateEvaluationsPerRun: candidateEvaluations,
-  dynamicStatesPerRun: dynamicStates,
-  elapsedMs: Number(elapsedMs.toFixed(2)),
-  layoutsPerSecond: Number((RUNS / (elapsedMs / 1_000)).toFixed(2)),
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      workload: "knuth-plass-box-glue",
+      words: input.words.length,
+      runs: RUNS,
+      candidateEvaluationsPerRun: candidateEvaluations,
+      dynamicStatesPerRun: dynamicStates,
+      elapsedMs: Number(elapsedMs.toFixed(2)),
+      layoutsPerSecond: Number((RUNS / (elapsedMs / 1_000)).toFixed(2)),
+    },
+    null,
+    2,
+  ),
+);

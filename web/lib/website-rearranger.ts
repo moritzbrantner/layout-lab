@@ -47,8 +47,10 @@ export function prepareImportedHtml(sourceHtml: string, sourceUrl?: string): str
   const parser = new DOMParser();
   const document = parser.parseFromString(sourceHtml, "text/html");
 
-  document.querySelectorAll("script, noscript, iframe, object, embed, portal").forEach((element) => element.remove());
-  document.querySelectorAll('meta[http-equiv]').forEach((element) => {
+  document
+    .querySelectorAll("script, noscript, iframe, object, embed, portal")
+    .forEach((element) => element.remove());
+  document.querySelectorAll("meta[http-equiv]").forEach((element) => {
     const directive = element.getAttribute("http-equiv")?.toLowerCase();
     if (directive === "refresh" || directive === "content-security-policy") {
       element.remove();

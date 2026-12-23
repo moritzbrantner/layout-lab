@@ -1,21 +1,21 @@
-import {describe, expect, test} from "bun:test";
-import {renderToStaticMarkup} from "react-dom/server";
-import {PaintOrderVisualizationExperiment} from "../../components/PaintOrderVisualizationExperiment";
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PaintOrderVisualizationExperiment } from "../../components/PaintOrderVisualizationExperiment";
+import { renderedText } from "../rendered-text";
 
 describe("PaintOrderVisualizationExperiment", () => {
-  test("exposes model and browser paint stacks", () => {
-    const markup = renderToStaticMarkup(<PaintOrderVisualizationExperiment />);
+  const text = renderedText(<PaintOrderVisualizationExperiment />);
+  const markup = renderToStaticMarkup(<PaintOrderVisualizationExperiment />);
+
+  test("lists the model order from the bottom to the top", () => {
     expect(markup).toContain('id="paint-order-visualization"');
-    expect(markup).toContain("Scoped paint sequence");
-    expect(markup).toContain("Model · bottom → top");
-    expect(markup).toContain("Browser · top → bottom");
-    expect(markup).toContain("elementsFromPoint");
+    expect(text).toContain(
+      "|Model, bottom → top|root|root-background|negative-a|negative-positioned, z -3|negative-b|negative-positioned, z -1|block|in-flow-block|inline|inline-content|positioned|positioned-auto-zero|positive-a|positive-positioned, z 1|positive-b|positive-positioned, z 3|",
+    );
+    expect(text).toContain("|Browser, top → bottom|");
   });
 
-  test("states the deliberately scoped paint-order boundary", () => {
-    const markup = renderToStaticMarkup(<PaintOrderVisualizationExperiment />);
-    expect(markup).toContain("Floats, pseudo-elements, outlines");
-    expect(markup).toContain("arbitrary nested stacking-context trees remain browser-owned");
-    expect(markup).toContain("not a claim that CSS painting is one global");
+  test("names what the model leaves out", () => {
+    expect(text).toContain("Floats, outlines and the top layer are not part of the model.");
   });
 });

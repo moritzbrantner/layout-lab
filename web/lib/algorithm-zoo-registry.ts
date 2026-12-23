@@ -1,15 +1,18 @@
 import {
   algorithmDefinitions as baseDefinitions,
   type AlgorithmDefinition,
-  type AlgorithmExecution,
   type AlgorithmExperimentInput,
   type AlgorithmGeometry,
   type AlgorithmTraceStep,
   type AlgorithmWorkCounter,
   type AlgorithmZooId,
 } from "./algorithm-zoo";
-import {buildForceDirectedFixture, layoutForceDirected, type ForceDirectedInput} from "./force-directed";
-import {buildSugiyamaFixture, layoutSugiyama, type SugiyamaInput} from "./sugiyama";
+import {
+  buildForceDirectedFixture,
+  layoutForceDirected,
+  type ForceDirectedInput,
+} from "./force-directed";
+import { buildSugiyamaFixture, layoutSugiyama, type SugiyamaInput } from "./sugiyama";
 
 export type AlgorithmRegistryId = AlgorithmZooId | "dag-sugiyama" | "graph-force";
 export type AlgorithmRegistryFamily = AlgorithmDefinition["family"] | "dag" | "graph";
@@ -27,7 +30,10 @@ export type GraphAlgorithmInput = {
   graph: ForceDirectedInput;
 };
 
-export type AlgorithmRegistryInput = AlgorithmExperimentInput | DagAlgorithmInput | GraphAlgorithmInput;
+export type AlgorithmRegistryInput =
+  | AlgorithmExperimentInput
+  | DagAlgorithmInput
+  | GraphAlgorithmInput;
 
 export type AlgorithmRegistryExecution = {
   algorithmId: AlgorithmRegistryId;
@@ -54,7 +60,9 @@ function adaptBaseDefinition(definition: AlgorithmDefinition): AlgorithmRegistry
     createInput: () => definition.createInput(),
     run: (input) => {
       if (input.kind === "dag" || input.kind === "graph") {
-        throw new Error(`${definition.id}: expected ${definition.inputKind} input, received ${input.kind}`);
+        throw new Error(
+          `${definition.id}: expected ${definition.inputKind} input, received ${input.kind}`,
+        );
       }
       return definition.run(input);
     },
@@ -65,14 +73,16 @@ const sugiyamaDefinition: AlgorithmRegistryDefinition = {
   id: "dag-sugiyama",
   family: "dag",
   title: "Layered DAG",
-  summary: "Sugiyama-style layered DAG drawing with longest-path ranking, dummy vertices, barycenter crossing reduction, and deterministic coordinate assignment.",
+  summary:
+    "Sugiyama-style layered DAG drawing with longest-path ranking, dummy vertices, barycenter crossing reduction, and deterministic coordinate assignment.",
   inputKind: "dag",
-  createInput: () => ({kind: "dag", fixtureId: "crossing-dag", dag: buildSugiyamaFixture()}),
+  createInput: () => ({ kind: "dag", fixtureId: "crossing-dag", dag: buildSugiyamaFixture() }),
   run: (input) => {
-    if (input.kind !== "dag") throw new Error(`dag-sugiyama: expected dag input, received ${input.kind}`);
+    if (input.kind !== "dag")
+      throw new Error(`dag-sugiyama: expected dag input, received ${input.kind}`);
     const result = layoutSugiyama(input.dag);
     const rankGroups = new Map<number, string[]>();
-    result.ranks.forEach(({nodeId, rank}) => {
+    result.ranks.forEach(({ nodeId, rank }) => {
       const nodes = rankGroups.get(rank) ?? [];
       nodes.push(nodeId);
       rankGroups.set(rank, nodes);
@@ -80,28 +90,40 @@ const sugiyamaDefinition: AlgorithmRegistryDefinition = {
     const rankingSummary = [...rankGroups.entries()]
       .sort(([left], [right]) => left - right)
       .map(([rank, nodes]) => `rank ${rank}: ${nodes.join(", ")}`)
-      .join(" · ");
+      .join(", ");
 
     return {
       algorithmId: "dag-sugiyama",
       input,
       geometry: result.geometry,
       trace: [
-        {id: "ranking", label: "1. Ranking", summary: rankingSummary},
-        {id: "dummy", label: "2. Long-edge normalization", summary: `${result.dummyCount} dummy vertices produce ${result.segmentCount} adjacent-rank segments`},
+        { id: "ranking", label: "1. Ranking", summary: rankingSummary },
+        {
+          id: "dummy",
+          label: "2. Long-edge normalization",
+          summary: `${result.dummyCount} dummy vertices produce ${result.segmentCount} adjacent-rank segments`,
+        },
         ...result.sweeps.map((sweep, index) => ({
           id: `cross-${index + 1}`,
-          label: `3. Crossing reduction · ${sweep.direction} ${sweep.iteration}`,
+          label: `3. Crossing reduction, ${sweep.direction} ${sweep.iteration}`,
           summary: `${sweep.crossingsBefore} → ${sweep.crossingsAfter} crossings; ${sweep.changedLayers} layers reordered`,
         })),
-        {id: "coordinates", label: "4. Coordinate assignment", summary: `${result.drawingWidth}px × ${result.drawingHeight}px centered layered drawing`},
+        {
+          id: "coordinates",
+          label: "4. Coordinate assignment",
+          summary: `${result.drawingWidth}px × ${result.drawingHeight}px centered layered drawing`,
+        },
       ],
       work: [
-        {key: "nodes", label: "real nodes", value: input.dag.nodes.length},
-        {key: "dummies", label: "dummy vertices", value: result.dummyCount},
-        {key: "initial-crossings", label: "initial crossings", value: result.initialCrossings},
-        {key: "final-crossings", label: "final crossings", value: result.finalCrossings},
-        {key: "crossing-comparisons", label: "crossing comparisons", value: result.crossingComparisons},
+        { key: "nodes", label: "real nodes", value: input.dag.nodes.length },
+        { key: "dummies", label: "dummy vertices", value: result.dummyCount },
+        { key: "initial-crossings", label: "initial crossings", value: result.initialCrossings },
+        { key: "final-crossings", label: "final crossings", value: result.finalCrossings },
+        {
+          key: "crossing-comparisons",
+          label: "crossing comparisons",
+          value: result.crossingComparisons,
+        },
       ],
       diagnostics: [
         `final layers: ${result.layerOrders.map((layer) => `[${layer.join(", ")}]`).join(" → ")}`,
@@ -115,11 +137,17 @@ const forceDefinition: AlgorithmRegistryDefinition = {
   id: "graph-force",
   family: "graph",
   title: "Seeded force-directed graph",
-  summary: "Fruchterman–Reingold-style graph layout with seeded initialization, pairwise repulsion, edge attraction, bounded displacement, deterministic cooling, and sampled convergence evidence.",
+  summary:
+    "Fruchterman–Reingold-style graph layout with seeded initialization, pairwise repulsion, edge attraction, bounded displacement, deterministic cooling, and sampled convergence evidence.",
   inputKind: "graph",
-  createInput: () => ({kind: "graph", fixtureId: "two-cluster-bridge", graph: buildForceDirectedFixture()}),
+  createInput: () => ({
+    kind: "graph",
+    fixtureId: "two-cluster-bridge",
+    graph: buildForceDirectedFixture(),
+  }),
   run: (input) => {
-    if (input.kind !== "graph") throw new Error(`graph-force: expected graph input, received ${input.kind}`);
+    if (input.kind !== "graph")
+      throw new Error(`graph-force: expected graph input, received ${input.kind}`);
     const result = layoutForceDirected(input.graph);
     return {
       algorithmId: "graph-force",
@@ -131,11 +159,19 @@ const forceDefinition: AlgorithmRegistryDefinition = {
         summary: `temperature ${sample.temperature}; max move ${sample.maxDisplacement}px; total move ${sample.totalDisplacement}px; mean edge ${sample.meanEdgeLength}px`,
       })),
       work: [
-        {key: "nodes", label: "graph nodes", value: input.graph.nodes.length},
-        {key: "edges", label: "graph edges", value: input.graph.edges.length},
-        {key: "iterations", label: "fixed iterations", value: result.iterations},
-        {key: "repulsions", label: "pairwise repulsion evaluations", value: result.repulsionPairs},
-        {key: "attractions", label: "edge attraction evaluations", value: result.attractionEvaluations},
+        { key: "nodes", label: "graph nodes", value: input.graph.nodes.length },
+        { key: "edges", label: "graph edges", value: input.graph.edges.length },
+        { key: "iterations", label: "fixed iterations", value: result.iterations },
+        {
+          key: "repulsions",
+          label: "pairwise repulsion evaluations",
+          value: result.repulsionPairs,
+        },
+        {
+          key: "attractions",
+          label: "edge attraction evaluations",
+          value: result.attractionEvaluations,
+        },
       ],
       diagnostics: [
         `seed: ${input.graph.seed}`,
@@ -152,7 +188,9 @@ export const algorithmRegistryDefinitions: readonly AlgorithmRegistryDefinition[
   forceDefinition,
 ] as const;
 
-export function getAlgorithmRegistryDefinition(id: AlgorithmRegistryId): AlgorithmRegistryDefinition {
+export function getAlgorithmRegistryDefinition(
+  id: AlgorithmRegistryId,
+): AlgorithmRegistryDefinition {
   const definition = algorithmRegistryDefinitions.find((candidate) => candidate.id === id);
   if (!definition) throw new Error(`unknown layout algorithm: ${id}`);
   return definition;
@@ -174,7 +212,8 @@ export function validateRegistryExecution(execution: AlgorithmRegistryExecution)
       if (field === "id") continue;
       if (!Number.isFinite(value)) errors.push(`${geometry.id}: ${field} must be finite`);
     }
-    if (geometry.width < 0 || geometry.height < 0) errors.push(`${geometry.id}: geometry dimensions must be non-negative`);
+    if (geometry.width < 0 || geometry.height < 0)
+      errors.push(`${geometry.id}: geometry dimensions must be non-negative`);
   });
 
   const traceIds = new Set<string>();
@@ -187,7 +226,8 @@ export function validateRegistryExecution(execution: AlgorithmRegistryExecution)
   execution.work.forEach((counter) => {
     if (workKeys.has(counter.key)) errors.push(`duplicate work counter: ${counter.key}`);
     workKeys.add(counter.key);
-    if (!Number.isFinite(counter.value) || counter.value < 0) errors.push(`${counter.key}: work counter must be finite and non-negative`);
+    if (!Number.isFinite(counter.value) || counter.value < 0)
+      errors.push(`${counter.key}: work counter must be finite and non-negative`);
   });
 
   return errors;

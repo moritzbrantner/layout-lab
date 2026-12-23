@@ -1,12 +1,22 @@
 "use client";
 
-import {useState} from "react";
-import {AlgorithmComparisonExplorer} from "@/components/AlgorithmComparisonExplorer";
-import {AlgorithmTraceStepper} from "@/components/AlgorithmTraceStepper";
-import {LayoutComplexityLab} from "@/components/LayoutComplexityLab";
-import {LayoutInvalidationExplorer} from "@/components/LayoutInvalidationExplorer";
-import {LayoutMutationWorkloadExplorer} from "@/components/LayoutMutationWorkloadExplorer";
-import {IncrementalRelayoutLesson} from "@/components/IncrementalRelayoutLesson";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@moritzbrantner/ui/components/stable/table";
+import { Metric, Metrics, Note, Panel, Pick, Selector } from "./lab";
+import { useState } from "react";
+import { useUrlValue } from "@/lib/use-url-value";
+import { AlgorithmComparisonExplorer } from "@/components/AlgorithmComparisonExplorer";
+import { AlgorithmTraceStepper } from "@/components/AlgorithmTraceStepper";
+import { LayoutComplexityLab } from "@/components/LayoutComplexityLab";
+import { LayoutInvalidationExplorer } from "@/components/LayoutInvalidationExplorer";
+import { LayoutMutationWorkloadExplorer } from "@/components/LayoutMutationWorkloadExplorer";
+import { IncrementalRelayoutLesson } from "@/components/IncrementalRelayoutLesson";
 import {
   algorithmRegistryDefinitions,
   getAlgorithmRegistryDefinition,
@@ -19,7 +29,10 @@ function formatNumber(value: number) {
 }
 
 export function AlgorithmZooExplorer() {
-  const [algorithmId, setAlgorithmId] = useState<AlgorithmRegistryId>("block-flow");
+  const [algorithmId, setAlgorithmId] = useUrlValue("algorithm-pipeline", "algorithm") as [
+    AlgorithmRegistryId,
+    (next: string) => void,
+  ];
   const [activeStep, setActiveStep] = useState(0);
   const definition = getAlgorithmRegistryDefinition(algorithmId);
   const execution = runRegistryAlgorithm(algorithmId);
@@ -30,99 +43,94 @@ export function AlgorithmZooExplorer() {
   };
 
   return (
-    <section className="algorithm-zoo" aria-labelledby="algorithm-zoo-title">
-      <div className="algorithm-section-heading">
-        <div>
-          <div className="eyebrow">H7 common contract</div>
-          <h3 id="algorithm-zoo-title">Algorithm zoo</h3>
-        </div>
-        <p>
-          Different layout algorithms now share one execution envelope: typed input, geometry output, inspectable trace steps, deterministic work counters, and diagnostics.
-        </p>
-      </div>
-
-      <div className="algorithm-zoo-selector">
-        <label>
-          <span>algorithm</span>
-          <select value={algorithmId} onChange={(event) => selectAlgorithm(event.target.value as AlgorithmRegistryId)}>
+    <>
+      <Panel
+        id="algorithm-zoo-title"
+        title="Algorithms"
+        description="Each one takes a fixed example and returns boxes, its steps and the work it counted."
+      >
+        <Selector>
+          <Pick
+            label="algorithm"
+            value={algorithmId}
+            onChange={(event) => selectAlgorithm(event.target.value as AlgorithmRegistryId)}
+          >
             {algorithmRegistryDefinitions.map((algorithm) => (
-              <option key={algorithm.id} value={algorithm.id}>{algorithm.title}</option>
+              <option key={algorithm.id} value={algorithm.id}>
+                {algorithm.title}
+              </option>
             ))}
-          </select>
-        </label>
-        <div>
-          <strong>{definition.title}</strong>
-          <span>{definition.summary}</span>
-        </div>
-        <div>
-          <strong>input</strong>
-          <span>{execution.input.kind} · {execution.input.fixtureId}</span>
-        </div>
-      </div>
+          </Pick>
+          <p className="text-sm leading-6 text-muted-foreground">{definition.summary}</p>
+          <p className="text-sm leading-6 text-muted-foreground">
+            <strong className="font-medium text-foreground">input</strong>
+            <br />
+            {execution.input.kind}, {execution.input.fixtureId}
+          </p>
+        </Selector>
 
-      <div className="algorithm-zoo-work" aria-label="Deterministic work evidence">
-        {execution.work.map((counter) => (
-          <span key={counter.key}>
-            <strong>{formatNumber(counter.value)}{counter.unit ?? ""}</strong> {counter.label}
-          </span>
-        ))}
-      </div>
+        <Metrics aria-label="Deterministic work evidence" className="lg:grid-cols-3">
+          {execution.work.map((counter) => (
+            <Metric
+              key={counter.key}
+              label={counter.label}
+              value={`${formatNumber(counter.value)}${counter.unit ?? ""}`}
+            />
+          ))}
+        </Metrics>
 
-      <div className="algorithm-zoo-output">
-        <div className="algorithm-zoo-geometry">
-          <h4>Common geometry output</h4>
-          <div className="algorithm-zoo-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Node</th>
-                  <th scope="col">X</th>
-                  <th scope="col">Y</th>
-                  <th scope="col">Width</th>
-                  <th scope="col">Height</th>
-                </tr>
-              </thead>
-              <tbody>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid min-w-0 content-start gap-2">
+            <h3 className="text-sm font-medium">Boxes</h3>
+
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead scope="col">Node</TableHead>
+                  <TableHead scope="col">X</TableHead>
+                  <TableHead scope="col">Y</TableHead>
+                  <TableHead scope="col">Width</TableHead>
+                  <TableHead scope="col">Height</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {execution.geometry.map((geometry) => (
-                  <tr key={geometry.id}>
-                    <th scope="row"><code>{geometry.id}</code></th>
-                    <td>{formatNumber(geometry.x)}</td>
-                    <td>{formatNumber(geometry.y)}</td>
-                    <td>{formatNumber(geometry.width)}</td>
-                    <td>{formatNumber(geometry.height)}</td>
-                  </tr>
+                  <TableRow key={geometry.id}>
+                    <TableHead scope="row">
+                      <code>{geometry.id}</code>
+                    </TableHead>
+                    <TableCell>{formatNumber(geometry.x)}</TableCell>
+                    <TableCell>{formatNumber(geometry.y)}</TableCell>
+                    <TableCell>{formatNumber(geometry.width)}</TableCell>
+                    <TableCell>{formatNumber(geometry.height)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
+
+          <AlgorithmTraceStepper
+            trace={execution.trace}
+            activeStep={activeStep}
+            onStepChange={setActiveStep}
+          />
         </div>
 
-        <AlgorithmTraceStepper
-          trace={execution.trace}
-          activeStep={activeStep}
-          onStepChange={setActiveStep}
-        />
-      </div>
-
-      {execution.diagnostics.length > 0 ? (
-        <div className="algorithm-zoo-diagnostics" aria-label="Algorithm diagnostics">
-          <strong>Diagnostics</strong>
-          <ul>
-            {execution.diagnostics.map((diagnostic) => <li key={diagnostic}>{diagnostic}</li>)}
-          </ul>
-        </div>
-      ) : null}
-
+        {execution.diagnostics.length > 0 ? (
+          <Note title="Diagnostics">
+            <ul>
+              {execution.diagnostics.map((diagnostic) => (
+                <li key={diagnostic}>{diagnostic}</li>
+              ))}
+            </ul>
+          </Note>
+        ) : null}
+      </Panel>
       <AlgorithmComparisonExplorer />
-
-      <p className="algorithm-zoo-boundary">
-        H7 now has one execution contract, one shared step-through surface, and explicit same-fixture comparisons where multiple algorithms solve identical input.
-      </p>
-
       <LayoutInvalidationExplorer />
       <LayoutMutationWorkloadExplorer />
       <IncrementalRelayoutLesson />
       <LayoutComplexityLab />
-    </section>
+    </>
   );
 }
