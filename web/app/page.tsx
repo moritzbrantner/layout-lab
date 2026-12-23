@@ -24,8 +24,8 @@ const tools = [
     summary: "Drag the elements of a page to new places.",
   },
   {
-    href: "/costs/",
-    title: "Costs",
+    href: "/benchmarks/",
+    title: "Benchmarks",
     summary: "Counted work of the layout algorithms as the input grows.",
   },
   {

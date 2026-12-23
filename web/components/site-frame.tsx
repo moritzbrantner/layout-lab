@@ -11,7 +11,7 @@ export const pages = [
   { label: "3D grid", path: "/grid-3d/" },
   { label: "Building", path: "/building-layout/" },
   { label: "Website", path: "/website/" },
-  { label: "Costs", path: "/costs/" },
+  { label: "Benchmarks", path: "/benchmarks/" },
 ];
 
 export function isActive(path: string, pathname: string) {
@@ -47,6 +47,16 @@ export function SiteFrame({ children }: { children: ReactNode }) {
           label: "ui",
           href: "https://github.com/moritzbrantner/ui",
           description: "Components, theme and this page frame.",
+        },
+        {
+          label: "charts",
+          href: "https://github.com/moritzbrantner/charts",
+          description: "The charts of the benchmarks.",
+        },
+        {
+          label: "tables",
+          href: "https://github.com/moritzbrantner/tables",
+          description: "The table of all counts.",
         },
       ]}
     >

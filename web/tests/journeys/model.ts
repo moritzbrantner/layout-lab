@@ -18,7 +18,7 @@ export type Page = {
   heading: string;
   experiment?: Change;
   /** Pressed workload and the start of the last table row. */
-  costs?: [pressed: string, ...last: string[]];
+  benchmark?: [pressed: string, ...last: string[]];
   /** The page has something to try that is described with the browser steps. */
   tool?: true;
 };
@@ -212,9 +212,9 @@ const experiments: Record<string, [title: string, change: Change]> = {
   ],
 };
 const editor = (id: string) => `/editors/${id}/`;
-const costs = (...costs: [string, ...string[]]): Page => ({
+const benchmarks = (...benchmark: [string, ...string[]]): Page => ({
   heading: "What a layout costs",
-  costs,
+  benchmark,
 });
 
 /** Every address in the site, without the query that a change adds. */
@@ -231,18 +231,32 @@ export const addresses: Record<string, Page> = {
   "/building-layout/": { heading: "Building", tool: true },
   "/website/": { heading: "Website", tool: true },
   "/fixtures/": { heading: "Fixtures" },
-  "/costs/": costs("Editing a page", "4,096", "776", "409,700", "112,454"),
-  "/costs/?workload=flowing": costs(
+  "/benchmarks/": benchmarks("Editing a page", "4,096", "776", "409,700", "112,454"),
+  "/benchmarks/?workload=flowing": benchmarks(
     "Editing a flowing page",
     "4,096",
     "184,928",
     "409,700",
     "1,435,552",
   ),
-  "/costs/?workload=flex": costs("Flex rows", "64", "6,400", "14,123", "280", "1,609"),
-  "/costs/?workload=lines": costs("Line breaking", "400", "45", "44", "399", "115,624"),
-  "/costs/?workload=graph": costs("Layered graphs", "160", "363", "1,762", "597", "336,340"),
-  "/costs/?workload=packing": costs("Packing boxes", "200", "13,536", "12,657", "1,041", "95,688"),
+  "/benchmarks/?workload=flex": benchmarks("Flex rows", "64", "6,400", "14,123", "280", "1,609"),
+  "/benchmarks/?workload=lines": benchmarks("Line breaking", "400", "45", "44", "399", "115,624"),
+  "/benchmarks/?workload=graph": benchmarks(
+    "Layered graphs",
+    "160",
+    "363",
+    "1,762",
+    "597",
+    "336,340",
+  ),
+  "/benchmarks/?workload=packing": benchmarks(
+    "Packing boxes",
+    "200",
+    "13,536",
+    "12,657",
+    "1,041",
+    "95,688",
+  ),
 };
 
 export type Event =
@@ -267,22 +281,22 @@ export const events: Event[] = [
   { type: "FOLLOW", link: "3D grid", to: "/grid-3d/" },
   { type: "FOLLOW", link: "Building", to: "/building-layout/" },
   { type: "FOLLOW", link: "Website", to: "/website/" },
-  { type: "FOLLOW", link: "Costs", to: "/costs/" },
+  { type: "FOLLOW", link: "Benchmarks", to: "/benchmarks/" },
   { type: "FOLLOW", link: "Fixtures", to: "/fixtures/" },
-  ...Object.entries(addresses).flatMap(([to, { costs }]): Event[] =>
-    costs ? [{ type: "WORKLOAD", button: costs[0], to }] : [],
+  ...Object.entries(addresses).flatMap(([to, { benchmark }]): Event[] =>
+    benchmark ? [{ type: "WORKLOAD", button: benchmark[0], to }] : [],
   ),
   { type: "OPEN", link: "Experiments", to: "/" },
   { type: "OPEN", link: "Workbench", to: "/workbench/" },
   { type: "OPEN", link: "3D grid", to: "/grid-3d/" },
   { type: "OPEN", link: "Building", to: "/building-layout/" },
   { type: "OPEN", link: "Website", to: "/website/" },
-  { type: "OPEN", link: "Costs", to: "/costs/" },
+  { type: "OPEN", link: "Benchmarks", to: "/benchmarks/" },
   ...Object.entries(experiments).flatMap(([id, [, { query }]]): Event[] =>
     query ? [{ type: "ENTER", to: editor(id), changed: true }] : [],
   ),
   { type: "ENTER", to: editor("hit-testing"), changed: false },
-  { type: "ENTER", to: "/costs/?workload=graph", changed: false },
+  { type: "ENTER", to: "/benchmarks/?workload=graph", changed: false },
   { type: "BACK" },
   { type: "FORWARD" },
   { type: "RELOAD" },
@@ -343,13 +357,13 @@ export const machine = site.createMachine({
       actions: follow,
     },
     WORKLOAD: {
-      guard: ({ context, event }) => !!shown(context).costs && elsewhere(context, event.to),
+      guard: ({ context, event }) => !!shown(context).benchmark && elsewhere(context, event.to),
       actions: follow,
     },
     TRY: {
       guard: ({ context }) => {
-        const { experiment, costs, tool } = shown(context);
-        return !!(experiment ?? costs ?? tool) && !here(context).changed;
+        const { experiment, benchmark, tool } = shown(context);
+        return !!(experiment ?? benchmark ?? tool) && !here(context).changed;
       },
       actions: move((context) => change(context, true)),
     },

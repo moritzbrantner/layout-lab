@@ -118,3 +118,21 @@ test("the page links to the other labs", async ({ page }) => {
     page.getByRole("dialog", { name: "Labs" }).getByRole("link", { name: /3D Lab/ }),
   ).toHaveAttribute("href", "https://moritzbrantner.github.io/3d-lab/");
 });
+
+test("a benchmark chart reads out the numbers of the table", async ({ page }) => {
+  await page.goto("benchmarks/?workload=packing");
+  const chart = page.getByRole("region", { name: "Chart" });
+  const legend = chart.locator("figcaption");
+
+  await expect(chart.locator("polyline")).toHaveCount(2);
+  for (const line of await chart.locator("polyline").all()) {
+    await expect(line).not.toHaveCSS("stroke", "none");
+  }
+  await chart.getByRole("slider").press("Home");
+  await expect(legend).toContainText("Boxes 25");
+  await chart.getByRole("slider").press("End");
+  await expect(legend).toContainText("Boxes 200");
+  const counts = await page.getByRole("row").last().locator("td").allInnerTexts();
+  expect(counts).toHaveLength(5);
+  for (const count of counts.slice(3)) await expect(legend).toContainText(count);
+});
