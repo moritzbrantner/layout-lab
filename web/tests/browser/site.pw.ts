@@ -108,7 +108,7 @@ test("a pasted page can be rearranged without running its scripts", async ({ pag
   const copy = page.frameLocator("main iframe");
   await expect(copy.getByText("One line.")).toBeVisible();
   await expect(copy.locator("script")).toHaveCount(0);
-  await expect(page).toHaveTitle("Website | Layout Lab");
+  await expect(page).toHaveTitle("Website · Layout Lab");
 });
 
 test("the page links to the other labs", async ({ page }) => {

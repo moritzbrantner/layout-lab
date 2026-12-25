@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { LabPage } from "@/components/lab";
 import { editorCollections, experimentsIn } from "@/lib/editor-pages";
+
+export const metadata: Metadata = {
+  // Next.js does not apply the title template of the layout to this page.
+  title: { absolute: "Experiments · Layout Lab" },
+  description:
+    "Interactive experiments with flexbox, grid, sizing, positioning, 3D transforms and layout algorithms.",
+};
 
 const tools = [
   {

@@ -3,7 +3,10 @@ import "../visual-fixtures.css";
 import { LabPage } from "@/components/lab";
 import { VisualRegressionFixtures } from "@/components/VisualRegressionFixtures";
 
-export const metadata: Metadata = { title: "Fixtures" };
+export const metadata: Metadata = {
+  title: "Fixtures",
+  description: "Small layouts at a fixed size for screenshot comparison.",
+};
 
 export default function Page() {
   return (
