@@ -3,10 +3,11 @@
 import { Textarea } from "@moritzbrantner/ui/components/stable/textarea";
 import { Board, Controls, Metric, Metrics, Pick, Result, ToolButton } from "./lab";
 import { PrecisionRange } from "./PrecisionRange";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 import { Grid3DThreeViewer } from "@/components/Grid3DThreeViewer";
 import {
   addGrid3DItem,
+  moveGrid3DItem,
   removeGrid3DItem,
   serializeGrid3DDefinition,
   updateGrid3DGap,
@@ -24,6 +25,7 @@ import {
   type ResolvedGrid3DScene,
 } from "@/lib/grid-3d-model";
 import {
+  arrowDirection,
   DEFAULT_GRID3D_VIEW,
   normalizeGrid3DView,
   type Grid3DRendererMode,
@@ -310,6 +312,7 @@ export function Grid3DEditor() {
   const [rendererMode, setRendererMode] = useState<Grid3DRendererMode>("three");
   const [view, setView] = useState<Grid3DView>(DEFAULT_GRID3D_VIEW);
   const [error, setError] = useState<string | null>(null);
+  const [fallback, setFallback] = useState(false);
   const scale = (sceneScale(scene) * view.zoom) / 100;
 
   const faces = useMemo(
@@ -392,13 +395,42 @@ export function Grid3DEditor() {
     commitDefinition(nextDefinition, nextDefinition.items[0]?.id ?? "");
   }
 
+  function moveWithKeys(event: KeyboardEvent) {
+    if (event.target !== event.currentTarget || !selectedItem || sourceDirty) return;
+    let move: { axis: Grid3DAxis; step: number };
+    if (event.key.startsWith("Arrow")) move = arrowDirection(event.key, view.yaw);
+    else if (event.key === "PageUp") move = { axis: "layer", step: 1 };
+    else if (event.key === "PageDown") move = { axis: "layer", step: -1 };
+    else return;
+    event.preventDefault();
+    commitDefinition(moveGrid3DItem(definition, selectedItem.id, move.axis, move.step));
+  }
+
+  function discardSource() {
+    setSource(serializeGrid3DDefinition(definition));
+    setSourceDirty(false);
+    setError(null);
+  }
+
+  function draw(mode: Grid3DRendererMode) {
+    setFallback(false);
+    setRendererMode(mode);
+  }
+
   const liveControlsDisabled = sourceDirty;
 
   return (
-    <Board aria-label="3D grid layout editor" className="lg:grid-cols-[minmax(0,1fr)_21rem]">
+    <Board
+      aria-label="3D grid layout editor"
+      className="max-lg:flex max-lg:flex-col max-lg:overflow-visible lg:grid-cols-[minmax(0,1fr)_21rem]"
+    >
       <Result>
         <div
-          className="h-[45dvh] overflow-hidden rounded-md border border-border bg-muted/40 sm:h-[min(58dvh,34rem)]"
+          className="h-[40dvh] overflow-hidden rounded-md border border-border bg-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-lg:sticky max-lg:top-2 max-lg:z-10 sm:h-[min(58dvh,34rem)]"
+          role="group"
+          aria-label="View of the boxes"
+          tabIndex={0}
+          onKeyDown={moveWithKeys}
           data-renderer={rendererMode}
         >
           {rendererMode === "three" ? (
@@ -409,6 +441,10 @@ export function Grid3DEditor() {
               view={view}
               onSelect={setSelectedId}
               onViewChange={setView}
+              onUnavailable={() => {
+                setRendererMode("svg");
+                setFallback(true);
+              }}
             />
           ) : (
             <svg
@@ -457,6 +493,31 @@ export function Grid3DEditor() {
             </svg>
           )}
         </div>
+        <div className="grid gap-1 text-xs leading-5 text-muted-foreground max-lg:order-0!">
+          {fallback ? (
+            <p role="status" className="text-sm text-foreground">
+              This browser cannot draw with WebGL right now, so the boxes are drawn as SVG.
+            </p>
+          ) : null}
+          <p>
+            {rendererMode === "svg" ? (
+              "Yaw and pitch turn this view. Click or tap a box to select it."
+            ) : (
+              <>
+                <span className="pointer-coarse:hidden">
+                  Drag to turn the view. Click a box to select it.
+                </span>
+                <span className="hidden pointer-coarse:inline">
+                  Swipe sideways to turn the view. Tap a box to select it.
+                </span>
+              </>
+            )}{" "}
+            <span className="pointer-coarse:hidden">
+              With the view focused, the arrow keys move the selected box, and Page Up and Page Down
+              change its layer.
+            </span>
+          </p>
+        </div>
         <Metrics aria-live="polite" aria-label="Selected box">
           {selected ? (
             <>
@@ -474,7 +535,8 @@ export function Grid3DEditor() {
             <Metric label="Box" value="none" />
           )}
         </Metrics>
-        <div className="grid gap-x-8 gap-y-4 border-t border-border pt-4 md:grid-cols-3">
+        <h2 className="border-t border-border pt-4 text-sm font-medium">Size of the grid tracks</h2>
+        <div className="grid gap-x-8 gap-y-4 md:grid-cols-3">
           {AXES.map(({ axis, label, trackLabel }) => (
             <fieldset key={axis} className="grid min-w-0 content-start gap-3">
               <legend className="mb-2 text-sm font-medium">{label}</legend>
@@ -525,17 +587,23 @@ export function Grid3DEditor() {
           ))}
         </Pick>
         {selectedItem ? (
-          <PlacementControls
-            item={selectedItem}
-            definition={definition}
-            disabled={liveControlsDisabled}
-            onChange={(axis, patch) =>
-              commitDefinition(
-                updateGrid3DItemPlacement(definition, selectedItem.id, axis, patch),
-                selectedItem.id,
-              )
-            }
-          />
+          <>
+            <h2 className="text-sm font-medium">Place of {selectedItem.id}</h2>
+            <p className="text-xs leading-5 text-muted-foreground">
+              Start is the first track the box is in. Span is how many it covers.
+            </p>
+            <PlacementControls
+              item={selectedItem}
+              definition={definition}
+              disabled={liveControlsDisabled}
+              onChange={(axis, patch) =>
+                commitDefinition(
+                  updateGrid3DItemPlacement(definition, selectedItem.id, axis, patch),
+                  selectedItem.id,
+                )
+              }
+            />
+          </>
         ) : null}
         <div className="flex flex-wrap gap-1.5">
           <ToolButton disabled={liveControlsDisabled} onClick={addBox}>
@@ -549,8 +617,10 @@ export function Grid3DEditor() {
           </ToolButton>
         </div>
         <div className="grid gap-3 border-t border-border pt-4">
+          <h2 className="text-sm font-medium">View</h2>
           <PrecisionRange
             label="Yaw"
+            hint="Turns the view around the grid."
             value={view.yaw}
             min={-180}
             max={180}
@@ -559,6 +629,7 @@ export function Grid3DEditor() {
           />
           <PrecisionRange
             label="Pitch"
+            hint="Looks more from the side or more from above."
             value={view.pitch}
             min={5}
             max={85}
@@ -574,22 +645,18 @@ export function Grid3DEditor() {
             onChange={(zoom) => updateView({ zoom })}
           />
           <div role="group" aria-label="3D renderer" className="flex gap-1.5">
-            <ToolButton
-              aria-pressed={rendererMode === "three"}
-              onClick={() => setRendererMode("three")}
-            >
+            <ToolButton aria-pressed={rendererMode === "three"} onClick={() => draw("three")}>
               Three.js
             </ToolButton>
-            <ToolButton
-              aria-pressed={rendererMode === "svg"}
-              onClick={() => setRendererMode("svg")}
-            >
+            <ToolButton aria-pressed={rendererMode === "svg"} onClick={() => draw("svg")}>
               SVG
             </ToolButton>
           </div>
         </div>
         <details className="border-t border-border pt-4 text-sm">
-          <summary className="cursor-pointer font-medium">Source</summary>
+          <summary className="cursor-pointer py-2 font-medium pointer-coarse:py-3">
+            Edit as text
+          </summary>
           <div className="grid gap-3 pt-3">
             <Textarea
               className="h-72 font-mono text-xs"
@@ -609,7 +676,7 @@ export function Grid3DEditor() {
             ) : null}
             <div className="flex gap-1.5">
               <ToolButton onClick={applySource}>Apply source</ToolButton>
-              <ToolButton variant="ghost" onClick={restoreExample}>
+              <ToolButton variant="ghost" onClick={discardSource}>
                 Discard edits
               </ToolButton>
             </div>

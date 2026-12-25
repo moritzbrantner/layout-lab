@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useShowcaseTheme } from "@moritzbrantner/ui/shell";
+import { ToolButton } from "./lab";
 import { themeColor } from "@/lib/theme-color";
 import type { Grid3DDefinition, ResolvedGrid3DBox, ResolvedGrid3DScene } from "@/lib/grid-3d-model";
 import { normalizeGrid3DView, type Grid3DView } from "@/lib/grid-3d-renderer";
@@ -172,9 +173,9 @@ function updateBoxAppearance(
 ) {
   const color = themeColor(host, SERIES_VARS[index % SERIES_VARS.length]);
   const muted = themeColor(host, "--muted-foreground");
-  const accent = themeColor(host, "--primary");
+  const accent = themeColor(host, "--foreground");
   mesh.material.color.set(color);
-  mesh.material.opacity = selected ? 0.9 : 0.72;
+  mesh.material.opacity = selected ? 0.95 : 0.6;
   mesh.material.emissive.set(selected ? accent : "#000000");
   mesh.material.emissiveIntensity = selected ? 0.18 : 0;
 
@@ -275,6 +276,7 @@ export function Grid3DThreeViewer({
   view,
   onSelect,
   onViewChange,
+  onUnavailable,
 }: {
   definition: Grid3DDefinition;
   scene: ResolvedGrid3DScene;
@@ -282,6 +284,8 @@ export function Grid3DThreeViewer({
   view: Grid3DView;
   onSelect: (id: string) => void;
   onViewChange: (view: Grid3DView) => void;
+  /** The browser cannot draw with WebGL, or the library did not load. */
+  onUnavailable: () => void;
 }) {
   const theme = useShowcaseTheme();
   const hostRef = useRef<HTMLDivElement>(null);
@@ -291,13 +295,14 @@ export function Grid3DThreeViewer({
   const sceneRef = useRef(scene);
   const onSelectRef = useRef(onSelect);
   const onViewChangeRef = useRef(onViewChange);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [message, setMessage] = useState("Loading…");
+  const onUnavailableRef = useRef(onUnavailable);
+  const [status, setStatus] = useState<"loading" | "ready" | "error" | "lost">("loading");
 
   viewRef.current = view;
   sceneRef.current = scene;
   onSelectRef.current = onSelect;
   onViewChangeRef.current = onViewChange;
+  onUnavailableRef.current = onUnavailable;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -313,7 +318,6 @@ export function Grid3DThreeViewer({
           const camera = new THREE.PerspectiveCamera(44, 1, 0.01, 1000);
           const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-          renderer.domElement.tabIndex = 0;
           renderer.domElement.setAttribute(
             "aria-label",
             "Three.js view of the resolved Grid3D layout",
@@ -345,7 +349,7 @@ export function Grid3DThreeViewer({
 
           const resize = () => {
             const width = Math.max(currentHost.clientWidth, 1);
-            const height = Math.max(currentHost.clientHeight, 360);
+            const height = Math.max(currentHost.clientHeight, 1);
             renderer.setSize(width, height, false);
             camera.aspect = width / height;
             camera.updateProjectionMatrix();
@@ -377,7 +381,8 @@ export function Grid3DThreeViewer({
             const next = normalizeGrid3DView({
               ...viewRef.current,
               yaw: drag.yaw - dx * 0.42,
-              pitch: drag.pitch + dy * 0.32,
+              // A finger that moves up or down scrolls the page.
+              pitch: event.pointerType === "touch" ? drag.pitch : drag.pitch + dy * 0.32,
             });
             onViewChangeRef.current(next);
           };
@@ -402,30 +407,45 @@ export function Grid3DThreeViewer({
             }
           };
 
+          // The browser took the finger over to scroll. That is no click on a box.
+          const pointerCancel = () => {
+            dragRef.current = null;
+          };
+          const contextLost = (event: Event) => {
+            event.preventDefault();
+            setStatus("lost");
+          };
+          const contextRestored = () => {
+            setStatus("ready");
+          };
+
           renderer.domElement.addEventListener("pointerdown", pointerDown);
           renderer.domElement.addEventListener("pointermove", pointerMove);
           renderer.domElement.addEventListener("pointerup", pointerUp);
-          renderer.domElement.addEventListener("pointercancel", pointerUp);
+          renderer.domElement.addEventListener("pointercancel", pointerCancel);
+          renderer.domElement.addEventListener("webglcontextlost", contextLost);
+          renderer.domElement.addEventListener("webglcontextrestored", contextRestored);
           (runtime as Runtime & { cleanupPointers?: () => void }).cleanupPointers = () => {
             renderer.domElement.removeEventListener("pointerdown", pointerDown);
             renderer.domElement.removeEventListener("pointermove", pointerMove);
             renderer.domElement.removeEventListener("pointerup", pointerUp);
-            renderer.domElement.removeEventListener("pointercancel", pointerUp);
+            renderer.domElement.removeEventListener("pointercancel", pointerCancel);
+            renderer.domElement.removeEventListener("webglcontextlost", contextLost);
+            renderer.domElement.removeEventListener("webglcontextrestored", contextRestored);
           };
 
           setStatus("ready");
-          setMessage("");
         } catch (cause) {
           setStatus("error");
-          setMessage(
-            cause instanceof Error ? cause.message : "WebGL renderer initialization failed.",
-          );
+          console.warn("The 3D view could not start.", cause);
+          onUnavailableRef.current();
         }
       })
       .catch((cause) => {
         if (cancelled) return;
         setStatus("error");
-        setMessage(cause instanceof Error ? cause.message : "Three.js could not be loaded.");
+        console.warn("Three.js could not be loaded.", cause);
+        onUnavailableRef.current();
       });
 
     return () => {
@@ -460,16 +480,22 @@ export function Grid3DThreeViewer({
     <div className="relative h-full">
       <div
         ref={hostRef}
-        className="h-full [&>canvas]:block [&>canvas]:h-full [&>canvas]:w-full [&>canvas]:cursor-grab [&>canvas]:outline-none [&>canvas]:active:cursor-grabbing"
+        className="h-full [&>canvas]:block [&>canvas]:h-full [&>canvas]:w-full [&>canvas]:cursor-grab [&>canvas]:active:cursor-grabbing"
         data-status={status}
       />
-      {message ? (
-        <p
-          role={status === "error" ? "alert" : "status"}
-          className="absolute inset-x-4 bottom-4 text-sm"
-        >
-          {message}
+      {status === "loading" ? (
+        <p role="status" className="absolute inset-x-4 bottom-4 text-sm">
+          Loading the 3D view…
         </p>
+      ) : null}
+      {status === "lost" ? (
+        <div
+          role="alert"
+          className="absolute inset-0 grid content-center justify-items-center gap-3 bg-card p-4 text-center text-sm"
+        >
+          <p>The browser stopped the 3D drawing. It usually comes back after a moment.</p>
+          <ToolButton onClick={onUnavailable}>Draw it as SVG instead</ToolButton>
+        </div>
       ) : null}
     </div>
   );

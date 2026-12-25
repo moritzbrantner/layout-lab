@@ -134,6 +134,24 @@ test("the 3D grid can be drawn with WebGL and as SVG", async ({ page }) => {
   await expect(editor.getByRole("button", { name: "SVG" })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("the arrow keys move the selected box, also without WebGL", async ({ page }) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: any[]) {
+      return String(args[0]).startsWith("webgl") ? null : (get as any).apply(this, args);
+    } as typeof get;
+  });
+  await page.goto("grid-3d/");
+  const editor = page.getByRole("region", { name: "3D grid layout editor" });
+  await expect(editor.getByText("cannot draw with WebGL")).toBeVisible();
+  // Three.js reports the missing context itself.
+  problems.get(page)!.length = 0;
+  const position = editor.getByRole("definition").nth(1);
+  await expect(position).toHaveText("0, 0, 0");
+  await editor.getByRole("group", { name: "View of the boxes" }).press("PageUp");
+  await expect(position).toHaveText("0, 3.2, 0");
+});
+
 test("a pasted page can be rearranged without running its scripts", async ({ page }) => {
   await page.goto("website/");
   await page
