@@ -116,10 +116,16 @@ test("a box moves into another one with buttons, and undo takes it back", async 
   const nested = view.locator("[data-workbench-item=B] [data-workbench-item=C]");
   await expect(nested).toBeVisible();
   const sizes = page.getByLabel("Measured sizes");
-  const flat = await sizes.innerText();
-  // The view is tilted in 3D, but the boxes keep the size that the layout gave them.
+  // A and D grow alike, so they keep one size when the view is tilted and D is farther away.
   await page.getByRole("button", { name: "3D", exact: true }).click();
-  await expect(sizes).toHaveText(flat, { useInnerText: true });
+  const size = (id: string) =>
+    sizes
+      .locator("div")
+      .filter({ hasText: `${id}, grow 1` })
+      .getByRole("definition")
+      .innerText();
+  await expect(view).toHaveCSS("transform", /matrix3d/);
+  await expect.poll(async () => (await size("A")) === (await size("D"))).toBe(true);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(nested).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();

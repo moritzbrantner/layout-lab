@@ -47,17 +47,20 @@ function View({ id, show }: { id?: string | null; show(id: string | undefined): 
           </ToolButton>
         ))}
       </div>
-      <p className="max-w-3xl px-1 leading-7 text-muted-foreground">{view.description}</p>
+      <div className="grid max-w-3xl gap-2 px-1">
+        <p className="text-lg leading-7 font-medium">{view.conclusion(view.rows.at(-1)!)}</p>
+        <p className="leading-7 text-muted-foreground">{view.description}</p>
+      </div>
       <BenchmarkRun key={view.id} view={view} />
       <p className="flex flex-wrap gap-x-5 gap-y-2 px-1 text-sm">
         <a
-          className="text-primary underline underline-offset-4"
+          className="text-primary underline underline-offset-4 pointer-coarse:py-2.5"
           href={`${source}/web/lib/workloads.ts`}
         >
           Source of this workload
         </a>
         <a
-          className="text-primary underline underline-offset-4"
+          className="text-primary underline underline-offset-4 pointer-coarse:py-2.5"
           href={`${source}/.performance/contract.json`}
         >
           Limits checked in CI
@@ -132,6 +135,9 @@ function BenchmarkRun({ view }: { view: Benchmark }) {
           />
         </SurfaceContent>
       </Surface>
+      <p className="px-1 text-xs text-muted-foreground sm:hidden">
+        Swipe the table sideways to see every column.
+      </p>
       <Table
         ariaLabel="All counts"
         columns={columns}
