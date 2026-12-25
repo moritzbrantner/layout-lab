@@ -294,6 +294,34 @@ export function moveWorkbenchItem(
   return moveWorkbenchNode(state, id, source.parentId, targetIndex);
 }
 
+/** Puts a box into the one before it, as its last child. The other way to do this is to drag it. */
+export function nestWorkbenchItem(state: WorkbenchState, id: WorkbenchItemId): WorkbenchState {
+  const previous = previousWorkbenchSibling(state, id);
+  return previous ? moveWorkbenchNode(state, id, previous.id, previous.children.length) : state;
+}
+
+/** Takes a box out of its parent and puts it right after it. */
+export function unnestWorkbenchItem(state: WorkbenchState, id: WorkbenchItemId): WorkbenchState {
+  const source = findLocation(state.items, id);
+  const parent = source && findLocation(state.items, source.parentId);
+  return parent ? moveWorkbenchNode(state, id, parent.parentId, parent.index + 1) : state;
+}
+
+export function previousWorkbenchSibling(
+  state: WorkbenchState,
+  id: WorkbenchItemId,
+): WorkbenchItem | null {
+  const source = findLocation(state.items, id);
+  if (!source) return null;
+  const siblings = findWorkbenchItem(state.items, source.parentId)?.children ?? state.items;
+  return siblings[source.index - 1] ?? null;
+}
+
+export function workbenchParent(state: WorkbenchState, id: WorkbenchItemId): WorkbenchItem | null {
+  const source = findLocation(state.items, id);
+  return source && findWorkbenchItem(state.items, source.parentId);
+}
+
 export function updateWorkbenchItem(
   state: WorkbenchState,
   id: WorkbenchItemId,

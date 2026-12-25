@@ -1,6 +1,6 @@
 "use client";
 
-import { Board, Metric, Metrics, SelectField, ToggleField, ToolButton } from "./lab";
+import { Board, Hint, Metric, Metrics, SelectField, ToggleField, ToolButton } from "./lab";
 import { PrecisionRange } from "./PrecisionRange";
 import {
   Fragment,
@@ -17,7 +17,10 @@ import {
   createWorkbenchState,
   findWorkbenchItem,
   itemIdForOrdinal,
+  moveWorkbenchItem,
   moveWorkbenchNode,
+  nestWorkbenchItem,
+  previousWorkbenchSibling,
   removeWorkbenchItem,
   type WorkbenchItem,
   type WorkbenchItemId,
@@ -25,8 +28,10 @@ import {
   type WorkbenchParentId,
   type WorkbenchPreset,
   type WorkbenchState,
+  unnestWorkbenchItem,
   updateWorkbenchItem,
   visibleWorkbenchItems,
+  workbenchParent,
 } from "@/lib/layout-workbench-model";
 
 type Selection = "layout" | WorkbenchItemId;
@@ -45,6 +50,7 @@ function RangeControl({
   step = 1,
   unit = "",
   integer = false,
+  hint,
   onCommit,
 }: {
   label: string;
@@ -54,6 +60,7 @@ function RangeControl({
   step?: number;
   unit?: string;
   integer?: boolean;
+  hint: string;
   onCommit: (value: number) => void;
 }) {
   return (
@@ -65,6 +72,7 @@ function RangeControl({
       step={step}
       unit={unit}
       integer={integer}
+      hint={hint}
       coarseCommit="release"
       onChange={onCommit}
     />
@@ -73,11 +81,13 @@ function RangeControl({
 
 function SelectControl<T extends string>({
   label,
+  hint,
   value,
   options,
   onChange,
 }: {
   label: string;
+  hint: string;
   value: T;
   options: readonly T[];
   onChange: (value: T) => void;
@@ -85,6 +95,7 @@ function SelectControl<T extends string>({
   return (
     <SelectField
       label={label}
+      hint={hint}
       value={value}
       options={options}
       onChange={(next) => onChange(next as T)}
@@ -115,9 +126,10 @@ function LayoutControls({
   const layout = state.layout;
   return (
     <div className="grid gap-4">
-      <InspectorHeading title="Layout root" subtitle="Container constraints" />
+      <InspectorHeading title="All boxes" subtitle="The container around all boxes" />
       <SelectControl
         label="layout mode"
+        hint="flex puts the boxes on a line and shares the free space. grid puts them into equal columns."
         value={layout.mode}
         options={["flex", "grid"] as const}
         onChange={(mode) => setState(updateLayout(state, { mode }))}
@@ -126,12 +138,14 @@ function LayoutControls({
         <>
           <SelectControl
             label="direction"
+            hint="Boxes side by side (row) or below each other (column)."
             value={layout.direction}
             options={["row", "column"] as const}
             onChange={(direction) => setState(updateLayout(state, { direction }))}
           />
           <SelectControl
             label="justify-content"
+            hint="Where free space along the line goes. It does nothing while boxes grow to fill the line."
             value={layout.justify}
             options={
               ["flex-start", "center", "space-between", "space-around", "space-evenly"] as const
@@ -140,6 +154,7 @@ function LayoutControls({
           />
           <SelectControl
             label="align-items"
+            hint="Where boxes sit across the line. stretch makes them fill it."
             value={layout.align}
             options={["stretch", "flex-start", "center", "flex-end"] as const}
             onChange={(align) => setState(updateLayout(state, { align }))}
@@ -149,10 +164,12 @@ function LayoutControls({
             checked={layout.wrap}
             onChange={(wrap) => setState(updateLayout(state, { wrap }))}
           />
+          <Hint id="flex-wrap-hint">Boxes that do not fit go to a new line.</Hint>
         </>
       ) : (
         <RangeControl
           label="columns"
+          hint="Number of equal columns."
           integer
           value={layout.columns}
           min={1}
@@ -162,6 +179,7 @@ function LayoutControls({
       )}
       <RangeControl
         label="gap"
+        hint="Space between two boxes."
         value={layout.gap}
         min={0}
         max={48}
@@ -195,6 +213,7 @@ function ItemControls({
         <>
           <RangeControl
             label="flex-grow"
+            hint="How many shares of the free space the box takes. 0 takes none."
             value={item.grow}
             min={0}
             max={8}
@@ -202,6 +221,7 @@ function ItemControls({
           />
           <RangeControl
             label="flex-basis"
+            hint="The size the box asks for before free space is shared."
             value={item.basis}
             min={64}
             max={240}
@@ -211,6 +231,7 @@ function ItemControls({
           />
           <RangeControl
             label="flex-shrink"
+            hint="How much the box gives up when the boxes do not fit."
             value={item.shrink}
             min={0}
             max={4}
@@ -218,6 +239,7 @@ function ItemControls({
           />
           <RangeControl
             label="min-width"
+            hint="The box never gets narrower than this."
             value={item.minWidth}
             min={40}
             max={180}
@@ -227,6 +249,7 @@ function ItemControls({
           />
           <RangeControl
             label="max-width"
+            hint="The box never gets wider than this, however much it grows."
             value={item.maxWidth}
             min={96}
             max={420}
@@ -238,6 +261,7 @@ function ItemControls({
       ) : (
         <RangeControl
           label="grid-column span"
+          hint="How many columns the box covers."
           integer
           value={Math.min(item.gridSpan, Math.max(1, state.layout.columns))}
           min={1}
@@ -247,6 +271,7 @@ function ItemControls({
       )}
       <RangeControl
         label="Z depth"
+        hint="How far the box floats above the page. You see it in the 3D view."
         value={item.depth}
         min={-120}
         max={120}
@@ -328,13 +353,15 @@ function TreeBranch({
             className={`tree-row ${selection === item.id ? "is-selected" : ""} ${item.visible ? "" : "is-hidden"}`}
             style={{ paddingLeft: `${depth * 0.72}rem` }}
           >
-            <input
-              className="tree-visibility"
-              type="checkbox"
-              checked={item.visible}
-              aria-label={`${item.visible ? "Hide" : "Show"} ${item.id}, ${item.name}`}
-              onChange={(event) => onToggleVisibility(item.id, event.target.checked)}
-            />
+            <label className="tree-visibility-target">
+              <input
+                className="tree-visibility"
+                type="checkbox"
+                checked={item.visible}
+                aria-label={`${item.visible ? "Hide" : "Show"} ${item.id}, ${item.name}`}
+                onChange={(event) => onToggleVisibility(item.id, event.target.checked)}
+              />
+            </label>
             <button
               type="button"
               role="treeitem"
@@ -504,8 +531,14 @@ function renderWorkbenchItems({
     });
 }
 
+type History = { past: WorkbenchState[]; state: WorkbenchState; future: WorkbenchState[] };
+
 export function LayoutWorkbench() {
-  const [state, setState] = useState<WorkbenchState>(() => createWorkbenchState());
+  const [{ past, state, future }, setHistory] = useState<History>(() => ({
+    past: [],
+    state: createWorkbenchState(),
+    future: [],
+  }));
   const [selection, setSelection] = useState<Selection>("layout");
   const [geometry, setGeometry] = useState<ItemGeometry[]>([]);
   const [draggedId, setDraggedId] = useState<WorkbenchItemId | null>(null);
@@ -514,6 +547,30 @@ export function LayoutWorkbench() {
   const refreshKey = useMemo(() => JSON.stringify(state), [state]);
   const selectedItem = selection === "layout" ? null : findWorkbenchItem(state.items, selection);
   const visibleItems = visibleWorkbenchItems(state.items);
+  const previous = selectedItem && previousWorkbenchSibling(state, selectedItem.id);
+  const parent = selectedItem && workbenchParent(state, selectedItem.id);
+
+  /** Every change of the tree or its rules can be undone. */
+  const setState = (change: WorkbenchState | ((current: WorkbenchState) => WorkbenchState)) =>
+    setHistory((history) => {
+      const next = typeof change === "function" ? change(history.state) : change;
+      if (next === history.state) return history;
+      return { past: [...history.past.slice(-99), history.state], state: next, future: [] };
+    });
+
+  /** The view is not part of the history, so undo does not switch between 2D and 3D. */
+  const setView = (view: WorkbenchState["view"]) =>
+    setHistory((history) => ({ ...history, state: { ...history.state, view } }));
+
+  const step = (direction: "undo" | "redo") =>
+    setHistory(({ past, state, future }) => {
+      const target = direction === "undo" ? past.at(-1) : future[0];
+      if (!target) return { past, state, future };
+      const next = { ...target, view: state.view };
+      return direction === "undo"
+        ? { past: past.slice(0, -1), state: next, future: [state, ...future] }
+        : { past: [...past, state], state: next, future: future.slice(1) };
+    });
 
   useEffect(() => {
     if (selection !== "layout" && !findWorkbenchItem(state.items, selection))
@@ -528,8 +585,9 @@ export function LayoutWorkbench() {
       const next = Array.from(stage.querySelectorAll<HTMLElement>("[data-workbench-item]")).map(
         (element) => ({
           id: element.dataset.workbenchItem as WorkbenchItemId,
-          width: Math.round(element.getBoundingClientRect().width),
-          height: Math.round(element.getBoundingClientRect().height),
+          // Not getBoundingClientRect, which measures the tilted plane in 3D.
+          width: element.offsetWidth,
+          height: element.offsetHeight,
         }),
       );
       setGeometry(next);
@@ -550,7 +608,7 @@ export function LayoutWorkbench() {
   };
 
   const reset = () => {
-    setState(createWorkbenchState());
+    setState({ ...createWorkbenchState(), view: state.view });
     setSelection("layout");
     setDraggedId(null);
   };
@@ -577,15 +635,21 @@ export function LayoutWorkbench() {
   };
 
   return (
-    <Board id="workbench" aria-label="Workbench" className="gap-4">
+    <Board
+      id="workbench"
+      aria-label="Workbench"
+      className="gap-4"
+      onKeyDown={(event) => {
+        if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z") return;
+        if (event.target instanceof HTMLInputElement && event.target.type === "text") return;
+        event.preventDefault();
+        step(event.shiftKey ? "redo" : "undo");
+      }}
+    >
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div role="group" aria-label="View" className="flex gap-1.5">
           {(["2d", "3d"] as const).map((view) => (
-            <ToolButton
-              key={view}
-              aria-pressed={state.view === view}
-              onClick={() => setState({ ...state, view })}
-            >
+            <ToolButton key={view} aria-pressed={state.view === view} onClick={() => setView(view)}>
               {view.toUpperCase()}
             </ToolButton>
           ))}
@@ -598,15 +662,24 @@ export function LayoutWorkbench() {
             Reset
           </ToolButton>
         </div>
+        <div role="group" aria-label="History" className="flex gap-1.5">
+          <ToolButton disabled={past.length === 0} onClick={() => step("undo")}>
+            Undo
+          </ToolButton>
+          <ToolButton disabled={future.length === 0} onClick={() => step("redo")}>
+            Redo
+          </ToolButton>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)_17rem]">
-        <aside aria-label="Objects" className="order-2 grid gap-3 lg:order-none">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-medium">Objects</h2>
-            <ToolButton onClick={addChild}>Add child</ToolButton>
-          </div>
-          <div className="workbench-tree" role="tree" aria-label="Object tree">
+        <aside aria-label="Boxes" className="order-3 grid gap-3 lg:order-none">
+          <h2 className="text-sm font-medium">Boxes</h2>
+          <p className="text-xs leading-5 text-muted-foreground">
+            Select a box here or in the view. Drag it to reorder it, or onto another box to put it
+            inside.
+          </p>
+          <div className="workbench-tree" role="tree" aria-label="Box tree">
             <div
               className={`tree-row workbench-tree-root ${selection === "layout" ? "is-selected" : ""}`}
               onDragOver={(event) => {
@@ -627,7 +700,7 @@ export function LayoutWorkbench() {
                 onClick={() => setSelection("layout")}
               >
                 <span className="tree-label">
-                  <strong>Layout root</strong>
+                  <strong>All boxes</strong>
                   <small>{state.layout.mode}</small>
                 </span>
               </button>
@@ -656,7 +729,10 @@ export function LayoutWorkbench() {
               className={`workbench-layout-plane ${selection === "layout" ? "is-selected" : ""}`}
               style={{
                 ...layoutContainerStyle(state),
-                transform: state.view === "3d" ? "rotateX(52deg) rotateZ(-24deg)" : undefined,
+                transform:
+                  state.view === "3d"
+                    ? "scale(var(--tilt-scale)) rotateX(52deg) rotateZ(-24deg)"
+                    : undefined,
                 transformStyle: state.view === "3d" ? "preserve-3d" : undefined,
               }}
             >
@@ -677,13 +753,64 @@ export function LayoutWorkbench() {
               })}
             </div>
           </div>
+          {state.view === "2d" ? (
+            <p className="text-xs text-muted-foreground sm:hidden">
+              Swipe the view sideways to see every box.
+            </p>
+          ) : null}
+          <div
+            role="group"
+            aria-label="Change the tree"
+            className="flex flex-wrap items-center gap-1.5 text-sm"
+          >
+            <span className="w-full text-muted-foreground sm:mr-2 sm:w-auto">
+              Selected: {selectedItem ? `${selectedItem.id}, ${selectedItem.name}` : "all boxes"}
+            </span>
+            <ToolButton onClick={addChild}>
+              {selectedItem ? `Add a box in ${selectedItem.id}` : "Add a box"}
+            </ToolButton>
+            {selectedItem ? (
+              <>
+                <ToolButton
+                  disabled={!previous}
+                  onClick={() => setState(moveWorkbenchItem(state, selectedItem.id, "up"))}
+                >
+                  Move earlier
+                </ToolButton>
+                <ToolButton
+                  disabled={moveWorkbenchItem(state, selectedItem.id, "down") === state}
+                  onClick={() => setState(moveWorkbenchItem(state, selectedItem.id, "down"))}
+                >
+                  Move later
+                </ToolButton>
+                {previous ? (
+                  <ToolButton onClick={() => setState(nestWorkbenchItem(state, selectedItem.id))}>
+                    Put into {previous.id}
+                  </ToolButton>
+                ) : null}
+                {parent ? (
+                  <ToolButton onClick={() => setState(unnestWorkbenchItem(state, selectedItem.id))}>
+                    Take out of {parent.id}
+                  </ToolButton>
+                ) : null}
+                <ToolButton variant="ghost" onClick={() => deleteItem(selectedItem.id)}>
+                  Delete {selectedItem.id}
+                </ToolButton>
+              </>
+            ) : null}
+          </div>
           <code className="font-mono text-xs text-muted-foreground">
             {state.layout.mode === "flex"
               ? `display: flex; flex-direction: ${state.layout.direction}; gap: ${state.layout.gap}px`
               : `display: grid; columns: ${state.layout.columns}; gap: ${state.layout.gap}px`}
           </code>
-          {visibleItems.length === 0 ? (
-            <p className="text-sm">All objects are hidden. Show one again in the tree.</p>
+          {state.items.length === 0 ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm" role="status">
+              No boxes left.
+              <ToolButton onClick={reset}>Load the example</ToolButton>
+            </div>
+          ) : visibleItems.length === 0 ? (
+            <p className="text-sm">All boxes are hidden. Tick one in the list to show it again.</p>
           ) : (
             <Metrics aria-live="polite" aria-label="Measured sizes">
               {visibleItems.map((item) => {
@@ -691,7 +818,17 @@ export function LayoutWorkbench() {
                 return (
                   <Metric
                     key={item.id}
-                    label={`${item.id}, ${itemMetricLabel(item, state.layout.mode)}, max ${item.maxWidth}px`}
+                    label={
+                      <button
+                        type="button"
+                        aria-pressed={selection === item.id}
+                        className="rounded-sm text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:text-foreground pointer-coarse:min-h-10"
+                        onClick={() => setSelection(item.id)}
+                      >
+                        {item.id}, {itemMetricLabel(item, state.layout.mode)}
+                        {state.layout.mode === "flex" ? `, max ${item.maxWidth}px` : ""}
+                      </button>
+                    }
                     value={measured ? `${measured.width} × ${measured.height}px` : "measuring"}
                   />
                 );
@@ -700,7 +837,7 @@ export function LayoutWorkbench() {
           )}
         </div>
 
-        <aside aria-label="Selected object" className="order-3 lg:order-none">
+        <aside aria-label="Selected box" className="order-2 lg:order-none">
           {selection === "layout" || !selectedItem ? (
             <LayoutControls state={state} setState={setState} />
           ) : (

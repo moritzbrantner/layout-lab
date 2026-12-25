@@ -24,6 +24,8 @@ export type PrecisionRangeProps = {
   integer?: boolean;
   disabled?: boolean;
   className?: string;
+  /** What the value does, below the control. */
+  hint?: string;
   coarseCommit?: "live" | "release";
   onEditStart?: () => void;
   onChange: (value: number) => void;
@@ -39,6 +41,7 @@ export function PrecisionRange({
   integer = false,
   disabled = false,
   className,
+  hint,
   coarseCommit = "live",
   onEditStart,
   onChange,
@@ -157,7 +160,7 @@ export function PrecisionRange({
         aria-valuenow={value}
         aria-valuetext={unit ? `${displayValue} ${unit}` : displayValue}
         aria-invalid={invalid || undefined}
-        aria-describedby={invalid ? `${id}-error` : undefined}
+        aria-describedby={invalid ? `${id}-error` : hint ? `${id}-hint` : undefined}
         title={`Enter an exact ${integer ? "whole " : ""}number from ${min} to ${max}. Enter applies; Escape cancels. Arrow keys adjust; Shift adjusts faster.`}
         className="px-2 text-right tabular-nums pointer-coarse:min-h-10"
         onFocus={() => {
@@ -220,6 +223,11 @@ export function PrecisionRange({
           if (Number.isFinite(raw)) previewCoarse(quantizeCoarseValue(raw, coarseStep, bounds));
         }}
       />
+      {hint && (
+        <span id={`${id}-hint`} className="col-span-2 text-xs leading-5 text-muted-foreground">
+          {hint}
+        </span>
+      )}
       {invalid && (
         <span id={`${id}-error`} role="status" className="col-span-2 text-xs text-destructive">
           Enter a finite {integer ? "whole " : ""}number from {min} to {max}.

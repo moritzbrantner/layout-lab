@@ -108,6 +108,23 @@ test("a deleted child leaves the workbench and comes back with a reset", async (
   await expect(child).toHaveCount(1);
 });
 
+test("a box moves into another one with buttons, and undo takes it back", async ({ page }) => {
+  await page.goto("workbench/");
+  const view = page.locator(".workbench-layout-plane");
+  await view.getByRole("button", { name: /^C, Inspector/ }).click();
+  await page.getByRole("button", { name: "Put into B" }).click();
+  const nested = view.locator("[data-workbench-item=B] [data-workbench-item=C]");
+  await expect(nested).toBeVisible();
+  const sizes = page.getByLabel("Measured sizes");
+  const flat = await sizes.innerText();
+  // The view is tilted in 3D, but the boxes keep the size that the layout gave them.
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(sizes).toHaveText(flat, { useInnerText: true });
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(nested).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
+});
+
 test("the 3D grid can be drawn with WebGL and as SVG", async ({ page }) => {
   await page.goto("grid-3d/");
   const editor = page.getByRole("region", { name: "3D grid layout editor" });

@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <LabPage
       title="Workbench"
-      description="Build a tree of boxes, drag them to reorder or nest them, and see the result in 2D and 3D."
+      description="Add boxes, put them inside each other and change their rules."
     >
       <LayoutWorkbench />
     </LabPage>
