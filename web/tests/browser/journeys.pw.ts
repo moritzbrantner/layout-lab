@@ -56,7 +56,10 @@ const tools: Record<
         .fill("<!doctype html><title>Notes</title><h1>Notes</h1><p>One line.</p>");
       await button(page, "Load pasted HTML").click();
     },
-    expect: (page, used) => expect(button(page, "Reset positions")).toBeEnabled({ enabled: used }),
+    expect: (page, used) =>
+      expect(
+        main(page).getByText(used ? "Pasted HTML" : "Example page", { exact: true }),
+      ).toBeVisible(),
   },
 };
 

@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <LabPage
       title="Website"
-      description="Load a snapshot of a page, then drag its elements to new places. The original page does not change."
+      description="Drag the elements of a page to new places. This is a copy, so the original page does not change."
     >
       <WebsiteRearranger />
     </LabPage>

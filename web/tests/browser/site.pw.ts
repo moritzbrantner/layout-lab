@@ -183,6 +183,35 @@ test("a pasted page can be rearranged without running its scripts", async ({ pag
   await expect(page).toHaveTitle("Website · Layout Lab");
 });
 
+test("an element of the example moves by drag, by number and back", async ({ page, isMobile }) => {
+  await page.goto("website/");
+  const copy = page.frameLocator("main iframe");
+  const button = copy.locator(".button");
+  const undo = page.getByRole("button", { name: "Undo" });
+  await expect(page.getByLabel("Element", { exact: true })).toBeEnabled();
+  if (!isMobile) {
+    const { x, y } = (await button.boundingBox())!;
+    await page.mouse.move(x + 20, y + 10);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y + 40, { steps: 4 });
+    await expect(copy.locator("[data-layout-lab-ghost]")).toHaveCount(1);
+    await page.mouse.up();
+    await expect(page.getByRole("spinbutton", { name: "moved right" })).toHaveValue("40");
+    await expect.poll(async () => (await button.boundingBox())!.y - y).toBeCloseTo(30, 0);
+    await undo.click();
+    await expect.poll(async () => (await button.boundingBox())!.y - y).toBeCloseTo(0, 0);
+  } else await button.tap();
+
+  const right = page.getByRole("spinbutton", { name: "moved right" });
+  await right.fill("25");
+  await right.press("Enter");
+  await expect(button).toHaveCSS("translate", "25px");
+  await page.getByRole("button", { name: "Reset positions" }).click();
+  await expect(right).toHaveValue("0");
+  await undo.click();
+  await expect(right).toHaveValue("25");
+});
+
 test("the page links to the other labs", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "Labs" }).click();
