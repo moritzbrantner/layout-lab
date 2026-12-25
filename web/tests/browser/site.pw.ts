@@ -76,6 +76,26 @@ test("the engine and this browser agree at a narrow width", async ({ page }) => 
     await expect(comparison).toHaveAttribute("data-browser-comparison-status", "match");
 });
 
+test("the overview changes a layout and connects numbers with boxes", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("./");
+  const lesson = page.getByRole("region", { name: "Try a layout rule" });
+  const box = lesson.locator("[data-geometry-item=C]");
+  const right = async () => (await box.boundingBox())!.x;
+  const before = await right();
+  await lesson.getByLabel("justify-content").selectOption("flex-start");
+  await expect.poll(right).toBeLessThan(before);
+
+  const row = lesson.getByRole("row", { name: /^Show box C/ });
+  await (isMobile ? row.tap() : row.hover());
+  await expect(box).toHaveAttribute("data-lit");
+  await (isMobile ? box.tap() : box.hover());
+  if (isMobile) await expect(row).not.toHaveAttribute("data-lit");
+  else await expect(row).toHaveAttribute("data-lit");
+});
+
 test("a deleted child leaves the workbench and comes back with a reset", async ({ page }) => {
   await page.goto("workbench/");
   const child = page.getByRole("treeitem", { name: /^C, Inspector/ });

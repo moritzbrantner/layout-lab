@@ -22,6 +22,21 @@
   display: flex;
 }
 
+/* Lower than the stages of the experiments, so that the numbers below fit the first screen. */
+.demo-stage.first-stage {
+  min-height: 150px;
+}
+
+/* The box whose numbers a visitor points at. */
+[data-geometry-item] {
+  outline: 3px solid transparent;
+  outline-offset: 3px;
+}
+
+[data-geometry-item][data-lit] {
+  outline-color: var(--foreground);
+}
+
 .grid-stage {
   display: grid;
   align-content: start;

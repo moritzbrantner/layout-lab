@@ -159,7 +159,7 @@ export function PrecisionRange({
         aria-invalid={invalid || undefined}
         aria-describedby={invalid ? `${id}-error` : undefined}
         title={`Enter an exact ${integer ? "whole " : ""}number from ${min} to ${max}. Enter applies; Escape cancels. Arrow keys adjust; Shift adjusts faster.`}
-        className="px-2 text-right tabular-nums"
+        className="px-2 text-right tabular-nums pointer-coarse:min-h-10"
         onFocus={() => {
           editingText.current = true;
           const next = { baseline: value, text: displayValue, dirty: false };
@@ -204,7 +204,7 @@ export function PrecisionRange({
         step="any"
         value={visibleCoarse}
         disabled={disabled}
-        className="col-span-2 h-6 w-full min-w-0 cursor-pointer accent-primary disabled:cursor-default disabled:opacity-50"
+        className="col-span-2 h-6 w-full pointer-coarse:h-10 min-w-0 cursor-pointer accent-primary disabled:cursor-default disabled:opacity-50"
         onKeyDown={(event) => {
           if (!["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp"].includes(event.key)) return;
           event.preventDefault();

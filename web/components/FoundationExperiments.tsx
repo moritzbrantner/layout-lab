@@ -22,6 +22,7 @@ import {
   TraceHeading,
   TraceNote,
 } from "./lab";
+import { BoxRow, useBoxHighlight, type BoxHighlight } from "./box-highlight";
 import { PrecisionRange as RangeField } from "./PrecisionRange";
 import { CSSProperties, RefObject, useEffect, useRef, useState } from "react";
 import {
@@ -48,11 +49,11 @@ function round(value: number) {
   return Math.round(value * 10) / 10;
 }
 
-function formatPx(value: number) {
+export function formatPx(value: number) {
   return `${round(value)}px`;
 }
 
-function useLayoutMeasurement<T extends HTMLElement>(
+export function useLayoutMeasurement<T extends HTMLElement>(
   refreshKey: string,
 ): [RefObject<T | null>, Geometry[], ContainerMetrics] {
   const ref = useRef<T>(null);
@@ -106,10 +107,13 @@ function useLayoutMeasurement<T extends HTMLElement>(
   return [ref, geometry, metrics];
 }
 
-function GeometryTable({ geometry }: { geometry: Geometry[] }) {
+function GeometryTable({ geometry, highlight }: { geometry: Geometry[]; highlight: BoxHighlight }) {
   return (
     <Trace>
-      <TraceHeading title="Measured boxes" note="relative to the container" />
+      <TraceHeading
+        title="Measured boxes"
+        note="relative to the container. Point at a row or tap it to find its box."
+      />
 
       <Table>
         <TableHeader>
@@ -123,13 +127,12 @@ function GeometryTable({ geometry }: { geometry: Geometry[] }) {
         </TableHeader>
         <TableBody>
           {geometry.map((item) => (
-            <TableRow key={item.label}>
-              <TableCell>{item.label}</TableCell>
+            <BoxRow key={item.label} label={item.label} highlight={highlight}>
               <TableCell>{item.x}</TableCell>
               <TableCell>{item.y}</TableCell>
               <TableCell>{item.width}</TableCell>
               <TableCell>{item.height}</TableCell>
-            </TableRow>
+            </BoxRow>
           ))}
         </TableBody>
       </Table>
@@ -143,12 +146,14 @@ function FlexTrace({
   items,
   metrics,
   geometry,
+  highlight,
 }: {
   direction: string;
   gap: number;
   items: readonly FlexItemInput[];
   metrics: ContainerMetrics;
   geometry: Geometry[];
+  highlight: BoxHighlight;
 }) {
   const isRow = direction.startsWith("row");
   const mainSize = isRow ? metrics.innerWidth : metrics.innerHeight;
@@ -182,8 +187,7 @@ function FlexTrace({
             const matches =
               measuredSize !== null && Math.abs(measuredSize - item.targetSize) <= 1.5;
             return (
-              <TableRow key={item.label}>
-                <TableCell>{item.label}</TableCell>
+              <BoxRow key={item.label} label={item.label} highlight={highlight}>
                 <TableCell>{formatPx(item.basis)}</TableCell>
                 <TableCell>{round(item.weight)}</TableCell>
                 <TableCell>{formatPx(item.delta)}</TableCell>
@@ -193,7 +197,7 @@ function FlexTrace({
                     ? "none"
                     : `${formatPx(measuredSize)}${matches ? " ✓" : ""}`}
                 </TableCell>
-              </TableRow>
+              </BoxRow>
             );
           })}
         </TableBody>
@@ -214,6 +218,7 @@ export function FlexExperiment() {
   const [growEnabled, setGrowEnabled] = useUrlFlag("flex", "grow");
   const refreshKey = `${direction}:${justify}:${align}:${gap}:${growEnabled}`;
   const [containerRef, geometry, metrics] = useLayoutMeasurement<HTMLDivElement>(refreshKey);
+  const highlight = useBoxHighlight(containerRef);
   const items: readonly FlexItemInput[] = [
     { label: "A", basis: 72, grow: 0, shrink: 1 },
     { label: "B", basis: 120, grow: growEnabled ? 1 : 0, shrink: 1 },
@@ -253,8 +258,9 @@ export function FlexExperiment() {
           items={items}
           metrics={metrics}
           geometry={geometry}
+          highlight={highlight}
         />
-        <GeometryTable geometry={geometry} />
+        <GeometryTable geometry={geometry} highlight={highlight} />
       </Result>
       <Controls>
         <SelectField
@@ -355,6 +361,7 @@ export function GridExperiment() {
   const [dense, setDense] = useUrlFlag("grid", "dense");
   const refreshKey = `${columns}:${gap}:${dense}`;
   const [containerRef, geometry, metrics] = useLayoutMeasurement<HTMLDivElement>(refreshKey);
+  const highlight = useBoxHighlight(containerRef);
 
   return (
     <Experiment id="grid">
@@ -385,7 +392,7 @@ export function GridExperiment() {
           </div>
         </div>
         <GridTrace columns={columns} gap={gap} metrics={metrics} geometry={geometry} />
-        <GeometryTable geometry={geometry} />
+        <GeometryTable geometry={geometry} highlight={highlight} />
       </Result>
       <Controls>
         <RangeField label="columns" integer value={columns} min={2} max={5} onChange={setColumns} />
@@ -449,6 +456,7 @@ export function IntrinsicSizingExperiment() {
   const [wrapMode, setWrapMode] = useUrlValue("intrinsic-sizing", "wrap");
   const refreshKey = `${frameWidth}:${wrapMode}`;
   const [frameRef, geometry, metrics] = useLayoutMeasurement<HTMLDivElement>(refreshKey);
+  const highlight = useBoxHighlight(frameRef);
   const text =
     "Layout engines preserve layoutalgorithmvisualizer constraints across available space.";
   const boxStyle: CSSProperties = { overflowWrap: wrapMode as CSSProperties["overflowWrap"] };
@@ -495,7 +503,7 @@ export function IntrinsicSizingExperiment() {
           </div>
         </div>
         <IntrinsicTrace geometry={geometry} metrics={metrics} />
-        <GeometryTable geometry={geometry} />
+        <GeometryTable geometry={geometry} highlight={highlight} />
       </Result>
       <Controls>
         <RangeField
