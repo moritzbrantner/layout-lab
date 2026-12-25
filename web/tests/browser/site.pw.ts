@@ -152,6 +152,23 @@ test("the arrow keys move the selected box, also without WebGL", async ({ page }
   await expect(position).toHaveText("0, 3.2, 0");
 });
 
+test("the building says why a floor plan is impossible", async ({ page }) => {
+  await page.goto("building-layout/");
+  await page.getByText("Edit room program", { exact: true }).click();
+  await page.getByLabel("Envelope width").fill("3");
+  await page.getByRole("button", { name: "Apply room program" }).click();
+  await expect(page.getByRole("heading", { name: "No floor plan" })).toBeVisible();
+  await expect(page.getByText("The rooms need 56 m²")).toBeVisible();
+});
+
+test("the wheel over the building scrolls the page", async ({ page, isMobile }) => {
+  test.skip(isMobile, "a phone has no wheel");
+  await page.goto("building-layout/");
+  await page.locator(".model-stage canvas").hover();
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+});
+
 test("a pasted page can be rearranged without running its scripts", async ({ page }) => {
   await page.goto("website/");
   await page

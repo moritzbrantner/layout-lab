@@ -1597,3 +1597,14 @@
     --tilt-scale: 0.62;
   }
 }
+
+/* A notice about work in progress. Most searches end before it shows. */
+.appears-late {
+  animation: appears-late 1ms 400ms backwards;
+}
+
+@keyframes appears-late {
+  from {
+    visibility: hidden;
+  }
+}

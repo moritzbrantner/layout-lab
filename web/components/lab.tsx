@@ -315,7 +315,12 @@ export function InputField({
   return (
     <div className={cn("grid min-w-0 gap-2", className)}>
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} aria-describedby={hint ? `${id}-hint` : undefined} {...props} />
+      <Input
+        id={id}
+        className="pointer-coarse:min-h-10"
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        {...props}
+      />
       <Hint id={`${id}-hint`}>{hint}</Hint>
     </div>
   );

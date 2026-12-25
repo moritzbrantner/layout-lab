@@ -12,7 +12,7 @@ export default function Page() {
   return (
     <LabPage
       title="Building"
-      description="Rooms, doors and windows placed by a bounded search. Compare the floor plan, the elevation and the 3D shell."
+      description="A search tries room arrangements and shows the best one it finds. It stops when no better one is left, or after the number of steps you allow."
     >
       <BuildingWorkbench />
     </LabPage>

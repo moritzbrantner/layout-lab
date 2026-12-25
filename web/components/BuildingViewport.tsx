@@ -22,7 +22,11 @@ import type { BuildingMesh, BuildingModel } from "@/lib/building-model";
 
 type Selection = { id: string; size: string } | null;
 
-function viewport(target: HTMLDivElement, inspect: (selection: Selection) => void) {
+function viewport(
+  target: HTMLDivElement,
+  inspect: (selection: Selection) => void,
+  setLost: (lost: boolean) => void,
+) {
   let renderer: WebGLRenderer | SVGRenderer;
   try {
     renderer = new WebGLRenderer({ antialias: true, alpha: true });
@@ -53,6 +57,12 @@ function viewport(target: HTMLDivElement, inspect: (selection: Selection) => voi
   controls.minZoom = 0.5;
   controls.maxZoom = 6;
   controls.maxPolarAngle = Math.PI * 0.49;
+  // A finger that moves up or down scrolls the page, and so does the wheel without Ctrl.
+  target.style.touchAction = "pan-y";
+  const wheel = (e: WheelEvent) => {
+    if (!e.ctrlKey && !e.metaKey) e.stopImmediatePropagation();
+  };
+  target.addEventListener("wheel", wheel, { capture: true });
   const centre = new Vector3();
   let radius = 1,
     modelRadius = 1;
@@ -125,11 +135,25 @@ function viewport(target: HTMLDivElement, inspect: (selection: Selection) => voi
     const candidates = Array.from(layers.values(), (l) => l.mesh).filter((mesh) => mesh.visible);
     select(ray.intersectObjects(candidates, false)[0]?.object.name ?? "");
   };
+  const cancel = () => {
+    press = null;
+  };
+  const lost = (e: Event) => {
+    e.preventDefault();
+    setLost(true);
+  };
+  const restored = () => {
+    setLost(false);
+    render();
+  };
+  renderer.domElement.addEventListener("webglcontextlost", lost);
+  renderer.domElement.addEventListener("webglcontextrestored", restored);
   const observer = new ResizeObserver(resize);
   observer.observe(target);
   controls.addEventListener("change", render);
   target.addEventListener("pointerdown", down);
   target.addEventListener("pointerup", up);
+  target.addEventListener("pointercancel", cancel);
   return {
     display(model: BuildingModel) {
       const previousFloor = layers.get("floor")?.source;
@@ -168,6 +192,12 @@ function viewport(target: HTMLDivElement, inspect: (selection: Selection) => voi
       camera.position.copy(controls.target).add(offset);
       controls.update();
     },
+    zoom(factor: number) {
+      camera.zoom = Math.min(controls.maxZoom, Math.max(controls.minZoom, camera.zoom * factor));
+      camera.updateProjectionMatrix();
+      controls.update();
+      render();
+    },
     fit,
     select,
     dispose() {
@@ -175,6 +205,10 @@ function viewport(target: HTMLDivElement, inspect: (selection: Selection) => voi
       controls.dispose();
       target.removeEventListener("pointerdown", down);
       target.removeEventListener("pointerup", up);
+      target.removeEventListener("pointercancel", cancel);
+      target.removeEventListener("wheel", wheel, { capture: true });
+      renderer.domElement.removeEventListener("webglcontextlost", lost);
+      renderer.domElement.removeEventListener("webglcontextrestored", restored);
       for (const id of layers.keys()) remove(id);
       outline.dispose();
       if (renderer instanceof WebGLRenderer) {
@@ -189,11 +223,12 @@ function viewport(target: HTMLDivElement, inspect: (selection: Selection) => voi
 export function BuildingViewport({ model, title }: { model: BuildingModel; title: string }) {
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<ReturnType<typeof viewport> | null>(null);
+  const [lost, setLost] = useState(false);
   const [roof, setRoof] = useState(false);
   const [info, setInfo] = useState<Selection>(null);
   useEffect(() => {
     if (!host.current) return;
-    const view = viewport(host.current, setInfo);
+    const view = viewport(host.current, setInfo, setLost);
     api.current = view;
     return () => {
       view.dispose();
@@ -208,11 +243,25 @@ export function BuildingViewport({ model, title }: { model: BuildingModel; title
         <span className="text-sm text-muted-foreground">{model.meshes.length} material layers</span>
       </div>
       <div
-        className="model-stage relative h-[45dvh] cursor-grab touch-none overflow-hidden rounded-md border border-border bg-muted/40 active:cursor-grabbing sm:h-[min(56dvh,32rem)] [&>canvas]:absolute [&>canvas]:inset-0 [&>canvas]:block [&>svg]:absolute [&>svg]:inset-0 [&>svg]:block"
+        className="model-stage relative h-[45dvh] cursor-grab overflow-hidden rounded-md border border-border bg-muted/40 active:cursor-grabbing sm:h-[min(56dvh,32rem)] [&>canvas]:absolute [&>canvas]:inset-0 [&>canvas]:block [&>svg]:absolute [&>svg]:inset-0 [&>svg]:block"
         ref={host}
         role="img"
         aria-label={title + " in three dimensions"}
       />
+      {lost ? (
+        <p role="alert" className="text-sm">
+          The browser stopped the 3D drawing. It usually comes back after a moment. The floor plan
+          below still works.
+        </p>
+      ) : null}
+      <p className="text-xs leading-5 text-muted-foreground">
+        <span className="pointer-coarse:hidden">
+          Drag to turn the building, scroll with Ctrl to zoom, and click a wall to see its size.
+        </span>
+        <span className="hidden pointer-coarse:inline">
+          Swipe sideways to turn the building, pinch to zoom, and tap a wall to see its size.
+        </span>
+      </p>
       <div className="flex flex-wrap items-end gap-3">
         <Pick
           label="Inspect model layer"
@@ -239,9 +288,11 @@ export function BuildingViewport({ model, title }: { model: BuildingModel; title
             }}
           />
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           <ToolButton onClick={() => api.current?.rotate(-45)}>Rotate left</ToolButton>
           <ToolButton onClick={() => api.current?.rotate(45)}>Rotate right</ToolButton>
+          <ToolButton onClick={() => api.current?.zoom(1.25)}>Zoom in</ToolButton>
+          <ToolButton onClick={() => api.current?.zoom(0.8)}>Zoom out</ToolButton>
           <ToolButton onClick={() => api.current?.fit()}>Fit view</ToolButton>
         </div>
       </div>

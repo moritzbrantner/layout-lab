@@ -187,8 +187,8 @@ function ProgramDraft({ project, onApply }: EditorProps) {
         />
       </div>
       <p className="text-sm text-muted-foreground">
-        Room 1 gets the west entrance. A target is the preferred top left corner, counted from (0,
-        0).
+        Sizes and places are in cells of 2 m. Room 1 gets the west entrance. A target is the
+        preferred top left corner, counted from (0, 0).
       </p>
       <div className="grid gap-5 divide-y divide-border">
         {program.rooms.map((room, index) => {
