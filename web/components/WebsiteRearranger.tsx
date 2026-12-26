@@ -3,343 +3,222 @@
 import { Button } from "@moritzbrantner/ui/components/stable/button";
 import { Label } from "@moritzbrantner/ui/components/stable/label";
 import { Textarea } from "@moritzbrantner/ui/components/stable/textarea";
-import { Board, Controls, InputField, ToolButton } from "./lab";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import {
-  describeImportedElement,
-  normalizeWebsiteUrl,
-  prepareImportedHtml,
-} from "@/lib/website-rearranger";
+import { editFrame, type FrameEditor, type FrameState } from "@/lib/website-editor";
+import { exampleWebsite } from "@/lib/website-example";
+import { normalizeWebsiteUrl, prepareImportedHtml } from "@/lib/website-rearranger";
+import { Board, Controls, InputField, Pick, ToolButton } from "./lab";
+import { PrecisionRange } from "./PrecisionRange";
 
-type SelectionState = {
-  label: string;
-  x: number;
-  y: number;
-};
+const exampleName = "Example page";
+const nothingLoaded: FrameState = { elements: [], selected: null, canUndo: false, moved: false };
+const requestTimeout = 15_000;
 
-type DragState = {
-  element: Element;
-  pointerId: number;
-  startX: number;
-  startY: number;
-  originX: number;
-  originY: number;
-  currentX: number;
-  currentY: number;
-};
-
-function numericAttribute(element: Element, name: string): number {
-  const value = Number(element.getAttribute(name) ?? 0);
-  return Number.isFinite(value) ? value : 0;
-}
-
-function styleFor(element: Element): CSSStyleDeclaration {
-  return (element as HTMLElement).style;
+/** The reason a browser gives is the same for a blocked and for an unreachable site. */
+function loadError(error: unknown) {
+  if (error instanceof DOMException && error.name === "TimeoutError")
+    return "The site did not answer within 15 seconds.";
+  if (error instanceof TypeError && /fetch|network|load failed/i.test(error.message))
+    return "This site cannot be reached, or it does not let other pages read it.";
+  return error instanceof Error ? error.message : "The page could not be loaded.";
 }
 
 export function WebsiteRearranger() {
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const detachFrameListenersRef = useRef<(() => void) | null>(null);
+  const editorRef = useRef<FrameEditor | null>(null);
   const [urlInput, setUrlInput] = useState("");
   const [pastedHtml, setPastedHtml] = useState("");
-  const [snapshotHtml, setSnapshotHtml] = useState<string | null>(null);
-  const [loadedFrom, setLoadedFrom] = useState("No page loaded");
-  const [selection, setSelection] = useState<SelectionState | null>(null);
-  const [status, setStatus] = useState(
-    "Load a URL, HTML file, or pasted document to start rearranging it.",
-  );
+  const [page, setPage] = useState<{ html: string; name: string } | null>(null);
+  const [frame, setFrame] = useState(nothingLoaded);
+  const [status, setStatus] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const { selected } = frame;
 
-  useEffect(() => () => detachFrameListenersRef.current?.(), []);
+  // Preparing a page needs the parser of the browser, so the example loads after the first render.
+  useEffect(() => {
+    setPage({ html: prepareImportedHtml(exampleWebsite), name: exampleName });
+    return () => editorRef.current?.dispose();
+  }, []);
 
-  function attachFrameEditor() {
-    detachFrameListenersRef.current?.();
-
+  function startEditing() {
+    editorRef.current?.dispose();
     const document = frameRef.current?.contentDocument;
-    if (!document) {
-      return;
-    }
-
-    let selectedElement: Element | null = null;
-    let drag: DragState | null = null;
-
-    const updateSelection = (element: Element, x?: number, y?: number) => {
-      selectedElement?.removeAttribute("data-layout-lab-selected");
-      selectedElement = element;
-      selectedElement.setAttribute("data-layout-lab-selected", "true");
-      setSelection({
-        label: describeImportedElement(element),
-        x: x ?? numericAttribute(element, "data-layout-lab-x"),
-        y: y ?? numericAttribute(element, "data-layout-lab-y"),
-      });
-    };
-
-    const handlePointerDown = (event: PointerEvent) => {
-      const element = event.target as Element | null;
-      if (
-        !element ||
-        element === document.documentElement ||
-        element === document.body ||
-        !("style" in element)
-      ) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      const originX = numericAttribute(element, "data-layout-lab-x");
-      const originY = numericAttribute(element, "data-layout-lab-y");
-      drag = {
-        element,
-        pointerId: event.pointerId,
-        startX: event.clientX,
-        startY: event.clientY,
-        originX,
-        originY,
-        currentX: originX,
-        currentY: originY,
-      };
-
-      updateSelection(element, originX, originY);
-      element.setAttribute("data-layout-lab-dragging", "true");
-      try {
-        element.setPointerCapture(event.pointerId);
-      } catch {
-        // Pointer capture is an enhancement; document-level listeners still handle the drag.
-      }
-    };
-
-    const handlePointerMove = (event: PointerEvent) => {
-      if (!drag || event.pointerId !== drag.pointerId) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      const x = Math.round(drag.originX + event.clientX - drag.startX);
-      const y = Math.round(drag.originY + event.clientY - drag.startY);
-      drag.currentX = x;
-      drag.currentY = y;
-      drag.element.setAttribute("data-layout-lab-moved", "true");
-      drag.element.setAttribute("data-layout-lab-x", String(x));
-      drag.element.setAttribute("data-layout-lab-y", String(y));
-      styleFor(drag.element).setProperty("--layout-lab-x", `${x}px`);
-      styleFor(drag.element).setProperty("--layout-lab-y", `${y}px`);
-    };
-
-    const finishDrag = (event: PointerEvent) => {
-      if (!drag || event.pointerId !== drag.pointerId) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-      drag.element.removeAttribute("data-layout-lab-dragging");
-      try {
-        drag.element.releasePointerCapture(event.pointerId);
-      } catch {
-        // The pointer may already have been released by the browser.
-      }
-      updateSelection(drag.element, drag.currentX, drag.currentY);
-      drag = null;
-    };
-
-    const blockInteraction = (event: Event) => {
-      event.preventDefault();
-      event.stopPropagation();
-    };
-
-    const blockedEvents = [
-      "auxclick",
-      "beforeinput",
-      "change",
-      "click",
-      "contextmenu",
-      "dblclick",
-      "dragstart",
-      "drop",
-      "input",
-      "keydown",
-      "submit",
-    ];
-
-    document.addEventListener("pointerdown", handlePointerDown, true);
-    document.addEventListener("pointermove", handlePointerMove, true);
-    document.addEventListener("pointerup", finishDrag, true);
-    document.addEventListener("pointercancel", finishDrag, true);
-    blockedEvents.forEach((eventName) =>
-      document.addEventListener(eventName, blockInteraction, true),
-    );
-
-    detachFrameListenersRef.current = () => {
-      document.removeEventListener("pointerdown", handlePointerDown, true);
-      document.removeEventListener("pointermove", handlePointerMove, true);
-      document.removeEventListener("pointerup", finishDrag, true);
-      document.removeEventListener("pointercancel", finishDrag, true);
-      blockedEvents.forEach((eventName) =>
-        document.removeEventListener(eventName, blockInteraction, true),
-      );
-    };
+    if (document?.body) editorRef.current = editFrame(document, setFrame);
   }
 
-  function loadSnapshot(html: string, label: string, sourceUrl?: string) {
+  function load(html: string, name: string, sourceUrl?: string) {
     if (!html.trim()) {
-      setStatus("The imported HTML is empty.");
+      setStatus("There is no HTML to load.");
       return;
     }
-
-    setSnapshotHtml(prepareImportedHtml(html, sourceUrl));
-    setLoadedFrom(label);
-    setSelection(null);
-    setStatus(
-      "Snapshot loaded. Click and drag any visible element; links, forms, typing, and page scripts are blocked.",
-    );
+    setFrame(nothingLoaded);
+    setPage({ html: prepareImportedHtml(html, sourceUrl), name });
+    setStatus(`Loaded: ${name}`);
   }
 
   async function handleUrlSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsLoading(true);
-    setSelection(null);
-
+    setStatus("");
     try {
       const url = normalizeWebsiteUrl(urlInput);
       const response = await fetch(url, {
         credentials: "omit",
         mode: "cors",
         redirect: "follow",
+        signal: AbortSignal.timeout(requestTimeout),
       });
-      if (!response.ok) {
-        throw new Error(`The website returned HTTP ${response.status}.`);
-      }
-
-      const html = await response.text();
-      const resolvedUrl = response.url || url;
-      loadSnapshot(html, resolvedUrl, resolvedUrl);
+      if (!response.ok) throw new Error(`The website returned HTTP ${response.status}.`);
+      const source = response.url || url;
+      load(await response.text(), source, source);
     } catch (error) {
-      const detail = error instanceof Error ? error.message : "The browser rejected the request.";
-      setStatus(
-        `${detail} Many websites block cross-origin HTML reads; paste the page HTML or load a saved HTML file instead.`,
-      );
+      setStatus(`${loadError(error)} Save the page as an HTML file and open that file here.`);
     } finally {
       setIsLoading(false);
     }
   }
 
-  function handlePastedHtmlSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    loadSnapshot(pastedHtml, "Pasted HTML");
-  }
-
   async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-
-    const html = await file.text();
-    loadSnapshot(html, file.name);
-    event.target.value = "";
-  }
-
-  function resetPositions() {
-    const document = frameRef.current?.contentDocument;
-    if (!document) {
-      return;
-    }
-
-    document
-      .querySelectorAll(
-        "[data-layout-lab-moved], [data-layout-lab-selected], [data-layout-lab-dragging]",
-      )
-      .forEach((element) => {
-        element.removeAttribute("data-layout-lab-moved");
-        element.removeAttribute("data-layout-lab-selected");
-        element.removeAttribute("data-layout-lab-dragging");
-        element.removeAttribute("data-layout-lab-x");
-        element.removeAttribute("data-layout-lab-y");
-        if ("style" in element) {
-          styleFor(element).removeProperty("--layout-lab-x");
-          styleFor(element).removeProperty("--layout-lab-y");
-        }
-      });
-    setSelection(null);
-    setStatus("All drag offsets were reset to the imported layout.");
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    load(await file.text(), file.name);
+    input.value = "";
   }
 
   return (
     <Board aria-label="Website" className="lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <section aria-label="Rearrange imported website" className="grid min-w-0 content-start gap-3">
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span className="font-medium">{loadedFrom}</span>
-          <span className="mr-auto text-muted-foreground">
-            {selection ? `${selection.label}, x ${selection.x}px, y ${selection.y}px` : ""}
+      <section aria-label="Copy of the page" className="grid min-w-0 content-start gap-3">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm">
+          <span className="mr-auto min-w-0 font-medium break-all">
+            {page?.name ?? "Loading the example…"}
           </span>
-          <ToolButton onClick={resetPositions} disabled={!snapshotHtml}>
+          <ToolButton onClick={() => editorRef.current?.undo()} disabled={!frame.canUndo}>
+            Undo
+          </ToolButton>
+          <ToolButton onClick={() => editorRef.current?.reset()} disabled={!frame.moved}>
             Reset positions
           </ToolButton>
         </div>
-        <div className="h-[60dvh] overflow-hidden rounded-md border border-border bg-muted/40 lg:h-[min(68dvh,42rem)]">
-          {snapshotHtml ? (
+        <div className="h-[50dvh] overflow-hidden rounded-md border border-border bg-muted/40 focus-within:ring-3 focus-within:ring-ring/50 lg:h-[min(68dvh,42rem)]">
+          {page ? (
             <iframe
               ref={frameRef}
-              title="Imported website snapshot"
+              title={`Copy of: ${page.name}`}
               className="h-full w-full bg-white"
-              srcDoc={snapshotHtml}
+              srcDoc={page.html}
               sandbox="allow-same-origin"
               referrerPolicy="no-referrer"
-              onLoad={attachFrameEditor}
+              onLoad={startEditing}
             />
-          ) : (
-            <p className="grid h-full place-content-center p-6 text-center text-sm text-muted-foreground">
-              Load a page to start.
-            </p>
-          )}
+          ) : null}
         </div>
+        <p className="text-xs leading-5 text-muted-foreground">
+          <span className="pointer-coarse:hidden">
+            Drag an element to a new place. A dashed frame shows where it came from. The arrow keys
+            move the selected element by 1 px, with Shift by 10 px.
+          </span>
+          <span className="hidden pointer-coarse:inline">
+            Tap an element to select it, then drag it to a new place. A dashed frame shows where it
+            came from.
+          </span>
+        </p>
       </section>
 
-      <Controls aria-label="Website import controls">
-        <form className="flex items-end gap-2" onSubmit={handleUrlSubmit}>
+      <Controls aria-label="Website controls">
+        <Pick
+          label="Element"
+          hint="Choose an element here if you cannot point at it."
+          value={selected ? String(selected.index) : ""}
+          disabled={frame.elements.length === 0}
+          onChange={(event) =>
+            editorRef.current?.select(event.target.value === "" ? -1 : Number(event.target.value))
+          }
+        >
+          <option value="">None selected</option>
+          {frame.elements.map((element, index) => (
+            <option key={index} value={index}>
+              {element}
+            </option>
+          ))}
+        </Pick>
+        {(["x", "y"] as const).map((axis) => (
+          <PrecisionRange
+            key={axis}
+            label={axis === "x" ? "moved right" : "moved down"}
+            unit="px"
+            integer
+            min={-1000}
+            max={1000}
+            step={10}
+            coarseCommit="release"
+            value={selected?.[axis] ?? 0}
+            disabled={!selected}
+            onChange={(value) => {
+              if (!selected) return;
+              const next = { ...selected, [axis]: value };
+              editorRef.current?.move(next.x, next.y);
+            }}
+          />
+        ))}
+        <div className="grid gap-4 border-t border-border pt-4">
+          <h2 className="text-sm font-medium">Load another page</h2>
+          <form className="flex items-end gap-2" onSubmit={handleUrlSubmit}>
+            <InputField
+              label="Website URL"
+              className="flex-1"
+              type="text"
+              inputMode="url"
+              value={urlInput}
+              onChange={(event) => setUrlInput(event.target.value)}
+              placeholder="https://example.com"
+            />
+            <Button type="submit" variant="outline" disabled={isLoading}>
+              {isLoading ? "Loading…" : "Load"}
+            </Button>
+          </form>
           <InputField
-            label="Website URL"
-            className="flex-1"
-            type="text"
-            inputMode="url"
-            value={urlInput}
-            onChange={(event) => setUrlInput(event.target.value)}
-            placeholder="https://example.com"
+            label="Saved HTML file"
+            type="file"
+            accept="text/html,.html,.htm"
+            onChange={handleFileChange}
           />
-          <Button type="submit" variant="outline" disabled={isLoading}>
-            {isLoading ? "Loading…" : "Load"}
-          </Button>
-        </form>
-        <InputField
-          label="Saved HTML file"
-          type="file"
-          accept="text/html,.html,.htm"
-          onChange={handleFileChange}
-        />
-        <form className="grid justify-items-start gap-2" onSubmit={handlePastedHtmlSubmit}>
-          <Label htmlFor="website-html">Or paste HTML</Label>
-          <Textarea
-            id="website-html"
-            className="font-mono text-xs"
-            value={pastedHtml}
-            onChange={(event) => setPastedHtml(event.target.value)}
-            placeholder="<!doctype html>…"
-            rows={8}
-          />
-          <ToolButton type="submit">Load pasted HTML</ToolButton>
-        </form>
-        <p className="text-sm" role="status">
-          {status}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Many sites do not allow other pages to read them. Save such a page as a file and open it
-          here. Scripts, forms and links in the snapshot stay off.
-        </p>
+          <form
+            className="grid justify-items-start gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              load(pastedHtml, "Pasted HTML");
+            }}
+          >
+            <Label htmlFor="website-html">Or paste HTML</Label>
+            <Textarea
+              id="website-html"
+              className="font-mono text-xs"
+              value={pastedHtml}
+              onChange={(event) => setPastedHtml(event.target.value)}
+              placeholder="<!doctype html>…"
+              rows={4}
+            />
+            <ToolButton type="submit">Load pasted HTML</ToolButton>
+          </form>
+          {page && page.name !== exampleName ? (
+            <ToolButton
+              className="justify-self-start"
+              variant="ghost"
+              onClick={() => load(exampleWebsite, exampleName)}
+            >
+              Back to the example
+            </ToolButton>
+          ) : null}
+          <p className="text-sm" role="status">
+            {status}
+          </p>
+          <p className="text-xs leading-5 text-muted-foreground">
+            Many sites do not let other pages read them. Save such a page as a file and open it
+            here. Scripts, forms and links are off in the copy.
+          </p>
+        </div>
       </Controls>
     </Board>
   );

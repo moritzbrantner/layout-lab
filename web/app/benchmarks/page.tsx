@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <LabPage
       title="What a layout costs"
-      description="Exact counts, not timings. A change to the code must reproduce them or explain the difference."
+      description="The steps an algorithm takes, counted instead of timed, so they are the same on every computer. Run them here to check."
     >
       <Benchmarks />
     </LabPage>

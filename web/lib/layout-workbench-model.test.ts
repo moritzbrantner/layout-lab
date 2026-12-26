@@ -7,7 +7,9 @@ import {
   findWorkbenchItem,
   moveWorkbenchItem,
   moveWorkbenchNode,
+  nestWorkbenchItem,
   removeWorkbenchItem,
+  unnestWorkbenchItem,
   updateWorkbenchItem,
   visibleWorkbenchItems,
 } from "./layout-workbench-model";
@@ -105,6 +107,22 @@ describe("layout workbench model", () => {
       "F",
       "E",
     ]);
+  });
+
+  test("a box moves into the one before it and out again without a drag", () => {
+    const state = createWorkbenchState();
+    const nested = nestWorkbenchItem(state, "C");
+
+    expect(nested.items.map((item) => item.id)).toEqual(["A", "B", "D"]);
+    expect(findWorkbenchItem(nested.items, "B")?.children.map((item) => item.id)).toEqual(["C"]);
+    expect(unnestWorkbenchItem(nested, "C").items.map((item) => item.id)).toEqual([
+      "A",
+      "B",
+      "C",
+      "D",
+    ]);
+    expect(nestWorkbenchItem(state, "A")).toBe(state);
+    expect(unnestWorkbenchItem(state, "A")).toBe(state);
   });
 
   test("hidden parents hide their subtree from the flattened visible geometry list", () => {

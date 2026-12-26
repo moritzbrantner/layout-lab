@@ -13,7 +13,7 @@ if (root && solver?.textContent) {
   createRoot(root).render(
     <LabPage
       title="Building"
-      description="Rooms, doors and windows placed by a bounded search. This file works offline."
+      description="A search tries room arrangements and shows the best one it finds. This file works offline."
     >
       <BuildingLayoutLab createSolverWorker={() => new Worker(script)} />
     </LabPage>,

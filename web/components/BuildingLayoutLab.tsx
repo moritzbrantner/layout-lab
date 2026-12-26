@@ -31,6 +31,12 @@ import {
   type Parameter as Key,
   type Preset,
 } from "@/lib/building-design";
+import {
+  explainMissingPlan,
+  explainMissingWindows,
+  methodHints,
+  searchOutcome,
+} from "@/lib/building-explanations";
 import { inspectFacade, type Facade, type Span } from "@/lib/facade-layout";
 import { inspectRooms, type Program, type Room, type Door } from "@/lib/room-layout";
 import { assembleWall, wallDimensions, wallObj } from "@/lib/wall-assembly";
@@ -45,6 +51,13 @@ const labels = {
   bay: "Bay spacing",
   count: "Windows",
   budget: "Work budget",
+};
+const fieldHints: Record<Key, string> = {
+  seed: "Another number gives other rooms.",
+  width: "In cells of 2 m.",
+  bay: "Quarter metres between two posts.",
+  count: "Windows to place.",
+  budget: "The most steps a search may take.",
 };
 const coordinate = (n: number) => n * 40 + 10;
 
@@ -356,8 +369,11 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
       emptyPanel = (
         <>
           <h2 role="status" className="text-base font-semibold">
-            {design.repair ? "Searching alternate floor plans…" : "Solving building…"}
+            {design.repair ? "Searching other floor plans…" : "Searching for an arrangement…"}
           </h2>
+          <p className="text-muted-foreground">
+            It stops after {budget.toLocaleString("en-US")} steps at the latest.
+          </p>
           {activeJob.state.status === "running" && (
             <ToolButton onClick={activeJob.cancel}>Cancel search</ToolButton>
           )}
@@ -375,35 +391,52 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
         </>
       );
       break;
-    case "complete": {
-      let explanation = "The wall experiment and its OBJ are available below.";
-      if (linked) {
-        explanation = floor?.rooms
-          ? "The elevation has no feasible opening layout yet. Adjust the opening lock or bay spacing, or try an alternate floor plan."
-          : "No feasible floor plan was returned. Inspect the room sizes, door requirements and solver budget.";
-      }
+    case "complete":
       emptyPanel = (
         <>
           <h2 className="text-base font-semibold">
-            {linked ? "Building assembly unavailable" : "Independent façade"}
+            {!linked
+              ? "Independent façade"
+              : floor?.rooms
+                ? "Building assembly unavailable"
+                : "No floor plan"}
           </h2>
-          <p className="max-w-prose text-muted-foreground">{explanation}</p>
+          <p className="max-w-prose text-muted-foreground">
+            {!linked
+              ? "This experiment is only about a wall. Its drawing and its OBJ file are below."
+              : floor?.rooms
+                ? explainMissingWindows(wall?.status ?? "infeasible", windowStart)
+                : explainMissingPlan(p, project.roomNames, floor?.status ?? "infeasible")}
+          </p>
         </>
       );
       break;
-    }
   }
   const name = project.name.trim().replace(/[^a-z0-9._-]+/gi, "-") || "building";
   const showRepair = repaired?.status === "feasible" ? repaired : null;
+  // The last building stays in view, with its camera, while the next one is searched.
+  const [lastModel, setLastModel] = useState(model);
+  if (model && model !== lastModel) setLastModel(model);
+  const searching = ["idle", "running"].includes(activeJob.state.status);
+  const shown = model ?? (searching ? lastModel : null);
 
   return (
     <>
       <Board aria-label="Building workbench" className="lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="building-model-panel grid min-w-0 content-start gap-4">
-          {model ? (
+          {shown ? (
             <>
-              <BuildingViewport title={project.name} model={model} />
-              <div className="building-exports flex flex-wrap items-center gap-3 border-t border-border pt-4 text-sm">
+              <div className="relative">
+                <BuildingViewport title={project.name} model={shown} />
+                {model ? null : (
+                  <div className="appears-late absolute inset-x-3 top-12 grid justify-items-start gap-2 rounded-md border border-border bg-card p-3 text-sm">
+                    {emptyPanel}
+                  </div>
+                )}
+              </div>
+              <div
+                className={`building-exports flex flex-wrap items-center gap-3 border-t border-border pt-4 text-sm ${model ? "" : "invisible"}`}
+              >
                 <span className="mr-auto">
                   {p.rooms.length} rooms, {shownDoors.length} doors,{" "}
                   {(shownRooms ?? []).reduce((area, room) => area + 4 * room.width * room.depth, 0)}{" "}
@@ -412,7 +445,7 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
                 <ToolButton
                   onClick={async () => {
                     try {
-                      download(await buildingGlb(model), name + ".glb");
+                      download(await buildingGlb(shown), name + ".glb");
                     } catch (error) {
                       setFeedback(error instanceof Error ? error.message : "GLB export failed.");
                     }
@@ -422,7 +455,7 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
                 </ToolButton>
                 <ToolButton
                   onClick={() =>
-                    download(new Blob([buildingObj(model)], { type: "text/plain" }), name + ".obj")
+                    download(new Blob([buildingObj(shown)], { type: "text/plain" }), name + ".obj")
                   }
                 >
                   Export OBJ
@@ -430,7 +463,7 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
               </div>
             </>
           ) : (
-            <div className="grid min-h-64 content-center justify-items-start gap-3 text-sm">
+            <div className="grid min-h-[45dvh] sm:min-h-[min(56dvh,32rem)] content-center justify-items-start gap-3 text-sm">
               {emptyPanel}
             </div>
           )}
@@ -438,6 +471,7 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
         <aside aria-label="Design inputs" className="grid min-w-0 content-start gap-4">
           <Pick
             label="Room program"
+            hint="The rooms, their sizes and the doors between them. Change them under Edit room program."
             value={program}
             onChange={(event) => edit({ preset: event.target.value as Preset, custom: null })}
           >
@@ -464,6 +498,7 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
           )}
           <Pick
             label="Algorithm"
+            hint={methodHints[mode]}
             value={mode}
             onChange={(event) =>
               edit({
@@ -477,6 +512,7 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
           </Pick>
           <Pick
             label="Elevation"
+            hint="The wall that gets windows."
             value={linked ? "linked" : "independent"}
             onChange={(event) => edit({ linked: event.target.value === "linked" })}
           >
@@ -493,7 +529,7 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
               <option value="4">1.00 m</option>
             </Pick>
           )}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 items-start gap-4">
             {keys
               .filter(
                 (key) =>
@@ -505,6 +541,7 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
                 <InputField
                   key={key}
                   label={labels[key]}
+                  hint={fieldHints[key]}
                   type="number"
                   value={config[key]}
                   min={ranges[key][0]}
@@ -522,6 +559,7 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
               ))}
             <InputField
               label="Window 1 start"
+              hint="Quarter metres from the left end of the wall. Empty lets the search choose."
               type="number"
               min={0}
               max={64}
@@ -590,10 +628,8 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
           )}
           {floor && (
             <p className="text-sm text-muted-foreground">
-              {showRepair ? "Feasible after repair" : floor.status}.{" "}
-              {floorCheck
-                ? floorCheck.errors.join(", ") || "Doors and outline checked."
-                : "No plan found."}
+              {showRepair ? "Feasible after repair." : searchOutcome(floor.status)}{" "}
+              {floorCheck ? floorCheck.errors.join(", ") || "Doors and outline checked." : ""}
             </p>
           )}
         </section>
@@ -606,12 +642,12 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
                 openings={showRepair ? showRepair.openings : wall.openings}
               />
               <p className="text-sm text-muted-foreground">
-                {showRepair ? "Feasible after repair" : wall.status}.{" "}
+                {showRepair ? "Feasible after repair." : searchOutcome(wall.status)}{" "}
                 {showRepair
                   ? "Rooms, supports and clearances checked."
                   : wallCheck
                     ? wallCheck.errors.join(", ") || "Rooms, supports and clearances checked."
-                    : "No layout found."}
+                    : ""}
               </p>
             </>
           ) : (
@@ -660,7 +696,9 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
 
       <Board>
         <details>
-          <summary className="cursor-pointer font-semibold">Edit room program</summary>
+          <summary className="cursor-pointer pointer-coarse:py-2.5 font-semibold">
+            Edit room program
+          </summary>
           <div className="pt-5">
             <BuildingProgramEditor
               project={project}
@@ -674,6 +712,12 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
         <h2 className="text-base font-semibold">
           {repaired ? "Search before the repair" : "Search"}
         </h2>
+        <p className="max-w-prose text-sm leading-6 text-muted-foreground">
+          The cost is how far the rooms and windows are from the places you want. No arrangement can
+          cost less than the lower bound, so a cost equal to it is the best. A node is one step of
+          the search. A pair check compares the places of two rooms or windows, and a pruned value
+          is a place that was ruled out early.
+        </p>
         <Table>
           <TableHeader>
             <TableRow>
@@ -701,7 +745,7 @@ export function BuildingLayoutLab({ createSolverWorker }: { createSolverWorker: 
           </TableBody>
         </Table>
         <details className="text-sm">
-          <summary className="cursor-pointer">Search trace</summary>
+          <summary className="cursor-pointer py-2 pointer-coarse:py-3">Search trace</summary>
           <div className="grid gap-6 pt-3 md:grid-cols-2">
             {[floor, wall].map(
               (result, index) =>

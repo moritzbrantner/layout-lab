@@ -6,6 +6,8 @@ export type Column = { counter: string; label: string; charted?: true };
 export type Benchmark = {
   id: string;
   label: string;
+  /** What the largest size shows, in one sentence. */
+  conclusion(largest: Row): string;
   description: string;
   workload: CountedWorkload;
   /** What grows from row to row. */
@@ -26,9 +28,20 @@ function rows({ id, dimension }: CountedWorkload): Row[] {
   }));
 }
 
+const format = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const ratio = (counts: Counts, a: string, b: string) => counts[a]! / counts[b]!;
+const times = (counts: Counts, a: string, b: string) => {
+  const value = ratio(counts, a, b);
+  return format.format(value < 10 ? value : Math.round(value));
+};
+const percentLess = (counts: Counts, a: string, b: string) =>
+  Math.round(100 * (1 - ratio(counts, a, b)));
+
 export const benchmarks: Benchmark[] = [
   {
     id: "contained",
+    conclusion: ({ size, counts }) =>
+      `Updating only what an edit can move pays off on a large page: on ${format.format(size)} blocks a clean layout takes ${times(counts, "clean-work", "contained-work")} times the steps. On a small page it costs more than it saves.`,
     label: "Editing a page",
     description:
       "A hundred edits of single blocks. Every section has its own height, so an edit moves at most the blocks of one section. The incremental layout still compares the list of sections each time. A clean layout computes every box.",
@@ -45,6 +58,8 @@ export const benchmarks: Benchmark[] = [
   },
   {
     id: "flowing",
+    conclusion: ({ size, counts }) =>
+      `When an edit moves everything below it, starting over is cheaper: on ${format.format(size)} blocks the incremental layout takes ${times(counts, "flowing-work", "clean-work")} times the steps.`,
     label: "Editing a flowing page",
     description:
       "The same edits, but sections grow with their blocks. Everything below an edit moves, on average half the page. Finding out what is affected then costs more than computing every box again.",
@@ -61,6 +76,8 @@ export const benchmarks: Benchmark[] = [
   },
   {
     id: "flex",
+    conclusion: ({ size, counts }) =>
+      `In rows of ${size} items, items that hit a limit make the engine compute every item ${times(counts, "items-computed", "items")} times on average.`,
     label: "Flex rows",
     description:
       "A hundred rows of items with minimum and maximum widths. When items hit a limit they stop there, and the remaining space is shared again in another pass.",
@@ -77,6 +94,8 @@ export const benchmarks: Benchmark[] = [
   },
   {
     id: "lines",
+    conclusion: ({ size, counts }) =>
+      `Comparing whole paragraphs of ${size} words tries ${times(counts, "optimal-candidates", "greedy-candidates")} times as many lines as the greedy method, to end with ${counts["optimal-lines"]} lines instead of ${counts["greedy-lines"]}.`,
     label: "Line breaking",
     description:
       "A paragraph with lines 520 pixels wide. The greedy method fills one line after the other. Knuth and Plass compare whole paragraphs, and this version tries every pair of start and end.",
@@ -94,6 +113,8 @@ export const benchmarks: Benchmark[] = [
   },
   {
     id: "graph",
+    conclusion: ({ size, counts }) =>
+      `Reordering a graph of ${size} nodes removes ${percentLess(counts, "crossings-after", "crossings-before")}% of the crossings.`,
     label: "Layered graphs",
     description:
       "Nodes are put into layers and reordered in six sweeps so that fewer edges cross. Most of the work is counting the crossings again after every sweep.",
@@ -110,6 +131,8 @@ export const benchmarks: Benchmark[] = [
   },
   {
     id: "packing",
+    conclusion: ({ size, counts }) =>
+      `Searching for holes tries ${times(counts, "first-fit-candidates", "shortest-candidates")} times as many places for ${size} boxes, and the result is ${percentLess(counts, "first-fit-height", "shortest-height")}% lower.`,
     label: "Packing boxes",
     description:
       "Boxes one to three columns wide in six columns. The shortest column method only looks at the lower edge of each column. First fit searches from the top for a hole, and needs a little less height once there are enough boxes.",

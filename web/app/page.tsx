@@ -1,6 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { FirstLayout } from "@/components/FirstLayout";
 import { LabPage } from "@/components/lab";
 import { editorCollections, experimentsIn } from "@/lib/editor-pages";
+
+export const metadata: Metadata = {
+  // Next.js does not apply the title template of the layout to this page.
+  title: { absolute: "Experiments · Layout Lab" },
+  description:
+    "Interactive experiments with flexbox, grid, sizing, positioning, 3D transforms and layout algorithms.",
+};
 
 const tools = [
   {
@@ -16,7 +25,7 @@ const tools = [
   {
     href: "/building-layout/",
     title: "Building",
-    summary: "Arrange rooms, doors and windows with a bounded search.",
+    summary: "Let a search place rooms, doors and windows, and look at the house in 3D.",
   },
   {
     href: "/website/",
@@ -54,6 +63,7 @@ export default function Home() {
       title="Layout Lab"
       description="Change a layout rule and see the boxes the browser makes of it, next to a small model that explains the numbers."
     >
+      <FirstLayout />
       {groups.map((group) => (
         <section key={group.id} aria-labelledby={group.id} className="grid gap-3">
           <h2 id={group.id} className="text-lg font-semibold">

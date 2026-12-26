@@ -139,6 +139,22 @@ export function updateGrid3DItemPlacement(
   };
 }
 
+/** Moves a box by whole tracks. It keeps its span and stops at the edge of the grid. */
+export function moveGrid3DItem(
+  definition: Grid3DDefinition,
+  itemId: string,
+  axis: Grid3DAxis,
+  step: number,
+): Grid3DDefinition {
+  const item = definition.items.find((candidate) => candidate.id === itemId);
+  if (!item) return definition;
+  const { start, span } = item[axis];
+  const next = Math.max(1, Math.min(tracksFor(definition, axis).length - span + 1, start + step));
+  return next === start
+    ? definition
+    : updateGrid3DItemPlacement(definition, itemId, axis, { start: next });
+}
+
 function cellOccupied(item: Grid3DItem, column: number, row: number, layer: number): boolean {
   const within = (placement: Grid3DPlacement, line: number) =>
     line >= placement.start && line < placement.start + placement.span;

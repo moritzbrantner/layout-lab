@@ -34,12 +34,26 @@ html, body { cursor: default; }
 [data-layout-lab-selected="true"] {
   outline: 2px solid rgb(42 111 255) !important;
   outline-offset: 2px !important;
+  touch-action: none !important;
 }
 [data-layout-lab-dragging="true"] {
   cursor: grabbing !important;
 }
 [data-layout-lab-moved="true"] {
   translate: var(--layout-lab-x, 0px) var(--layout-lab-y, 0px) !important;
+}
+[data-layout-lab-moved][data-layout-lab-inline] {
+  position: relative !important;
+  left: var(--layout-lab-x, 0px) !important;
+  top: var(--layout-lab-y, 0px) !important;
+  translate: none !important;
+}
+[data-layout-lab-ghost] {
+  position: fixed;
+  z-index: 2147483647;
+  border: 2px dashed rgb(42 111 255);
+  background: rgb(42 111 255 / 0.12);
+  pointer-events: none;
 }
 `;
 

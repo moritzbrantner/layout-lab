@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   addGrid3DItem,
+  moveGrid3DItem,
   removeGrid3DItem,
   serializeGrid3DDefinition,
   updateGrid3DGap,
@@ -40,6 +41,17 @@ describe("Grid3D live controls", () => {
     expect(() =>
       updateGrid3DItemPlacement(changed, "kitchen", "row", { start: 2, span: 2 }),
     ).toThrow("row span must fit inside the available tracks");
+  });
+
+  test("moves a box by whole tracks and stops at the edge", () => {
+    const definition = parseGrid3DSource(HOUSE_GRID_3D_SOURCE);
+    const column = (moved: typeof definition) =>
+      moved.items.find((item) => item.id === "living-room")?.column;
+    const moved = moveGrid3DItem(definition, "living-room", "column", 1);
+
+    expect(column(definition)).toEqual({ start: 1, span: 2 });
+    expect(column(moved)).toEqual({ start: 2, span: 2 });
+    expect(moveGrid3DItem(moved, "living-room", "column", 1)).toBe(moved);
   });
 
   test("adds a box into the first free grid cell and removes it deterministically", () => {

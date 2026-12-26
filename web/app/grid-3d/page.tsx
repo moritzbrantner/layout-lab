@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { LabPage } from "@/components/lab";
 import { Grid3DEditor } from "@/components/Grid3DEditor";
 
-export const metadata: Metadata = { title: "3D grid" };
+export const metadata: Metadata = {
+  title: "3D grid",
+  description: "Place boxes in the columns, rows and layers of a grid with three axes.",
+};
 
 export default function Page() {
   return (

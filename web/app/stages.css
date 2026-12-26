@@ -22,6 +22,21 @@
   display: flex;
 }
 
+/* Lower than the stages of the experiments, so that the numbers below fit the first screen. */
+.demo-stage.first-stage {
+  min-height: 150px;
+}
+
+/* The box whose numbers a visitor points at. */
+[data-geometry-item] {
+  outline: 3px solid transparent;
+  outline-offset: 3px;
+}
+
+[data-geometry-item][data-lit] {
+  outline-color: var(--foreground);
+}
+
 .grid-stage {
   display: grid;
   align-content: start;
@@ -1373,6 +1388,29 @@
   accent-color: var(--primary);
 }
 
+.tree-visibility-target {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+@media (pointer: coarse) {
+  .tree-visibility-target {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .workbench-tree .tree-visibility {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+  }
+
+  .workbench-layout-plane .workbench-root-badge {
+    min-height: 2.5rem;
+  }
+}
+
 .tree-select {
   display: flex;
   min-width: 0;
@@ -1430,6 +1468,8 @@
 }
 
 .workbench-viewport.is-3d {
+  --tilt-scale: 0.8;
+  grid-template-columns: minmax(0, 1fr);
   overflow: hidden;
   padding: 3rem;
   perspective: 900px;
@@ -1549,5 +1589,22 @@
   .flex-stage,
   .grid-stage {
     justify-content: normal;
+  }
+}
+
+@media (max-width: 639px) {
+  .workbench-viewport.is-3d {
+    --tilt-scale: 0.62;
+  }
+}
+
+/* A notice about work in progress. Most searches end before it shows. */
+.appears-late {
+  animation: appears-late 1ms 400ms backwards;
+}
+
+@keyframes appears-late {
+  from {
+    visibility: hidden;
   }
 }

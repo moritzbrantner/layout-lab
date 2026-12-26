@@ -165,16 +165,32 @@ export function ToolButton({ variant, ...props }: ComponentProps<typeof Button>)
   return <Button size="sm" variant={variant ?? (pressed ? "default" : "outline")} {...props} />;
 }
 
+/** One sentence under a control about what it does. */
+export function Hint({ id, children }: { id: string; children?: ReactNode }) {
+  return children ? (
+    <p id={id} className="text-xs leading-5 text-muted-foreground">
+      {children}
+    </p>
+  ) : null;
+}
+
 export function Pick({
   label,
   className,
+  hint,
   ...props
-}: { label: string } & ComponentProps<typeof NativeSelect>) {
+}: { label: string; hint?: string } & ComponentProps<typeof NativeSelect>) {
   const id = useId();
   return (
     <div className={cn("grid gap-2", className)}>
       <Label htmlFor={id}>{label}</Label>
-      <NativeSelect id={id} className="w-full" {...props} />
+      <NativeSelect
+        id={id}
+        className="w-full"
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        {...props}
+      />
+      <Hint id={`${id}-hint`}>{hint}</Hint>
     </div>
   );
 }
@@ -183,12 +199,14 @@ export function SelectField(props: {
   label: string;
   value: string;
   options: readonly string[];
+  hint?: string;
   onChange: (value: string) => void;
 }) {
   return (
     <Pick
       label={props.label}
       value={props.value}
+      hint={props.hint}
       onChange={(event) => props.onChange(event.target.value)}
     >
       {props.options.map((option) => (
@@ -290,13 +308,20 @@ export function Note({ title, children }: { title: string; children: ReactNode }
 export function InputField({
   label,
   className,
+  hint,
   ...props
-}: { label: string } & ComponentProps<typeof Input>) {
+}: { label: string; hint?: string } & ComponentProps<typeof Input>) {
   const id = useId();
   return (
     <div className={cn("grid min-w-0 gap-2", className)}>
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} {...props} />
+      <Input
+        id={id}
+        className="pointer-coarse:min-h-10"
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        {...props}
+      />
+      <Hint id={`${id}-hint`}>{hint}</Hint>
     </div>
   );
 }
