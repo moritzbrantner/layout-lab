@@ -218,6 +218,27 @@ test("an element of the example moves by drag, by number and back", async ({ pag
   await expect(right).toHaveValue("25");
 });
 
+test("a choice made before the scripts arrive is kept", async ({ page }) => {
+  // As on a slow connection, the page is only its HTML until its scripts are let through.
+  let deliver = () => {};
+  const late = new Promise<void>((resolve) => (deliver = resolve));
+  await page.route(/\.js$/, async (route) => {
+    await late;
+    await route.continue();
+  });
+  await page.goto("benchmarks/", { waitUntil: "commit" });
+  const control = page
+    .getByRole("main")
+    .getByRole("button", { name: "Editing a flowing page", exact: true });
+  // The visitor chooses at once. The control may make them wait for the scripts, but not forget.
+  const chosen = control.click();
+  await Promise.race([chosen, expect(control).toBeDisabled()]);
+  deliver();
+  await chosen;
+  await expect(page).toHaveURL((url) => url.search === "?workload=flowing");
+  await expect(control).toHaveAttribute("aria-pressed", "true");
+});
+
 test("the page links to the other labs", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: "Labs" }).click();
