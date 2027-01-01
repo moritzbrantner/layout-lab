@@ -145,9 +145,6 @@ function BenchmarkRun({ view, ready }: { view: Benchmark; ready: boolean }) {
           />
         </SurfaceContent>
       </Surface>
-      <p className="px-1 text-xs text-muted-foreground sm:hidden">
-        Swipe the table sideways to see every column.
-      </p>
       <Table
         ariaLabel="All counts"
         columns={columns}

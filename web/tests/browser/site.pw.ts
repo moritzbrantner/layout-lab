@@ -247,6 +247,25 @@ test("the page links to the other labs", async ({ page }) => {
   ).toHaveAttribute("href", "https://moritzbrantner.github.io/3d-lab/");
 });
 
+test("the table of counts shows every column on a narrow phone", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a desktop window is wider");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("benchmarks/");
+  const table = page.getByRole("table", { name: "All counts" });
+  const last = table.getByRole("columnheader").last();
+
+  await expect(last).toHaveText("Incremental layout");
+  // The table scrolls inside its parent. Nothing to scroll means no column is hidden.
+  const hidden = await table.evaluate(
+    ({ parentElement }) => parentElement!.scrollWidth - parentElement!.clientWidth,
+  );
+  expect(hidden).toBeLessThanOrEqual(0);
+  // The table is further down the page, so only the sides count here.
+  const box = (await last.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+});
+
 test("a benchmark chart reads out the numbers of the table", async ({ page }) => {
   await page.goto("benchmarks/?workload=packing");
   const chart = page.getByRole("region", { name: "Chart" });
